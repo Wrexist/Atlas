@@ -37,7 +37,7 @@ struct StartFastIntent: AppIntent {
                 remindsAtEnd: store.sessions.first?.remindsAtEnd ?? false
             )
             let hours = Int(fast.targetHours)
-            let goal = fast.targetEnd.formatted(date: .omitted, time: .shortened)
+            let goal = FastingWindow(startedAt: fast.startedAt, targetEnd: fast.targetEnd).goalLabel(relativeTo: Date())
             return .result(dialog: IntentDialog(
                 LocalizedStringResource(
                     "Started a \(hours)-hour fast. You'll reach your goal at \(goal).",

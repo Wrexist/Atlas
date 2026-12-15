@@ -20,8 +20,17 @@ struct MealScanFlow: View {
     /// time of day for a photo taken today.
     private let initialCategory: MealCategory?
 
-    init(initialCategory: MealCategory? = nil, onClose: @escaping () -> Void, logDay: Date = Date()) {
+    /// Opened from "Type or dictate": goes straight to the words sheet.
+    private let startsWithWords: Bool
+
+    init(
+        initialCategory: MealCategory? = nil,
+        startsWithWords: Bool = false,
+        onClose: @escaping () -> Void,
+        logDay: Date = Date()
+    ) {
         self.initialCategory = initialCategory
+        self.startsWithWords = startsWithWords
         self.onClose = onClose
         self.logDay = logDay
         _category = State(initialValue: initialCategory ?? MealCategory.auto(for: Date()))
@@ -86,6 +95,17 @@ struct MealScanFlow: View {
     /// Set only for a photo just taken with the LiDAR camera.
     @State private var photoScale: PhotoScale?
     @State private var mealText = ""
+    @State private var openedWords = false
+    /// "Add more" on the review: words for what the photo or the first
+    /// description missed, read and appended to the items.
+    @State private var isAddingWords = false
+    /// "Scan packages": barcodes swap in exact label values per food.
+    @State private var isScanningPackages = false
+    /// The row whose "Scan the package" opened the scanner, if one did.
+    @State private var packageTarget: UUID?
+    @State private var addText = ""
+    @State private var isReadingAddition = false
+    @State private var additionError: String?
     /// The description behind the current analysis, so a failed
     /// "Describe a meal" retries the text rather than asking for a photo.
     @State private var describedMeal: String?
@@ -185,7 +205,13 @@ struct MealScanFlow: View {
         .interactiveDismissDisabled(
             phase == .analyzing || phase == .review || phase == .saving || phase == .logged || phase == .saveError
         )
-        .task { loadDraft() }
+        .task {
+            loadDraft()
+            // The words sheet goes up once this sheet has landed; a
+            // presentation started mid-transition is dropped.
+            guard startsWithWords, (try? await Task.sleep(for: AppAnimation.sheetDismissDelay)) != nil else { return }
+            openWordsIfAsked()
+        }
         // Debounced: every keystroke and stepper tap changes the draft, and
         // each save JSON-encodes the photo on the main actor. Close, the
         // scene going inactive and disappearing still save at once.
@@ -247,6 +273,22 @@ struct MealScanFlow: View {
             }
             .liquidGlassPresentation()
         }
+        .sheet(isPresented: $isAddingWords) {
+            MealDescriptionSheet(
+                text: $addText,
+                title: "Add more food",
+                placeholder: "A Coke"
+            ) { text in
+                isAddingWords = false
+                inFlightTask?.cancel()
+                inFlightTask = Task { await addDescribed(text) }
+            }
+            .liquidGlassPresentation()
+        }
+        .sheet(isPresented: $isScanningPackages, onDismiss: { _ = persistDraft() }) {
+            PackageScanSheet(items: $items, preferredTarget: packageTarget)
+                .liquidGlassPresentation()
+        }
         .fullScreenCover(isPresented: $isShowingCamera) {
             Group {
                 if DepthMealCamera.isAvailable {
@@ -307,6 +349,14 @@ struct MealScanFlow: View {
         case .library: isShowingLibrary = true
         case .words:   isDescribing = true
         }
+    }
+
+    /// Once per sheet, and never over an unfinished scan the user should
+    /// see first.
+    private func openWordsIfAsked() {
+        guard startsWithWords, !openedWords, phase == .pickImage, recovery == nil, draftError == nil else { return }
+        openedWords = true
+        openImageSource(.words)
     }
 
     /// The proxy is the authority on free scans: its count survives a
@@ -635,9 +685,16 @@ struct MealScanFlow: View {
                     FoodItemEditCard(
                         item: $item,
                         waterUnit: dataStore.profile.bodyMetrics.unit,
-                        onSave: { saveToLibrary(item.id) }
+                        onSave: { saveToLibrary(item.id) },
+                        onScanPackage: {
+                            packageTarget = item.id
+                            isScanningPackages = true
+                        }
                     )
                 }
+
+                packageScanRow
+                addWordsRow
 
                 MealScanTotalsCard(
                     calories: totalCalories,
@@ -679,11 +736,121 @@ struct MealScanFlow: View {
             GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
                 confirm()
             }
-            .disabled(includedItems.isEmpty || hasLogged)
+            .disabled(includedItems.isEmpty || hasLogged || isReadingAddition)
             .accessibilityIdentifier("meal-scan-log")
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.sm)
             }
+        }
+    }
+
+    /// What the photo or the first description missed, said or typed:
+    /// "and a Coke". Read the same way and added under the found items.
+    private var addWordsRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Button {
+                Haptics.impact(.soft)
+                additionError = nil
+                refreshScansRemaining()
+                guard scansRemaining != 0 else {
+                    showScanLimitPaywall = !storeService.isProUser
+                    return
+                }
+                addText = ""
+                isAddingWords = true
+            } label: {
+                reviewActionLabel(icon: "mic.fill", busy: isReadingAddition,
+                                  title: isReadingAddition ? "Reading…" : "Type or dictate more food")
+            }
+            .buttonStyle(.plain)
+            .disabled(isReadingAddition || hasLogged)
+            .accessibilityIdentifier("meal-scan-add-words")
+            if let additionError {
+                Text(additionError)
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Barcodes of the packages used: exact label values per food, the
+    /// amount still the scan's. Free, like every barcode scan.
+    private var packageScanRow: some View {
+        Button {
+            Haptics.impact(.soft)
+            packageTarget = nil
+            isScanningPackages = true
+        } label: {
+            reviewActionLabel(icon: "barcode.viewfinder", busy: false, title: "Scan package barcodes")
+        }
+        .buttonStyle(.plain)
+        .disabled(hasLogged)
+        .accessibilityHint("Exact values from each package; the amounts stay from the photo.")
+        .accessibilityIdentifier("meal-scan-packages")
+    }
+
+    private func reviewActionLabel(icon: String, busy: Bool, title: LocalizedStringKey) -> some View {
+        HStack(spacing: Spacing.sm) {
+            if busy {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: icon)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+            Spacer(minLength: 0)
+        }
+        .font(AppFont.subheadline.weight(.semibold))
+        .foregroundStyle(AppColor.accentPrimary)
+        .padding(.horizontal, Spacing.lg)
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        // A quiet accent edge so it reads as a control on the light
+        // page, not a footer.
+        .overlay {
+            RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                .strokeBorder(AppColor.accentPrimary.opacity(0.4), lineWidth: 1)
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// Reads the added words like a described meal and appends what it
+    /// found, grounded the same way, without touching the items already
+    /// reviewed.
+    private func addDescribed(_ text: String) async {
+        isReadingAddition = true
+        additionError = nil
+        defer { isReadingAddition = false }
+        do {
+            let result = try await MealScannerService.shared.describeMeal(
+                text, corrections: ScanCorrectionMemory.shared.recent, metered: true)
+            if !storeService.isProUser {
+                MealScanQuota.recordSuccessfulScan()
+                refreshScansRemaining()
+            }
+            try Task.checkCancellation()
+            let myFoods = dataStore.profile.customFoods
+            let grounded = await FoodGrounding.ground(result.items, myFoods: myFoods)
+            let drinkFlags = result.items.map {
+                result.insight.kind == .drink || FoodGrounding.match($0, in: myFoods)?.isDrink == true
+            }
+            try Task.checkCancellation()
+            items.append(contentsOf: PackageMemory.shared.applied(
+                to: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) }))
+            Haptics.success()
+            _ = persistDraft()
+        } catch MealScannerService.ScanError.scanAllowanceSpent {
+            MealScanQuota.recordAllowanceExhausted()
+            refreshScansRemaining()
+            additionError = MealScannerService.ScanError.scanAllowanceSpent.localizedDescription
+            showScanLimitPaywall = !storeService.isProUser
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
+            additionError = (error as? MealScannerService.ScanError)?.describedMealDescription
+                ?? (error as? LocalizedError)?.errorDescription
+                ?? String(localized: "Couldn't read that. Check your connection and try again.")
+            Haptics.error()
         }
     }
 
@@ -1050,7 +1217,8 @@ struct MealScanFlow: View {
             await MainActor.run {
                 draftPhoto = image.flatMap { ($0.resizedTo(maxEdge: 1200) ?? $0).jpegData(compressionQuality: 0.75) }
                 // A drink earns water like a barcode drink.
-                items = zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) }
+                items = PackageMemory.shared.applied(
+                    to: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) })
                 insight = result.insight
                 suggestedMealName = dishName
                 mealName = dishName ?? ""
@@ -1121,6 +1289,14 @@ struct MealScanFlow: View {
         savePending()
     }
 
+    /// One logged entry from a photo keeps that photo as its picture.
+    /// Several entries from one photo would each show the whole plate, so
+    /// they keep their artwork instead.
+    private func keepPhoto(for entries: [MealEntry]) {
+        guard let image, entries.count == 1, let entry = entries.first else { return }
+        Task { await MealPhotoStore.shared.keep(image, for: entry.id) }
+    }
+
     private func savePending() {
         guard !pendingEntries.isEmpty, persistDraft() else { return }
         phase = .saving
@@ -1146,6 +1322,8 @@ struct MealScanFlow: View {
                     hasLogged = true
                     phase = .logged
                     rememberCorrections()
+                    PackageMemory.shared.remember(includedItems)
+                    keepPhoto(for: pendingEntries)
                     if !draftCleared {
                         // The leftover draft keeps what the log taught the
                         // scanner, so an Undo resumed from it reverts that too.
@@ -1331,6 +1509,11 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     let originalPer100g: ScannedProduct.Nutriments
     var nutritionEdited = false
     var replacementSourceID: String?
+    /// Set when the values came from a package the person scanned after
+    /// the photo, so the row says so. The amount is still the scan's.
+    var packageBarcode: String?
+    /// The package was remembered from an earlier meal, not scanned now.
+    var packageFromMemory: Bool?
     var replacementServingGrams: Double?
     var replacementServingLabel: String?
     var replacedName: String?
@@ -1551,6 +1734,8 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         per100g = originalPer100g
         answerIndex = nil
         replacementSourceID = nil
+        packageBarcode = nil
+        packageFromMemory = nil
         replacementServingGrams = nil
         replacementServingLabel = nil
         replacementIsDrink = nil
@@ -1573,6 +1758,8 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         brand = product.brand
         per100g = product.per100g
         replacementSourceID = product.barcode
+        packageBarcode = nil
+        packageFromMemory = nil
         replacementServingGrams = product.servingGrams
         replacementServingLabel = product.servingSizeText
         replacementIsDrink = product.isDrink
@@ -1599,6 +1786,7 @@ private struct FoodItemEditCard: View {
     @Binding var item: EditableFoodItem
     let waterUnit: MeasurementUnit
     let onSave: () -> Void
+    let onScanPackage: () -> Void
     /// Drives the sliding selection pill on the Servings/Grams control.
     /// Lets the low-confidence hint put the cursor in the name field —
     /// telling the user the name might be wrong is only half a feature
@@ -1671,7 +1859,7 @@ private struct FoodItemEditCard: View {
             }
         }
         .sheet(isPresented: $replacingFood) {
-            ReplaceScannedFoodSheet(grams: item.grams) { item.replace(with: $0) }
+            ReplaceScannedFoodSheet(grams: item.grams, isDrink: item.isDrink == true) { item.replace(with: $0) }
         }
     }
 
@@ -1712,7 +1900,16 @@ private struct FoodItemEditCard: View {
                         .foregroundStyle(AppColor.textTertiary)
                         .lineLimit(2)
                 }
-                if let verified = item.activeVerification {
+                if item.packageBarcode != nil {
+                    Label {
+                        item.packageFromMemory == true ? Text("Your package from last time") : Text("From the package")
+                    } icon: {
+                        Image(systemName: "barcode.viewfinder")
+                    }
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.success)
+                    .lineLimit(1)
+                } else if let verified = item.activeVerification {
                     Label(verified.displayName, systemImage: "checkmark.circle.fill")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.success)
@@ -1982,6 +2179,7 @@ private struct FoodItemEditCard: View {
     private var moreMenu: some View {
         Menu {
             Button(isDrink ? "Enter exact milliliters" : "Enter exact grams", systemImage: "scalemass") { editingPortion = true }
+            Button("Scan the package", systemImage: "barcode.viewfinder") { onScanPackage() }
             Button("Replace with another food", systemImage: "arrow.left.arrow.right") { replacingFood = true }
             Button("Edit calories & macros", systemImage: "pencil") { editingNutrition = true }
             if item.nutritionEdited {

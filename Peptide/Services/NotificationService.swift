@@ -82,6 +82,18 @@ final class NotificationService {
     /// reminder only opens Habits.
     nonisolated static let habitCategoryID = "HABIT_REMINDER"
     nonisolated static let habitDoneAction = "HABIT_DONE"
+    /// Countable habits and several at once: no Done, only "Later".
+    nonisolated static let habitLaterCategoryID = "HABIT_REMINDER_LATER"
+
+    /// Prefix for the user's own reminders (`LifeReminder`): one
+    /// non-repeating request per reminder, owned by
+    /// `scheduleLifeReminders`. They count as external requests, outside
+    /// the daily reminder cap: the user set each one by hand.
+    nonisolated static let lifeIDPrefix = "life-"
+    nonisolated static let lifeCategoryID = "LIFE_REMINDER"
+    nonisolated static let lifeDoneAction = "LIFE_DONE"
+    nonisolated static let lifeLaterAction = "LIFE_LATER"
+    nonisolated static let lifeReminderIDKey = "lifeReminderId"
 
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
@@ -130,14 +142,16 @@ final class NotificationService {
         after seconds: TimeInterval,
         deeplink: String? = nil,
         categoryIdentifier: String? = nil,
-        userInfo: [String: String] = [:]
+        userInfo: [String: String] = [:],
+        urgency: NotificationUrgency = .routine
     ) {
         let content = oneShotContent(
             title: title,
             body: body,
             deeplink: deeplink,
             categoryIdentifier: categoryIdentifier,
-            userInfo: userInfo
+            userInfo: userInfo,
+            urgency: urgency
         )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
         let request = UNNotificationRequest(identifier: "\(adHocIDPrefix)\(id)", content: content, trigger: trigger)
@@ -151,17 +165,25 @@ final class NotificationService {
         body: String,
         deeplink: String?,
         categoryIdentifier: String? = nil,
-        userInfo: [String: String] = [:]
+        userInfo: [String: String] = [:],
+        urgency: NotificationUrgency = .routine
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
+        urgency.apply(to: content)
         var info = userInfo
         if let deeplink { info["deeplink"] = deeplink }
         if !info.isEmpty { content.userInfo = info }
         if let categoryIdentifier { content.categoryIdentifier = categoryIdentifier }
         return content
+    }
+
+    /// Cancels a pending `scheduleOneShot(id:...)` request and leaves a
+    /// delivered one in Notification Center.
+    nonisolated static func cancelPendingOneShot(id: String) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["\(adHocIDPrefix)\(id)"])
     }
 
     /// Cancels a request previously scheduled via `scheduleOneShot(id:...)`,
@@ -223,6 +245,27 @@ final class NotificationService {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let stamp = String(format: "%04d%02d%02d%02d%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0, c.hour ?? 0, c.minute ?? 0)
         return "\(protocolID.uuidString)-\(stamp)"
+    }
+
+    /// The second ring `DoseFollowUpEngine` plans for the dose at `doseTime`.
+    nonisolated static func followUpID(protocolID: UUID, doseTime: Date, calendar: Calendar) -> String {
+        "\(doseSlotKey(protocolID: protocolID, date: doseTime, calendar: calendar))-again"
+    }
+
+    /// The second ring of the dose a delivered reminder is for, or nil for
+    /// any other reminder. Snoozing the dose withdraws it, or "Remind in
+    /// 1 hour" would still ring after 30 minutes.
+    nonisolated static func followUpID(
+        ofDoseReminder userInfo: [AnyHashable: Any],
+        deliveredAt: Date,
+        calendar: Calendar
+    ) -> String? {
+        guard let protocolID = (userInfo["protocolId"] as? String).flatMap(UUID.init(uuidString:)),
+              let hour = userInfo["hour"] as? Int,
+              let minute = userInfo["minute"] as? Int,
+              let doseTime = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: deliveredAt)
+        else { return nil }
+        return followUpID(protocolID: protocolID, doseTime: doseTime, calendar: calendar)
     }
 
     /// Trigger for a weekly dose slot (Calendar `weekday`, 1 = Sunday):
@@ -300,7 +343,7 @@ final class NotificationService {
             }
 
             for (slot, peptides) in grouped {
-                guard let (hour, minute) = parseTime(slot.time) else {
+                guard let (hour, minute) = Self.parseTime(slot.time) else {
                     if invalidTimesSet.insert(slot.time).inserted {
                         AppLog.notifications.error("Skipping invalid time \"\(slot.time, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                     }
@@ -355,10 +398,15 @@ final class NotificationService {
         let kept = Array(pendingRequests.prefix(doseLimit))
         let dropped = Array(pendingRequests.dropFirst(doseLimit))
         let droppedProtocolIDs = Set(dropped.map(\.protocolID))
-        budgetCounts[.dose] = kept.count
+        // Second rings take only the room the doses themselves leave.
+        let followUps = Array(
+            followUpRequests(for: protocols, loggedSlots: loggedSlots, now: now, calendar: calendar)
+                .prefix(max(0, doseLimit - kept.count))
+        )
+        budgetCounts[.dose] = kept.count + followUps.count
         let preserved = owned.subtracting(evictOverBudget(budgetCounts, among: Array(owned)))
 
-        let newIDs = Set(kept.map(\.request.identifier))
+        let newIDs = Set((kept + followUps).map(\.request.identifier))
         // Snoozes, habit / daily / ad-hoc reminders, the trial reminder and
         // the Sunday recap share the pending pool but belong to other
         // schedulers; the set-diff must never sweep them.
@@ -367,7 +415,7 @@ final class NotificationService {
         if !toRemove.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: Array(toRemove))
         }
-        for entry in kept {
+        for entry in kept + followUps {
             center.add(entry.request)
         }
 
@@ -458,18 +506,22 @@ final class NotificationService {
             heldUntil: PauseEngine.heldUntil(.habit, pause: profile?.routinePause, now: Date()),
             budget: profile.map {
                 ReminderBudgetPlanner.plan(profile: $0, habits: habits, entries: entries, settings: settings, calendar: calendar)
-            } ?? .off
+            } ?? .off,
+            bedtime: BedtimeReminderScheduler.plannedRing(
+                work: profile?.workSchedule, pause: profile?.routinePause, now: Date(), calendar: calendar
+            ),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
         )
         for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: reminder.trigger.components,
                 repeats: reminder.trigger.repeats
             )
-            let request = UNNotificationRequest(
-                identifier: reminder.id,
-                content: habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0, joining: reminder.joined),
-                trigger: trigger
+            let content = habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0, joining: reminder.joined)
+            content.categoryIdentifier = DailyReminderScheduler.category(
+                content.categoryIdentifier, for: reminder.trigger, work: profile?.workSchedule, calendar: calendar
             )
+            let request = UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger)
             do {
                 try await center.add(request)
                 currentIDs.insert(reminder.id)
@@ -477,6 +529,72 @@ final class NotificationService {
                 AppLog.notifications.error("Habit reminder add failed: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    @ObservationIgnored private var lifeReminderPass: Task<Void, Never>?
+
+    /// Replaces every pending life reminder with the soonest ones still to
+    /// come (`LifeReminderEngine.toSchedule`), each at its exact date.
+    /// They ring through a routine pause: each was set by hand for that
+    /// moment. Runs after any pass already in flight.
+    func scheduleLifeReminders(_ reminders: [LifeReminder]) async {
+        let previous = lifeReminderPass
+        let pass = Task {
+            await previous?.value
+            await replaceLifeReminders(reminders)
+        }
+        lifeReminderPass = pass
+        await pass.value
+    }
+
+    private func replaceLifeReminders(_ reminders: [LifeReminder]) async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(Self.lifeIDPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        currentIDs = currentIDs.filter { !$0.hasPrefix(Self.lifeIDPrefix) }
+        await withdrawFinishedLifeDeliveries(reminders)
+
+        let calendar = Calendar.current
+        for reminder in LifeReminderEngine.toSchedule(reminders, now: Date()) {
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.dueAt)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let identifier = Self.lifeIDPrefix + reminder.id.uuidString
+            let request = UNNotificationRequest(identifier: identifier, content: lifeReminderContent(reminder), trigger: trigger)
+            do {
+                try await center.add(request)
+                currentIDs.insert(identifier)
+            } catch {
+                AppLog.notifications.error("Life reminder add failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Clears a delivered reminder once it is done, moved or deleted.
+    private func withdrawFinishedLifeDeliveries(_ reminders: [LifeReminder]) async {
+        let byID = Dictionary(reminders.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(Self.lifeIDPrefix) }
+            .filter { delivered in
+                let id = delivered.request.content.userInfo[Self.lifeReminderIDKey] as? String ?? ""
+                guard let reminder = byID[id], !reminder.isFinished else { return true }
+                return reminder.dueAt > delivered.date
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
+        }
+    }
+
+    private func lifeReminderContent(_ reminder: LifeReminder) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = reminder.title
+        content.body = reminder.repeatRule?.displayName
+            ?? String(localized: "Reminder", comment: "Body of a one-off reminder the user set for themselves.")
+        content.categoryIdentifier = Self.lifeCategoryID
+        content.userInfo = [Self.lifeReminderIDKey: reminder.id.uuidString, "deeplink": "peptidex://habits"]
+        content.sound = .default
+        content.threadIdentifier = "atlas.lifeReminders"
+        return content
     }
 
     /// Clears delivered habit reminders that no longer ask for anything:
@@ -515,17 +633,20 @@ final class NotificationService {
             content.title = habit.name
             if let target = habit.targetValue {
                 content.body = String(localized: "Goal today: \(target). Tap to log it.", comment: "Habit reminder body — countable habits, value is the target.")
+                content.categoryIdentifier = Self.habitLaterCategoryID
             } else {
                 content.body = String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
                 content.categoryIdentifier = Self.habitCategoryID
             }
             content.userInfo = ["habitId": habit.id.uuidString, "habitIds": ids, "deeplink": "peptidex://habits"]
         } else {
+            content.categoryIdentifier = Self.habitLaterCategoryID
             content.title = Self.habitBatchTitle(hour: hour)
             content.body = habits.map(\.name).formatted(.list(type: .and))
             content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
         }
         content.sound = .default
+        NotificationUrgency.light.apply(to: content)
         content.threadIdentifier = anchor?.thread ?? "atlas.habits"
         return content
     }
@@ -573,6 +694,12 @@ final class NotificationService {
     /// UNUserNotificationCenter is thread-safe and UNNotificationRequest is not Sendable.
     func registerPendingSnooze(id: String) {
         currentIDs.insert(id)
+    }
+
+    /// Stops tracking requests another scheduler just removed, so budget
+    /// counts don't hold on to slots that are free again.
+    func forgetPending(ids: [String]) {
+        currentIDs.subtract(ids)
     }
 
     /// Schedules the trial-ending reminder at `fireDate`. Never prompts for
@@ -687,17 +814,32 @@ final class NotificationService {
             options: [.authenticationRequired],
             icon: UNNotificationActionIcon(systemImageName: "checkmark")
         )
-        let habitCategory = UNNotificationCategory(
-            identifier: Self.habitCategoryID,
-            actions: [habitDone],
+        let habitCategories = DailyReminderScheduler.laterCategories(Self.habitCategoryID, actions: [habitDone])
+            + DailyReminderScheduler.laterCategories(Self.habitLaterCategoryID, actions: [])
+        let lifeCategory = UNNotificationCategory(
+            identifier: Self.lifeCategoryID,
+            actions: [
+                UNNotificationAction(
+                    identifier: Self.lifeDoneAction,
+                    title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+                    options: [.authenticationRequired],
+                    icon: UNNotificationActionIcon(systemImageName: "checkmark")
+                ),
+                UNNotificationAction(
+                    identifier: Self.lifeLaterAction,
+                    title: String(localized: "In 1 h", comment: "Reminder action — rings again in an hour. Keep it very short."),
+                    options: [],
+                    icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
+                ),
+            ],
             intentIdentifiers: []
         )
         center.setNotificationCategories(
-            DailyReminderScheduler.categories.union([
+            DailyReminderScheduler.categories.union(habitCategories).union(BedtimeReminderScheduler.categories).union([
                 category,
-                habitCategory,
                 FastingStore.reminderCategory,
                 FridgeReminderScheduler.category,
+                lifeCategory,
                 WeeklySummaryNotificationScheduler.category,
             ])
         )
@@ -755,16 +897,22 @@ final class NotificationService {
     /// True for a pending request that the dose scheduler doesn't own:
     /// snoozes, habit / daily / ad-hoc reminders, the trial reminder, the
     /// Sunday recap, the meal-prep box reminder, the fridge's use-by
-    /// reminder, the bedtime reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
+    /// reminder, the bedtime reminder and its put-off, the next blood test reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
     /// `cancelProtocolReminders` so the three can never disagree.
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
-        let prefixes = [Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix, CookingTimers.identifierPrefix]
+        let prefixes = [
+            Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix,
+            Self.lifeIDPrefix, CookingTimers.identifierPrefix,
+        ]
         return prefixes.contains { identifier.hasPrefix($0) }
             || identifier == Self.trialReminderID
             || identifier == WeeklySummaryNotificationScheduler.identifier
             || identifier == PrepBoxReminderScheduler.identifier
             || identifier == FridgeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.identifier
+            || identifier == BedtimeReminderScheduler.laterIdentifier
+            || identifier == LabRetestReminderScheduler.identifier
+            || identifier == EnergyDipReminderScheduler.identifier
     }
 
     /// Which budget source a pending request counts against (see
@@ -835,8 +983,8 @@ final class NotificationService {
         return formatter
     }()
 
-    private func parseTime(_ timeString: String) -> (Int, Int)? {
-        guard let date = Self.timeFormatter.date(from: timeString) else { return nil }
+    private static func parseTime(_ timeString: String) -> (Int, Int)? {
+        guard let date = timeFormatter.date(from: timeString) else { return nil }
         let calendar = Calendar.current
         return (calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
@@ -872,6 +1020,7 @@ final class NotificationService {
             content.body = names
         }
         content.sound = .default
+        NotificationUrgency.dose.apply(to: content)
         content.categoryIdentifier = "DOSE_REMINDER"
         // Group all reminders for a single protocol into one thread
         // so iOS stacks them in Notification Center instead of
@@ -886,6 +1035,96 @@ final class NotificationService {
             "deeplink": "peptidex://today",
         ]
         return content
+    }
+
+    /// The extra rings of `DoseFollowUpEngine` for every protocol that
+    /// opts in, soonest first. Each carries its dose's content and slot,
+    /// so "Mark as taken" logs that dose and logging it withdraws the
+    /// delivered ring (see `clearReminders`).
+    private func followUpRequests(
+        for protocols: [PeptideProtocol],
+        loggedSlots: Set<String>,
+        now: Date,
+        calendar: Calendar
+    ) -> [PendingRequest] {
+        protocols
+            .filter { $0.status == .active && DoseFollowUpEngine.isEnabled(for: $0.id) }
+            .flatMap { proto -> [PendingRequest] in
+                let slots = Self.doseSlots(for: proto, now: now, calendar: calendar)
+                let fireDates = DoseFollowUpEngine.fireDates(doseTimes: Array(slots.keys), now: now) {
+                    loggedSlots.contains(Self.doseSlotKey(protocolID: proto.id, date: $0, calendar: calendar))
+                }
+                return fireDates.compactMap { fireDate -> PendingRequest? in
+                    let doseTime = fireDate.addingTimeInterval(-TimeInterval(DoseFollowUpEngine.delayMinutes * 60))
+                    // "Mark as taken" finds the dose by its time on the
+                    // day it is tapped, so a ring past midnight would log
+                    // the next day's dose.
+                    guard let peptides = slots[doseTime], calendar.isDate(fireDate, inSameDayAs: doseTime) else { return nil }
+                    return followUpRequest(proto: proto, peptides: peptides, doseTime: doseTime, fireDate: fireDate, calendar: calendar)
+                }
+            }
+            .sorted { $0.nextFireDate < $1.nextFireDate }
+    }
+
+    private func followUpRequest(
+        proto: PeptideProtocol,
+        peptides: [Peptide],
+        doseTime: Date,
+        fireDate: Date,
+        calendar: Calendar
+    ) -> PendingRequest {
+        let content = makeContent(
+            proto: proto,
+            peptides: peptides,
+            hour: calendar.component(.hour, from: doseTime),
+            minute: calendar.component(.minute, from: doseTime)
+        )
+        content.subtitle = String(localized: "Not logged yet", comment: "Subtitle of the second dose reminder, 30 minutes after a dose that isn't logged")
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
+            repeats: false
+        )
+        // By the dose's minute: a protocol dosing twice a day gets two.
+        let id = Self.followUpID(protocolID: proto.id, doseTime: doseTime, calendar: calendar)
+        return PendingRequest(
+            request: UNNotificationRequest(identifier: id, content: content, trigger: trigger),
+            protocolID: proto.id,
+            nextFireDate: fireDate
+        )
+    }
+
+    /// Every dose time of `proto` in the coming week (today plus seven
+    /// days, so a weekly dose is always in view) with the peptides due
+    /// then, as the reminders above plan them: weekly days and
+    /// every-N-days dates, on-cycle days only.
+    static func doseSlots(for proto: PeptideProtocol, now: Date, calendar: Calendar) -> [Date: [Peptide]] {
+        let today = calendar.startOfDay(for: now)
+        var slots: [Date: [Peptide]] = [:]
+        for offset in 0...7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: calendar) else { continue }
+            for peptide in proto.peptides {
+                let schedule = proto.schedule(for: peptide.id)
+                guard isDoseDay(day, schedule: schedule, protocolStart: proto.startDate, calendar: calendar) else { continue }
+                for time in schedule.preferredTimes {
+                    guard let (hour, minute) = parseTime(time),
+                          let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                          slots[date]?.contains(where: { $0.id == peptide.id }) != true
+                    else { continue }
+                    slots[date, default: []].append(peptide)
+                }
+            }
+        }
+        return slots
+    }
+
+    private static func isDoseDay(_ day: Date, schedule: ProtocolSchedule, protocolStart: Date, calendar: Calendar) -> Bool {
+        if schedule.isInterval {
+            return firstIntervalDay(schedule, protocolStart: protocolStart, onOrAfter: day, calendar: calendar)
+                .map { calendar.isDate($0, inSameDayAs: day) } ?? false
+        }
+        let weekday = calendar.component(.weekday, from: day)
+        return schedule.daysOfWeek.contains(weekday == 1 ? 7 : weekday - 1)
     }
 
     /// First dose day of an every-N-days schedule on or after `today`.
@@ -941,7 +1180,7 @@ final class NotificationService {
                 guard let day = calendar.date(byAdding: .day, value: occurrence * n, to: firstActive),
                       CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: calendar) else { continue }
                 for timeString in schedule.preferredTimes {
-                    guard let (hour, minute) = parseTime(timeString) else {
+                    guard let (hour, minute) = Self.parseTime(timeString) else {
                         if invalidTimes.insert(timeString).inserted {
                             AppLog.notifications.error("Skipping invalid time \"\(timeString, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                         }
@@ -1013,7 +1252,7 @@ final class NotificationService {
             let isoWeekday = weekday == 1 ? 7 : weekday - 1
 
             for (slot, peptides) in grouped where slot.day == isoWeekday {
-                guard let (hour, minute) = parseTime(slot.time) else {
+                guard let (hour, minute) = Self.parseTime(slot.time) else {
                     if invalidTimes.insert(slot.time).inserted {
                         AppLog.notifications.error("Skipping invalid time \"\(slot.time, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                     }

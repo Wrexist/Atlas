@@ -153,6 +153,46 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(nutrition.averageKcal, 1800)
     }
 
+    func test_nutrition_uncountedDays_areLeftOutAndCounted() throws {
+        let uncounted: Set<String> = [DayKey.compact(day(-3), calendar: calendar), DayKey.compact(day(-2), calendar: calendar)]
+        let checkIn = WeeklyCheckInEngine.build(
+            weights: [],
+            consumption: [eat(-3, kcal: 600, protein: 30), eat(-2, kcal: 700, protein: 40), eat(-1, kcal: 2000, protein: 160)],
+            targets: targets,
+            goalRaw: nil,
+            workoutDates: [],
+            plannedWorkoutsPerWeek: nil,
+            sleepHours: [],
+            uncountedIntakeDays: uncounted,
+            now: now,
+            calendar: calendar
+        )
+        let nutrition = try XCTUnwrap(checkIn?.nutrition)
+        XCTAssertEqual(nutrition.loggedDays, 1)
+        XCTAssertEqual(nutrition.averageKcal, 2000)
+        XCTAssertEqual(nutrition.uncountedDays, 2)
+        XCTAssertEqual(nutrition.countedDays, 4)
+    }
+
+    func test_weight_weighInsWhileSettling_areLeftOut() throws {
+        let settling = Set([-2, -1].map { DayKey.compact(day($0), calendar: calendar) })
+        let checkIn = WeeklyCheckInEngine.build(
+            weights: flatThreeWeeks + [weigh(-1, 83.0)],
+            consumption: [],
+            targets: nil,
+            goalRaw: nil,
+            workoutDates: [],
+            plannedWorkoutsPerWeek: nil,
+            sleepHours: [],
+            uncountedWeighInDays: settling,
+            now: now,
+            calendar: calendar
+        )
+        let filtered = try XCTUnwrap(checkIn?.weight)
+        let plain = try XCTUnwrap(build(weights: flatThreeWeeks.filter { $0.date < day(-2) })?.weight)
+        XCTAssertEqual(filtered, plain)
+    }
+
     func test_nutrition_partialToday_isLeftOut() throws {
         let nutrition = try XCTUnwrap(build(
             consumption: [eat(-2, kcal: 2000, protein: 150), eat(-1, kcal: 2000, protein: 150), eat(0, kcal: 400, protein: 20)],
@@ -162,6 +202,12 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(nutrition.averageKcal, 2000)
         XCTAssertEqual(try XCTUnwrap(nutrition.kcalAdherence), 1.0, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(nutrition.proteinAdherence), 1.0, accuracy: 0.001)
+    }
+
+    func test_nutrition_everyDayLogged_countsSixOfSixDays() throws {
+        let nutrition = try XCTUnwrap(build(consumption: onTargetWeek)?.nutrition)
+        XCTAssertEqual(nutrition.loggedDays, 6)
+        XCTAssertEqual(nutrition.countedDays, 6)
     }
 
     func test_nutrition_noTargets_hasNoAdherence() throws {
@@ -272,6 +318,23 @@ final class WeeklyCheckInEngineTests: XCTestCase {
     func test_suggestion_cutWithFewWeighIns_asksForMore() {
         let checkIn = build(weights: [weigh(-1, 80)], consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
         XCTAssertEqual(checkIn?.suggestion, .weighInMore)
+    }
+
+    func test_suggestion_singleWeighInEachWeek_onCut_asksToWeighInMore() {
+        let checkIn = build(weights: [weigh(-13, 80.0), weigh(-1, 80.4)], consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertEqual(checkIn?.suggestion, .weighInMore)
+    }
+
+    func test_suggestion_threeWeighIns_gaining_onCut_cutsCalories() {
+        let weights = [weigh(-13, 80.0), weigh(-5, 80.4), weigh(-3, 80.4), weigh(-1, 80.4)]
+        let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertEqual(checkIn?.suggestion, .gainingOnCut(kcal: 150))
+    }
+
+    func test_suggestion_oneWeighInPerEarlierWeek_isNotAStall() {
+        let weights = [weigh(-20, 80.0), weigh(-13, 80.0), weigh(-5, 80.0), weigh(-3, 80.0), weigh(-1, 80.0)]
+        let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertNotEqual(checkIn?.suggestion, .weightStalledEatLess(kcal: 150))
     }
 
     func test_suggestion_everythingOnTrack_keepsGoing() {

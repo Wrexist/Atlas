@@ -42,8 +42,8 @@ struct CookingModeView: View {
             bottomBar
         }
         .background(AppColor.background.ignoresSafeArea())
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        // Long simmers go untouched, so a step gets two hours.
+        .keepsScreenAwake(activity: index, quietLimit: .seconds(2 * 60 * 60))
     }
 
     // MARK: - Chrome
@@ -216,11 +216,18 @@ private struct CookingStepPage: View {
                         Divider().overlay(AppColor.glassBorder)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text(ingredient.name)
-                            .font(AppFont.title3.weight(.regular))
-                            .foregroundStyle(AppColor.textPrimary)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text(ingredient.name)
+                                .font(AppFont.title3.weight(.regular))
+                                .foregroundStyle(AppColor.textPrimary)
+                            if ingredient.isOptional {
+                                Text("Optional extra")
+                                    .font(AppFont.subheadline)
+                                    .foregroundStyle(AppColor.textTertiary)
+                            }
+                        }
                         Spacer(minLength: Spacing.sm)
-                        Text("\(ingredient.grams) g")
+                        Text(verbatim: ingredient.amount)
                             .font(AppFont.title3.weight(.regular))
                             .monospacedDigit()
                             .foregroundStyle(AppColor.textSecondary)
@@ -278,7 +285,7 @@ private struct StepTimerCard: View {
             Button("Stop timer", role: .destructive, action: stop)
             Button("Keep running", role: .cancel) {}
         } message: {
-            Text("The countdown and its alert are cancelled and can't be resumed.")
+            Text("The countdown and its alert are canceled and can't be resumed.")
         }
     }
 

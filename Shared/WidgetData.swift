@@ -82,6 +82,10 @@ struct WidgetData: Codable, Equatable, Sendable {
     /// model types. Volume is stored in kilograms, so without it an
     /// imperial user reads someone else's numbers.
     let measurementUnit: String
+    /// Today's meal and workout times, for the widgets' Smart Stack
+    /// relevance. Nil before onboarding and on payloads written before
+    /// it existed: the widgets then never ask to rotate up.
+    let dayPlan: WidgetDayPlan?
 
     init(
         nextPeptideName: String,
@@ -109,7 +113,8 @@ struct WidgetData: Codable, Equatable, Sendable {
         activeWorkoutPausedSeconds: Double = 0,
         activeWorkoutPausedAt: Date? = nil,
         trainingDaysThisWeek: [Date] = [],
-        measurementUnit: String = "metric"
+        measurementUnit: String = "metric",
+        dayPlan: WidgetDayPlan? = nil
     ) {
         self.nextPeptideName = nextPeptideName
         self.nextDose = nextDose
@@ -137,6 +142,7 @@ struct WidgetData: Codable, Equatable, Sendable {
         self.activeWorkoutPausedAt = activeWorkoutPausedAt
         self.trainingDaysThisWeek = trainingDaysThisWeek
         self.measurementUnit = measurementUnit
+        self.dayPlan = dayPlan
     }
 
     var compliance: Double {
@@ -212,6 +218,16 @@ struct WidgetData: Codable, Equatable, Sendable {
         return min(soon, nextMidnight(after: now, calendar: calendar))
     }
 
+    /// The widgets that read this payload, by their shipped kind strings.
+    /// A new payload reloads only these: Now, Fasting and the rings have
+    /// their own files and publishers, and a reload spent on them here
+    /// comes out of their daily budget.
+    static let trainingWidgetKind = "TrainingWidget"
+    static let nutritionWidgetKind = "NutritionWidget"
+    static let nextDoseWidgetKind = "NextDoseWidget"
+    static let complianceWidgetKind = "ComplianceWidget"
+    static let readerKinds = [trainingWidgetKind, nutritionWidgetKind, nextDoseWidgetKind, complianceWidgetKind]
+
     /// Start of the day after `now`. A timeline entry here rolls the
     /// widget over even when WidgetKit defers the reload past midnight.
     static func nextMidnight(after now: Date, calendar: Calendar = .current) -> Date {
@@ -286,6 +302,7 @@ struct WidgetData: Codable, Equatable, Sendable {
         case lastWorkout, workoutsThisWeek, weeklySetCount, weeklyVolumeKg
         case activeWorkoutStartedAt, activeWorkoutPausedSeconds, activeWorkoutPausedAt
         case trainingDaysThisWeek, measurementUnit
+        case dayPlan
     }
 
     init(from decoder: Decoder) throws {
@@ -316,5 +333,6 @@ struct WidgetData: Codable, Equatable, Sendable {
         activeWorkoutPausedAt = try c.decodeIfPresent(Date.self, forKey: .activeWorkoutPausedAt)
         trainingDaysThisWeek = try c.decodeIfPresent([Date].self, forKey: .trainingDaysThisWeek) ?? []
         measurementUnit = try c.decodeIfPresent(String.self, forKey: .measurementUnit) ?? "metric"
+        dayPlan = try c.decodeIfPresent(WidgetDayPlan.self, forKey: .dayPlan)
     }
 }

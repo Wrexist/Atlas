@@ -51,6 +51,33 @@ final class EveningCloseTests: XCTestCase {
         XCTAssertEqual(EveningClose.stored(defaults: defaults).map(\.closedOn), [dec(2), dec(3)])
     }
 
+    // MARK: - Not today
+
+    func test_notToday_makesTodayAPlannedRestDay() {
+        SkippedTraining.skip(on: dec(2, 15), calendar: calendar, defaults: defaults)
+        XCTAssertEqual(EveningClose.plannedRest(for: dec(2, 18), calendar: calendar, defaults: defaults), true)
+    }
+
+    func test_notToday_beatsLastNightsTrainPick() {
+        EveningClose(closedOn: dec(1), routineID: nil, isRestDay: false, boxBatchID: nil, bedtimeMinute: 23 * 60)
+            .save(calendar: calendar, defaults: defaults)
+        SkippedTraining.skip(on: dec(2, 15), calendar: calendar, defaults: defaults)
+        XCTAssertEqual(EveningClose.plannedRest(for: dec(2, 18), calendar: calendar, defaults: defaults), true)
+    }
+
+    func test_notToday_endsWithTheDay() {
+        SkippedTraining.skip(on: dec(2, 15), calendar: calendar, defaults: defaults)
+        XCTAssertNil(EveningClose.plannedRest(for: dec(3, 9), calendar: calendar, defaults: defaults))
+    }
+
+    func test_notTodayUndone_readsLastNightsPickAgain() {
+        close(on: 1).save(calendar: calendar, defaults: defaults)
+        SkippedTraining.skip(on: dec(2, 15), calendar: calendar, defaults: defaults)
+        SkippedTraining.undo(on: dec(2, 16), calendar: calendar, defaults: defaults)
+        XCTAssertFalse(SkippedTraining.isSkipped(on: dec(2, 16), calendar: calendar, defaults: defaults))
+        XCTAssertEqual(EveningClose.plannedRest(for: dec(2, 18), calendar: calendar, defaults: defaults), true)
+    }
+
     func test_eraseAll_removesEveryClose() {
         close(on: 1).save(calendar: calendar, defaults: defaults)
         EveningClose.eraseAll(defaults: defaults)

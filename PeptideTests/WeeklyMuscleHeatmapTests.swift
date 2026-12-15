@@ -194,6 +194,21 @@ final class WeeklyMuscleHeatmapTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(freqs[.tricepsLateral]), 1.7, accuracy: 0.0001)
     }
 
+    func test_frequencies_completedHolds_countLikeRepSets() {
+        let repsSession = session(daysAgo: 1, exerciseID: "Tuck_Front_Lever", workingSets: 3)
+        var holdSession = repsSession
+        holdSession.exercises[0].sets = (1...3).map { index in
+            SetEntry(index: index, weightKg: 0, reps: 0, completed: true,
+                     measurement: .init(kind: .timed, seconds: 12))
+        } + [SetEntry.hold(index: 4, seconds: 12)]
+
+        let holds = WeeklyMuscleHeatmap.frequencies(from: [holdSession], library: library)
+
+        XCTAssertFalse(holds.isEmpty, "A held lever is training, not a skipped set")
+        XCTAssertEqual(holds, WeeklyMuscleHeatmap.frequencies(from: [repsSession], library: library),
+                       "Three completed holds count as three sets; the unchecked fourth doesn't")
+    }
+
     func test_frequencies_emptySessionsListReturnsEmpty() {
         let freqs = WeeklyMuscleHeatmap.frequencies(from: [], library: library)
         XCTAssertTrue(freqs.isEmpty)
@@ -271,5 +286,27 @@ final class WeeklyMuscleHeatmapTests: XCTestCase {
         )
 
         XCTAssertEqual(history.first?.name, "Barbell Bench Press (Medium Grip)")
+    }
+
+    func test_customExerciseWithBicepsPrimary_lightsNoTricepsHead() {
+        let curl = CustomExercise(name: "Bayesian cable curl", primaryMuscles: ["biceps"],
+                                  secondaryMuscles: ["forearms"], equipment: "cable").asExercise()
+
+        let heads = WeeklyMuscleHeatmap.stimulusHeads(for: curl)
+
+        XCTAssertNotNil(heads.primary[.biceps])
+        XCTAssertNil(heads.primary[.tricepsLong])
+        XCTAssertNil(heads.primary[.tricepsLateral])
+        XCTAssertNil(heads.secondary[.tricepsLong])
+        XCTAssertNil(heads.secondary[.tricepsLateral])
+    }
+
+    func test_customExerciseMuscles_eachNameALitHeadOrAWholeBodyKind() {
+        let wholeBody: Set<String> = [MuscleGroup.fullBody.rawValue, MuscleGroup.cardioMobility.rawValue,
+                                      MuscleGroup.mobility.rawValue]
+        for muscle in MuscleGroup.customExerciseMuscles where !wholeBody.contains(muscle) {
+            XCTAssertNotNil(MuscleGroup.fromRaw(muscle), muscle)
+            XCTAssertFalse(AnatomicalMuscle.headWeights(forRawMuscle: muscle, exerciseName: "").isEmpty, muscle)
+        }
     }
 }

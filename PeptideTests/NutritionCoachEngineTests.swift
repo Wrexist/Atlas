@@ -50,6 +50,17 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertEqual(summary.averageCarbsG, 100)
     }
 
+    func test_summary_nearEmptyDay_isLeftOutOfAveragesAndProteinCount() {
+        var profile = loggedProfile
+        log(60, protein: 2, daysAgo: 3, into: &profile)
+        let summary = NutritionCoachEngine.summary(of: profile, now: now, calendar: calendar)
+        XCTAssertEqual(summary.loggedDays, 3)
+        XCTAssertEqual(summary.averageCalories, 2000)
+        XCTAssertEqual(summary.proteinDaysHit, 2)
+        XCTAssertEqual(summary.partialLogDays, 1)
+        XCTAssertTrue(NutritionCoachEngine.brief(summary, unit: .metric).contains("left out of these numbers: 1."))
+    }
+
     func test_summary_partialLogToday_leavesAveragesUnchanged() {
         var profile = loggedProfile
         log(450, protein: 20, daysAgo: 0, into: &profile)
@@ -57,6 +68,31 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertEqual(summary.loggedDays, 3)
         XCTAssertEqual(summary.averageCalories, 2000)
         XCTAssertEqual(summary.averageProteinG, 150)
+    }
+
+    func test_summary_incompleteDay_leavesTheAverages() {
+        var profile = loggedProfile
+        log(600, protein: 30, daysAgo: 3, into: &profile)
+        profile.incompleteDays = [DayKey.compact(noon(daysAgo: 3), calendar: calendar)]
+        let summary = NutritionCoachEngine.summary(of: profile, now: now, calendar: calendar)
+        XCTAssertEqual(summary.loggedDays, 3)
+        XCTAssertEqual(summary.averageCalories, 2000)
+        XCTAssertEqual(summary.uncountedDays, 1)
+        XCTAssertTrue(NutritionCoachEngine.brief(summary, unit: .metric).contains("(paused or marked incomplete by the user): 1."))
+    }
+
+    func test_summary_weighInsAfterPause_leaveTheTrend() {
+        var profile = loggedProfile
+        profile.routinePause = RoutinePause(
+            reason: .travel,
+            start: noon(daysAgo: 4),
+            resumeAt: calendar.startOfDay(for: noon(daysAgo: 3)),
+            dayKeys: [DayKey.compact(noon(daysAgo: 4), calendar: calendar)],
+            updatedAt: noon(daysAgo: 4)
+        )
+        let summary = NutritionCoachEngine.summary(of: profile, now: now, calendar: calendar)
+        // The weigh-in two days ago sits in the pause's settle window.
+        XCTAssertNil(summary.weightChangeKg)
     }
 
     func test_summary_countsDaysThatReachedProtein() {
@@ -74,7 +110,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         let summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertTrue(brief.contains("Daily targets: 2000 kcal, protein 150 g"))
-        XCTAssertTrue(brief.contains("Days with food logged: 3 of 7."))
+        XCTAssertTrue(brief.contains("Fully logged days: 3 of 7."))
         XCTAssertTrue(brief.contains("Protein target (150 g) reached on 2 of 3 logged days."))
         XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"))
         XCTAssertFalse(brief.contains("Meal"), "Meal names never leave the device")
@@ -85,7 +121,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertNil(summary.averageCalories)
         XCTAssertTrue(brief.contains("Daily targets: not set."))
-        XCTAssertTrue(brief.contains("no meals logged"))
+        XCTAssertTrue(brief.contains("no fully logged days"))
         XCTAssertTrue(brief.contains("not enough weigh-ins"))
     }
 

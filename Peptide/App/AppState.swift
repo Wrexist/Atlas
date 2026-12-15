@@ -104,6 +104,10 @@ final class AppState {
     /// Set by Today's short-workout row: the Train tab opens the
     /// session builder and clears it.
     var pendingSessionBuilder = false
+    /// The muscle Today's plan picked, preselected in that builder.
+    var pendingSessionBuilderFocus: SessionBuilderEngine.Target?
+    /// The length Today's "Short version" asked that builder for.
+    var pendingSessionBuilderMinutes: Int?
     /// A glass the home-screen "Log water" shortcut logged; Today shows
     /// its confirmation with Undo and clears it.
     var pendingWaterToast: WaterGlassLog?
@@ -324,6 +328,10 @@ enum DeepLinkRouter {
             // Habit reminders → the Habits tab, where the habit is ticked.
             appState.dismissModalsForRouting()
             appState.selectedTab = .habits
+        case "biology":
+            // Activity rings widget → Biology, where Movement lives.
+            appState.dismissModalsForRouting()
+            appState.selectedTab = .biology
         case "quick":
             // Widget buttons → `peptidex://quick/<QuickAction>`.
             guard let action = QuickAction(rawValue: url.lastPathComponent) else { return false }

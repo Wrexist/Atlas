@@ -9,7 +9,7 @@ struct TrainingLoadSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HomeSectionHeader(title: "Training load", subtitle: "Apple Health workouts, by week")
+            HomeSectionHeader(title: "Training load", subtitle: "Apple Health workouts, by week", marked: true)
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     headline
@@ -19,6 +19,8 @@ struct TrainingLoadSection: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("training-load")
         .biologyCardReveal()
     }
 
@@ -119,7 +121,7 @@ private struct LoadBars: View {
                     HStack(alignment: .bottom, spacing: Spacing.sm) {
                         ForEach(weeks, id: \.start) { week in
                             Capsule()
-                                .fill(isCurrent(week) ? AppColor.accentPrimary : AppColor.textTertiary.opacity(0.35))
+                                .fill(isCurrent(week) ? AppColor.accentPrimary : AppColor.chartHistory)
                                 .frame(width: Self.barWidth, height: max(Self.barWidth, height * week.load / ceiling))
                                 .frame(maxWidth: .infinity)
                         }

@@ -59,22 +59,27 @@ struct FoodPortionEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Text(component.name).font(AppFont.headline)
-                    HStack {
-                        Text("Amount")
-                        TextField(isDrink ? "Milliliters" : "Grams", text: $amount)
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                            .focused($amountFocused).monospacedDigit()
-                            .accessibilityLabel(isDrink ? "Portion in milliliters" : "Portion in grams")
-                        Text(isDrink ? "mL" : "g").foregroundStyle(AppColor.textSecondary)
+            EditorPage {
+                Text(component.name)
+                    .font(AppFont.title3.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .lineLimit(3)
+                    .padding(.horizontal, Spacing.xs)
+                    .accessibilityAddTraits(.isHeader)
+
+                EditorSection(footer: Text(verbatim: "\(range.lowerBound.formatted())–\(range.upperBound.formatted()) \(unit)")) {
+                    EditorLabeledRow("Amount") {
+                        EditorStepperField(text: $amount, unit: unit, step: 5, range: range, label: Text("Amount")) {
+                            TextField(isDrink ? "Milliliters" : "Grams", text: $amount)
+                                .keyboardType(.decimalPad)
+                                .focused($amountFocused)
+                                .accessibilityLabel(isDrink ? "Portion in milliliters" : "Portion in grams")
+                        }
                     }
                     factorChips
-                } footer: {
-                    Text(verbatim: "\(range.lowerBound.formatted())–\(range.upperBound.formatted()) \(isDrink ? String(localized: "mL") : "g")")
                 }
-                Section("For this portion") {
+
+                EditorSection("For this portion") {
                     if let preview {
                         previewRow("Calories", value: preview.calories, unit: "kcal")
                         previewRow("Protein", value: preview.proteinG, unit: "g")
@@ -82,11 +87,11 @@ struct FoodPortionEditor: View {
                         previewRow("Fat", value: preview.fatG, unit: "g")
                     } else {
                         Text("Enter a valid amount to preview nutrition.")
+                            .font(AppFont.body)
                             .foregroundStyle(AppColor.textSecondary)
                     }
                 }
             }
-            .glassFormStyle()
             .appAnimation(AppAnimation.quick, value: preview?.calories)
             .onAppear { amountFocused = true }
             .navigationTitle("Exact portion")
@@ -100,7 +105,9 @@ struct FoodPortionEditor: View {
                         guard let grams = FoodPortionInput.grams(amount, in: range) else { return }
                         onSave(grams)
                         dismiss()
-                    }.disabled(preview == nil)
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(preview == nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -108,6 +115,10 @@ struct FoodPortionEditor: View {
                 }
             }
         }
+    }
+
+    private var unit: String {
+        isDrink ? String(localized: "mL") : "g"
     }
 
     /// "Half of it" or "twice that" is how a portion usually gets
@@ -126,32 +137,38 @@ struct FoodPortionEditor: View {
         let grams = (component.grams * factor).rounded()
         let label = "×" + factor.formatted(.number.precision(.fractionLength(0...1)))
         let isActive = FoodPortionInput.grams(amount, in: range) == grams
+        let isAvailable = range.contains(grams)
         return Button {
             Haptics.selection()
-            amount = grams.formatted(.number.grouping(.never).precision(.fractionLength(0...3)))
+            AppAnimation.with(AppAnimation.quick) {
+                amount = grams.formatted(.number.grouping(.never).precision(.fractionLength(0...3)))
+            }
         } label: {
             Text(verbatim: label)
                 .font(AppFont.scaled(13, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
+                .foregroundStyle(isActive ? AppColor.accentInkOnWash : isAvailable ? AppColor.textPrimary : AppColor.textTertiary)
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .background(Capsule().fill(isActive ? AppColor.accentPrimary.opacity(0.18) : AppColor.textPrimary.opacity(0.06)))
+                .appAnimation(AppAnimation.quick, value: isActive)
         }
-        .buttonStyle(.bordered)
-        .tint(isActive ? AppColor.accentPrimary : AppColor.textSecondary)
-        .minimumHitArea()
-        .disabled(!range.contains(grams))
-        .accessibilityLabel(Text("\(label) portion"))
+        .buttonStyle(ScalePressStyle())
+        .disabled(!isAvailable)
+        // Spoken without the "×" sign, which VoiceOver reads as
+        // "multiplication sign".
+        .accessibilityLabel(Text("\(factor.formatted(.number.precision(.fractionLength(0...1)))) times the portion"))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private func previewRow(_ title: LocalizedStringKey, value: Int, unit: String) -> some View {
-        LabeledContent {
+        EditorLabeledRow(title) {
             Text("\(value) \(unit)")
+                .font(AppFont.body.weight(.semibold))
+                .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(value)))
-        } label: {
-            Text(title)
         }
     }
 }

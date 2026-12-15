@@ -154,6 +154,34 @@ final class DataStoreTests: XCTestCase {
         }, "The dose taken under the source must not come back as due")
     }
 
+    func test_spinOffAfterTodaysDose_nextActivationDoesNotShowItDueAgain() {
+        let schedule = ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"])
+        let start = Calendar.current.startOfDay(for: Date())
+        let source = PeptideProtocol(
+            id: UUID(), name: "Source", peptides: [MockPeptides.bpc157], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: start, status: .active, notes: ""
+        )
+        store.addProtocol(source)
+        guard let taken = store.entries.first(where: {
+            $0.protocolId == source.id && Calendar.current.isDateInToday($0.date)
+        }) else {
+            XCTFail("No dose today")
+            return
+        }
+        store.logDose(entryId: taken.id, actualDose: nil, actualTime: nil, injectionSite: nil, notes: "")
+        let spunOff = PeptideProtocol(
+            id: UUID(), name: "Solo", peptides: [MockPeptides.bpc157], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: start, status: .active, notes: ""
+        )
+        store.addProtocol(spunOff)
+
+        store.handleAppActivation()
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == spunOff.id && Calendar.current.isDateInToday($0.date) && !$0.isLogged
+        }, "The dose taken under the source must not come back as due on the next open")
+    }
+
     func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
         let proto = PeptideProtocol(
             id: UUID(),
@@ -567,6 +595,18 @@ final class DataStoreTests: XCTestCase {
 
         XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(1_800),
                        "Undo must not overwrite targets set after the automatic change")
+    }
+
+    func test_targetsFollowEstimate_switchOnWithCustomTargets_isFalse() {
+        store.updateNutritionTargets(kcalTargets(1_800), adaptive: AdaptiveTargetsSetting(isEnabled: true, followedTargets: nil))
+
+        XCTAssertFalse(store.targetsFollowEstimate)
+    }
+
+    func test_targetsFollowEstimate_switchOnWithFollowedTargets_isTrue() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+
+        XCTAssertTrue(store.targetsFollowEstimate)
     }
 
     // MARK: - Profile
@@ -1138,6 +1178,31 @@ final class DataStoreTests: XCTestCase {
                       "A finished debounced save must not block the import refresh for the rest of the session")
     }
 
+    func test_newDayActivation_withNothingToGenerate_leavesNoUnsavedProfile() async throws {
+        store.profile.lastMomentumAwardDay = Calendar.current.date(byAdding: .day, value: -1, to: Date())
+        store.flushPendingSave()
+        XCTAssertFalse(store.hasUnsavedChanges)
+
+        store.handleAppActivation()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while store.hasUnsavedChanges, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        XCTAssertFalse(store.hasUnsavedChanges,
+                       "A new day's Atlas Score ledger must be saved, or CloudKit import refreshes wait all session")
+    }
+
+    func test_identityChangeToAnEmptyStore_leavesNoUnsavedProfile() {
+        store.flushPendingSave()
+        SwiftDataRepository.shared.deleteAll()
+
+        store.resolveCloudAccountChange(removingLocalData: false)
+
+        XCTAssertFalse(store.hasUnsavedChanges,
+                       "The blank profile of an empty account must not hold off CloudKit import refreshes")
+    }
+
     func test_reloadFromDisk_withProtocolAddedElsewhere_schedulesItsReminders() {
         store.profile.doseRemindersEnabled = true
         store.persistProfile()
@@ -1160,6 +1225,29 @@ final class DataStoreTests: XCTestCase {
 
         XCTAssertEqual(NotificationService.shared.requestedCount, before + 7,
                        "A protocol synced in from another device must get one weekly reminder per scheduled day")
+    }
+
+    func test_dayRollover_withDoseRemindersOn_refillsDoseReminders() async {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Daily",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["6:15 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: Date(),
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.profile.doseRemindersEnabled = true
+        store.flushPendingSave()
+        NotificationService.shared.cancelProtocolReminders()
+        XCTAssertEqual(NotificationService.shared.requestedCount, 0)
+
+        for task in store.handleDayRollover() { await task.value }
+
+        XCTAssertGreaterThan(NotificationService.shared.requestedCount, 0,
+                             "The refresh after midnight must refill reminders without Atlas being opened")
     }
 
     func test_scheduledID_sameDoseSlot_isIdenticalOnEveryDevice() {

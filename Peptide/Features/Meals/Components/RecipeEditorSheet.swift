@@ -41,21 +41,14 @@ struct RecipeEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Spacing.lg) {
-                    identityCard
-                    macrosPreview
-                    componentsSection
-                    if isEditing {
-                        deleteButton
-                    }
+            EditorPage {
+                identitySection
+                macrosPreview
+                componentsSection
+                if isEditing {
+                    EditorDeleteButton("Delete recipe") { showDeleteConfirm = true }
                 }
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.md)
-                .padding(.bottom, Spacing.xxxxl)
             }
-            .scrollIndicators(.hidden)
-            .background(AppColor.background)
             .navigationTitle(isEditing ? "Edit recipe" : "New recipe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,6 +57,7 @@ struct RecipeEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: commit)
+                        .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
             }
@@ -116,18 +110,16 @@ struct RecipeEditorSheet: View {
         components = initial.components
     }
 
-    private var identityCard: some View {
-        GlassCard(padding: Spacing.md) {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                TextField("Recipe name (e.g. Morning bowl)", text: $name)
-                    .font(AppFont.headline)
-                    .textInputAutocapitalization(.words)
-                    .foregroundStyle(AppColor.textPrimary)
-                TextField("Optional note", text: $note, axis: .vertical)
-                    .lineLimit(1...3)
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-            }
+    private var identitySection: some View {
+        EditorSection {
+            TextField("Recipe name (e.g. Morning bowl)", text: $name)
+                .font(AppFont.headline)
+                .textInputAutocapitalization(.words)
+                .foregroundStyle(AppColor.textPrimary)
+            TextField("Optional note", text: $note, axis: .vertical)
+                .lineLimit(1...3)
+                .font(AppFont.body)
+                .foregroundStyle(AppColor.textSecondary)
         }
     }
 
@@ -182,13 +174,11 @@ struct RecipeEditorSheet: View {
     private var componentsSection: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack {
-                Text("Ingredients (\(components.count))")
-                    .font(AppFont.eyebrow)
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(AppColor.textTertiary)
+                EditorSectionHeader(title: Text("Ingredients (\(components.count))"))
+                    .contentTransition(.numericText())
                 Spacer()
                 Button {
+                    Haptics.selection()
                     pickingFoodForAdd = true
                 } label: {
                     HStack(spacing: 4) {
@@ -208,22 +198,23 @@ struct RecipeEditorSheet: View {
                 .buttonStyle(.plain)
             }
 
-            if components.isEmpty {
-                Text("Tap Add to drop in your first ingredient.")
-                    .font(AppFont.scaled(11))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .padding(.vertical, Spacing.md)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            } else {
-                let unresolved = Set(RecipeDataLogic.review(for: livePreview, customFoods: availableCustomFoods)
-                    .unresolved.map(\.id))
-                VStack(spacing: Spacing.xs) {
+            EditorSection {
+                if components.isEmpty {
+                    Text("Tap Add to drop in your first ingredient.")
+                        .font(AppFont.footnote)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                } else {
+                    let unresolved = Set(RecipeDataLogic.review(for: livePreview, customFoods: availableCustomFoods)
+                        .unresolved.map(\.id))
                     ForEach(components) { component in
                         componentRow(component, isUnresolved: unresolved.contains(component.id))
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
             }
         }
+        .appAnimation(AppAnimation.quick, value: components)
     }
 
     private func componentRow(_ component: Recipe.Component, isUnresolved: Bool) -> some View {
@@ -236,10 +227,10 @@ struct RecipeEditorSheet: View {
                 Image(systemName: "fork.knife")
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(AppColor.textSecondary)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 2) {
+                    .frame(minWidth: AppFont.scaledValue(22))
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(food?.name ?? component.cachedName)
-                        .font(AppFont.scaled(13, weight: .semibold))
+                        .font(AppFont.body.weight(.semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(1)
                     if isUnresolved {
@@ -248,7 +239,7 @@ struct RecipeEditorSheet: View {
                             .foregroundStyle(AppColor.warning)
                     } else {
                         Text(portionDescription(component.portion))
-                            .font(AppFont.scaled(11))
+                            .font(AppFont.footnote)
                             .foregroundStyle(AppColor.textSecondary)
                             .monospacedDigit()
                     }
@@ -258,11 +249,7 @@ struct RecipeEditorSheet: View {
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textTertiary)
             }
-            .padding(Spacing.sm)
-            .background {
-                RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                    .fill(AppColor.surfaceSecondary.opacity(0.45))
-            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -281,6 +268,8 @@ struct RecipeEditorSheet: View {
             return s == 1 ? String(localized: "1 serving")
                 : String(localized: "\(s.formatted(.number.precision(.fractionLength(0...1)))) servings")
         case .wholePackage:    return String(localized: "Whole package")
+        case .packages(let n):
+            return String(localized: "\(n.formatted(.number.precision(.fractionLength(0...2)))) packages")
         }
     }
 
@@ -291,17 +280,6 @@ struct RecipeEditorSheet: View {
             cachedName: food.name,
             portion: portion
         ))
-    }
-
-    private var deleteButton: some View {
-        GlassButton(
-            title: "Delete recipe",
-            icon: "trash",
-            style: .destructive,
-            isFullWidth: true
-        ) {
-            showDeleteConfirm = true
-        }
     }
 
     private func commit() {
@@ -341,29 +319,19 @@ struct RecipeFoodPickerSheet: View {
                         action: .init(title: "Create custom food", icon: "plus") { creatingFood = .blank }
                     )
                 } else {
-                    List(foods) { food in
-                        Button {
-                            onPick(food)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(food.name)
-                                        .foregroundStyle(AppColor.textPrimary)
-                                    Text("\(Int(food.per100g.calories.rounded())) kcal / 100 g")
-                                        .font(AppFont.caption2)
-                                        .foregroundStyle(AppColor.textSecondary)
-                                }
-                                Spacer()
-                                Image(systemName: "plus.circle")
-                                    .foregroundStyle(AppColor.accentLight)
+                    EditorPage {
+                        EditorSection {
+                            ForEach(foods) { food in
+                                foodRow(food)
                             }
                         }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppColor.background.ignoresSafeArea())
             .navigationTitle("Add ingredient")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
@@ -383,6 +351,32 @@ struct RecipeFoodPickerSheet: View {
             }
         }
     }
+
+    private func foodRow(_ food: CustomFood) -> some View {
+        Button {
+            Haptics.selection()
+            onPick(food)
+        } label: {
+            HStack(spacing: Spacing.md) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(food.name)
+                        .font(AppFont.body)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("\(Int(food.per100g.calories.rounded())) kcal / 100 g")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "plus.circle.fill")
+                    .font(AppFont.scaled(20))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle())
+    }
 }
 
 /// Quick-edit sheet for a single recipe component — change the
@@ -398,6 +392,7 @@ struct RecipeComponentEditorSheet: View {
     /// Return or focus loss, which the number pad and Save never give.
     @State private var gramsText = ""
     @FocusState private var gramsFocused: Bool
+    @Environment(\.locale) private var locale
 
     private var typedGrams: Double? { FoodPortionInput.grams(gramsText) }
 
@@ -409,27 +404,16 @@ struct RecipeComponentEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    portionSection
-                } header: {
-                    Text(initial.cachedName)
-                } footer: {
-                    if case .grams = portion {
-                        Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) g")
-                    }
+            EditorPage {
+                EditorSection(verbatimTitle: Text(initial.cachedName), footer: gramsFooter) {
+                    portionRow
                 }
-                Section {
-                    Button(role: .destructive) {
-                        onDelete(initial.id)
-                    } label: {
-                        Label("Remove from recipe", systemImage: "trash")
-                    }
+                EditorDeleteButton("Remove from recipe") {
+                    onDelete(initial.id)
                 }
             }
             .navigationTitle("Ingredient")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
@@ -441,6 +425,7 @@ struct RecipeComponentEditorSheet: View {
                         updated.portion = savedPortion
                         onSave(updated)
                     }
+                    .fontWeight(.semibold)
                     .disabled(savedPortion == nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -455,45 +440,63 @@ struct RecipeComponentEditorSheet: View {
         }
     }
 
+    private var gramsFooter: Text? {
+        guard case .grams = portion else { return nil }
+        return Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) g")
+    }
+
     @ViewBuilder
-    private var portionSection: some View {
+    private var portionRow: some View {
         switch portion {
-        case .grams(let g):
-            HStack {
-                Text("Grams")
-                Spacer()
-                // Type an exact weight; the stepper is for nudging it.
-                Stepper(value: Binding(
-                    get: { typedGrams ?? g },
-                    set: { gramsText = Self.text(grams: $0) }
-                ), in: FoodPortionInput.gramsRange, step: 5) {
-                    HStack(spacing: Spacing.xxs) {
-                        TextField("Grams", text: $gramsText)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                            .monospacedDigit()
-                            .focused($gramsFocused)
-                            .accessibilityLabel("Grams")
-                        Text("g")
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
+        case .grams:
+            EditorLabeledRow("Grams") {
+                // Type an exact weight; the buttons are for nudging it.
+                EditorStepperField(
+                    text: $gramsText,
+                    unit: "g",
+                    step: 5,
+                    range: FoodPortionInput.gramsRange,
+                    label: Text("Grams")
+                ) {
+                    TextField("Grams", text: $gramsText)
+                        .keyboardType(.numberPad)
+                        .focused($gramsFocused)
+                        .accessibilityLabel("Grams")
                 }
             }
         case .servings(let s):
-            HStack {
-                Text("Servings")
-                Spacer()
-                Stepper(value: Binding(
-                    get: { s },
-                    set: { portion = .servings($0) }
-                ), in: 0.5...10, step: 0.5) {
+            EditorLabeledRow("Servings") {
+                EditorStepperField(
+                    text: servingsText(s),
+                    step: 0.5,
+                    range: 0.5...10,
+                    fractionDigits: 1,
+                    label: Text("Servings")
+                ) {
                     Text(s.formatted(.number.precision(.fractionLength(0...1))))
-                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
             }
         case .wholePackage:
             Text("Whole package")
+                .font(AppFont.body)
+                .foregroundStyle(AppColor.textPrimary)
+        case .packages(let n):
+            Text("\(n.formatted(.number.precision(.fractionLength(0...2)))) packages")
+                .font(AppFont.body)
+                .foregroundStyle(AppColor.textPrimary)
         }
+    }
+
+    /// The serving count as text for the stepper, written back as a
+    /// serving portion.
+    private func servingsText(_ servings: Double) -> Binding<String> {
+        Binding(
+            get: { servings.formatted(.number.precision(.fractionLength(0...1)).grouping(.never).locale(locale)) },
+            set: { text in
+                if let value = EditorNumber.parse(text, locale: locale) { portion = .servings(value) }
+            }
+        )
     }
 
     private static func text(grams: Double) -> String {

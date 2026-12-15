@@ -39,6 +39,7 @@ enum BiologyBriefEngine {
             lines.append("Not available: " + missing.map(\.displayName).joined(separator: ", ") + ".")
         }
         lines += readingLines(readings, unit: unit)
+        lines += longTermLines(readings.longTerm, unit: unit, now: now, calendar: calendar)
         let recent = recentJournal(journal: journal, outcomes: outcomes, now: now, calendar: calendar)
             .map { (day: $0.day, line: journalLine($0, calendar: calendar)) }
         let fromHealth = recentHealthDays(journal: journal, outcomes: outcomes, healthMoods: healthMoods, now: now, calendar: calendar)
@@ -121,7 +122,7 @@ enum BiologyBriefEngine {
 
     /// yyyy-MM-dd in the user's zone: points sit at local midnight, which
     /// the default GMT style would print as the day before east of UTC.
-    private static func dayFormat(_ calendar: Calendar) -> Date.ISO8601FormatStyle {
+    static func dayFormat(_ calendar: Calendar) -> Date.ISO8601FormatStyle {
         Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day()
     }
 

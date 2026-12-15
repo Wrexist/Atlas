@@ -42,6 +42,13 @@ struct EveningClose: Codable, Equatable, Sendable {
         return closed(on: yesterday, calendar: calendar, defaults: defaults)
     }
 
+    /// Whether `day` is planned as rest: true once "Not today" let its
+    /// workout go, else last night's pick. Nil when neither planned it.
+    static func plannedRest(for day: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) -> Bool? {
+        if SkippedTraining.isSkipped(on: day, calendar: calendar, defaults: defaults) { return true }
+        return plan(for: day, calendar: calendar, defaults: defaults)?.isRestDay
+    }
+
     /// Replaces any close of the same evening and keeps only last
     /// night's beside it. A close dated later, left by a clock change,
     /// goes too.

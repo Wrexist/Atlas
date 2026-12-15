@@ -76,9 +76,12 @@ struct ActiveWorkoutView: View {
         // with the summary. A sheet attached to content(for:) vanished with
         // that branch and its dismiss action could close the workout cover.
         .sheet(isPresented: $showFinishSheet) {
-            // Seeded with what a failed save carried back, so returning to
-            // the workout doesn't lose the rating and note.
+            // Seeded with what a cancel or a failed save carried back, so
+            // returning to the workout doesn't lose the rating and note.
             FinishWorkoutSheet(initialEffort: pendingEffort, initialNote: pendingNote) { effort, note in
+                pendingEffort = effort
+                pendingNote = note
+            } onFinish: { effort, note in
                 finish(perceivedEffort: effort, note: note)
             }
         }
@@ -474,10 +477,14 @@ struct ActiveWorkoutView: View {
 /// the session. A sheet rather than the old alert because an alert can't
 /// hold a rating control.
 private struct FinishWorkoutSheet: View {
+    /// Hands the rating and note back when the sheet closes without
+    /// finishing, by Cancel or a swipe down.
+    let onKeep: (_ perceivedEffort: Int?, _ note: String?) -> Void
     let onFinish: (_ perceivedEffort: Int?, _ note: String?) -> Void
 
     @State private var effort: Int?
     @State private var note: String
+    @State private var didFinish = false
     @FocusState private var noteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -485,7 +492,10 @@ private struct FinishWorkoutSheet: View {
     private static let effortLabels = [String(localized: "Easy"), String(localized: "effort.moderate", defaultValue: "Moderate"), String(localized: "Hard"), String(localized: "Very hard"), String(localized: "Max")]
     private static let noteLimit = 500
 
-    init(initialEffort: Int?, initialNote: String?, onFinish: @escaping (_ perceivedEffort: Int?, _ note: String?) -> Void) {
+    init(initialEffort: Int?, initialNote: String?,
+         onKeep: @escaping (_ perceivedEffort: Int?, _ note: String?) -> Void,
+         onFinish: @escaping (_ perceivedEffort: Int?, _ note: String?) -> Void) {
+        self.onKeep = onKeep
         self.onFinish = onFinish
         _effort = State(initialValue: initialEffort)
         _note = State(initialValue: initialNote ?? "")
@@ -503,6 +513,7 @@ private struct FinishWorkoutSheet: View {
                     noteSection
 
                     PrimaryCTAButton(title: "Finish workout", icon: "checkmark") {
+                        didFinish = true
                         onFinish(effort, trimmedNote)
                     }
                     .accessibilityIdentifier("confirm-finish-workout")
@@ -525,6 +536,7 @@ private struct FinishWorkoutSheet: View {
             }
         }
         .liquidGlassPresentation(detents: [.medium, .large])
+        .onDisappear { if !didFinish { onKeep(effort, trimmedNote) } }
     }
 
     private var trimmedNote: String? {

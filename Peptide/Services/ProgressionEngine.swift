@@ -12,6 +12,9 @@ enum ProgressionEngine {
             case addWeight
             /// Short of the ceiling: same load, one more rep.
             case addRep
+            /// Isolation work rated 3+ reps left, short of the ceiling:
+            /// same load, two more reps.
+            case addTwoReps
             /// Below the range's floor: same load, build up to the floor.
             case reachRange
             /// Short of a fixed target, or the last sets were near failure.
@@ -21,7 +24,8 @@ enum ProgressionEngine {
         let weightKg: Double
         let reps: Int
         let reason: Reason
-        /// Set when today's readiness or a deload week lowered the target.
+        /// Set when today's readiness, a deload week or the first weeks
+        /// back after a break lowered the target.
         var adjustment: Adjustment?
     }
 
@@ -32,10 +36,50 @@ enum ProgressionEngine {
         /// Deload week: the same lighter load and a third fewer reps,
         /// about 60% of the usual volume without dropping sets.
         case deload
+        /// First week back after 14+ days off: 85% load, two thirds of
+        /// the sets (`ReturnRampEngine`).
+        case returnFirstWeek
+        /// Second week back: 95% load, every set.
+        case returnSecondWeek
+
+        /// How far the adjustment lowers a session's volume, so two that
+        /// fall on one day never stack: the lighter one applies. The first
+        /// week back (85% × 2/3 sets ≈ 57%) sits under a deload (90% × 2/3
+        /// reps = 60%), which sits under low recovery (90%), then the
+        /// second week back (95%).
+        var lightness: Int {
+            switch self {
+            case .returnSecondWeek: 1
+            case .lowRecovery: 2
+            case .deload: 3
+            case .returnFirstWeek: 4
+            }
+        }
+    }
+
+    /// The lighter of the adjustments that apply today; nil when none does.
+    static func lightest(_ adjustments: [Adjustment?]) -> Adjustment? {
+        adjustments.compactMap { $0 }.max { $0.lightness < $1.lightness }
     }
 
     /// At or above this RPE the last session was a grind, so the load holds.
     static let grindRPE = 9.5
+
+    /// Isolation work is meant to end at or near failure (0–2 reps left),
+    /// so only a compound taken to failure holds its load.
+    static func grindRPE(for mechanic: Exercise.Mechanic?) -> Double {
+        mechanic == .isolation ? .infinity : grindRPE
+    }
+
+    /// The reps-left answers the workout offers after an exercise's last
+    /// set; the last one means "that many or more".
+    static let repsInReserveOptions = [0, 1, 2, 3]
+
+    /// Reps left in reserve as RPE (10 − reps left). "3 or more" stores 7,
+    /// read as "7 or easier": nothing treats it as exact.
+    static func rpe(repsInReserve: Int) -> Double {
+        Double(10 - min(max(repsInReserve, 0), repsInReserveOptions.last ?? 3))
+    }
 
     /// A routine's fixed target, otherwise the usual hypertrophy ranges:
     /// compounds progress from fewer reps than isolation work.
@@ -44,8 +88,9 @@ enum ProgressionEngine {
         return mechanic == .compound ? 6...10 : 8...12
     }
 
-    /// The smallest jump the equipment usually allows, in kilograms. Zero
-    /// for bodyweight (progress by reps); nil where load isn't comparable
+    /// The smallest jump the equipment usually allows, in kilograms. For
+    /// bodyweight it's the added-load step of a weighted pull-up or dip;
+    /// nil where load isn't comparable
     /// session to session (bands, balls, rollers, loose plates, unknown
     /// kit). A plate-loaded bar moves by one of the user's lightest
     /// plates a side when `plates` (in `unit`) is given; dumbbells and
@@ -62,35 +107,78 @@ enum ProgressionEngine {
         case .dumbbell, .kettlebell, .machine, .cable:
             return equipment.loadStepKind.map { unit.kilograms(fromDisplayed: loadStep ?? $0.standardStep(for: unit)) }
         case .bodyweight:
-            return 0
+            // A belt or vest loads by the smallest common plate. Unloaded
+            // work still progresses by reps (`suggestion`).
+            return unit == .metric ? 2.5 : unit.kilograms(fromDisplayed: 5)
         case .band, .plate, .medicineBall, .swissBall, .foamRoller, .other:
             return nil
         }
     }
 
+    /// "3 or more reps left": the answer that lets a lift climb two steps.
+    static let easyRPE = rpe(repsInReserve: 3)
+
+    /// Whether an easy session may add two load steps instead of one.
+    /// RIR-based autoregulation moves a lift further when sets end with
+    /// plenty in reserve (Helms et al. 2016; Graham & Cleather 2021). Only
+    /// compounds, whose step is small next to their load, and never on a
+    /// day that lowers the target (a deload or a low-recovery day).
+    static func allowsDoubleStep(for mechanic: Exercise.Mechanic?, adjustment: Adjustment?) -> Bool {
+        mechanic == .compound && adjustment == nil
+    }
+
+    /// Whether an easy isolation session may add two reps instead of one.
+    /// Sets ending 3+ reps from failure grow muscle less (Robinson et al.
+    /// 2024), and lifters tend to underrate how much they had left, so the
+    /// lift reaches the 0–2 reps-left zone sooner. Isolation only: its
+    /// load step is large next to its load, so reps are its fine control.
+    static func allowsRepJump(for mechanic: Exercise.Mechanic?, adjustment: Adjustment?) -> Bool {
+        mechanic == .isolation && adjustment == nil
+    }
+
     /// `snapsToStep` is for kit that only comes in multiples of the step
     /// (a dumbbell rack, a pin stack): adding weight lands on the next
     /// multiple, so a load logged off the grid moves to a real one.
+    /// `allowsDoubleStep` lets a session whose top sets were rated
+    /// `easyRPE` or easier climb two steps; never more. `allowsRepJump`
+    /// lets such a session short of the ceiling add two reps.
     static func suggestion(
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
         incrementKg: Double?,
-        snapsToStep: Bool = false
+        snapsToStep: Bool = false,
+        grindRPE: Double = grindRPE,
+        allowsDoubleStep: Bool = false,
+        allowsRepJump: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
-        let working = previous.filter {
-            $0.completed && !$0.isWarmup && $0.reps > 0 && $0.supportsRepLogging
-        }
+        let working = workingSets(previous)
         guard let topWeight = working.map(\.weightKg).max() else { return nil }
         let topSets = working.filter { abs($0.weightKg - topWeight) < 0.01 }
         let fewestReps = topSets.map(\.reps).min() ?? 0
-        let hardestRPE = topSets.compactMap(\.rpe).max() ?? 0
+        let topRPE = topSets.compactMap(\.rpe).max()
+        // The effort answer is stored on the last working set only, which
+        // may be a lighter back-off. Unrated top sets take its rating, so a
+        // hard back-off still holds the load; an easy one never earns the
+        // double step, which needs the top sets themselves rated easy.
+        let hardestRPE = topRPE ?? working.last?.rpe ?? 0
 
         if topWeight <= 0 || incrementKg <= 0 {
+            // The load can't move, so reps climb, but a routine's fixed
+            // target and a set taken to failure hold them as they do a load.
+            if repRange.lowerBound == repRange.upperBound {
+                return Suggestion(weightKg: topWeight, reps: repRange.lowerBound, reason: .repeatLoad)
+            }
+            if hardestRPE >= grindRPE {
+                return Suggestion(weightKg: topWeight, reps: fewestReps, reason: .repeatLoad)
+            }
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {
-            let next = snapsToStep ? nextStep(above: topWeight, stepKg: incrementKg) : topWeight + incrementKg
+            let steps = allowsDoubleStep && topRPE.map({ $0 <= easyRPE }) == true ? 2.0 : 1.0
+            let next = snapsToStep
+                ? nextStep(above: topWeight, stepKg: incrementKg) + (steps - 1) * incrementKg
+                : topWeight + steps * incrementKg
             return Suggestion(
                 weightKg: SetEntryLimits.clampWeightKg(next),
                 reps: repRange.lowerBound,
@@ -101,8 +189,25 @@ enum ProgressionEngine {
             let reps = min(max(fewestReps, repRange.lowerBound), repRange.upperBound)
             return Suggestion(weightKg: topWeight, reps: reps, reason: .repeatLoad)
         }
-        let reps = min(max(fewestReps + 1, repRange.lowerBound), repRange.upperBound)
-        return Suggestion(weightKg: topWeight, reps: reps, reason: reps == fewestReps + 1 ? .addRep : .reachRange)
+        let ratedEasy = topRPE.map { $0 <= easyRPE } == true
+        let jump = allowsRepJump && ratedEasy && fewestReps >= repRange.lowerBound ? 2 : 1
+        let reps = min(max(fewestReps + jump, repRange.lowerBound), repRange.upperBound)
+        let reason: Suggestion.Reason
+        switch reps - fewestReps {
+        case 2: reason = .addTwoReps
+        case 1: reason = .addRep
+        default: reason = .reachRange
+        }
+        return Suggestion(weightKg: topWeight, reps: reps, reason: reason)
+    }
+
+    private static func workingSets(_ sets: [SetEntry]) -> [SetEntry] {
+        sets.filter { $0.completed && !$0.isWarmup && $0.reps > 0 && $0.supportsRepLogging }
+    }
+
+    /// The heaviest working set logged in `sets`; nil without one.
+    static func topWorkingKg(_ sets: [SetEntry]) -> Double? {
+        workingSets(sets).map(\.weightKg).max()
     }
 
     /// The next multiple of `stepKg` above `weightKg`. The tolerance keeps
@@ -144,24 +249,41 @@ enum ProgressionEngine {
     static let deloadRepFactor = 2.0 / 3.0
 
     /// Lowers a suggestion for `adjustment`, landing the load on a step the
-    /// equipment can make. Bodyweight work keeps its load.
-    static func adjusted(_ suggestion: Suggestion, for adjustment: Adjustment, incrementKg: Double) -> Suggestion {
+    /// equipment can make. Bodyweight work keeps its load. A return ramp
+    /// scales `lastKg`, the last session's top working load, because the
+    /// break undid the progress the suggestion builds on; the others scale
+    /// the suggestion's own load.
+    static func adjusted(_ suggestion: Suggestion, for adjustment: Adjustment, incrementKg: Double, lastKg: Double) -> Suggestion {
         let reps = adjustment == .deload
             ? max(1, Int((Double(suggestion.reps) * deloadRepFactor).rounded()))
             : suggestion.reps
+        let base: Double
+        switch adjustment {
+        case .returnFirstWeek, .returnSecondWeek: base = lastKg
+        case .lowRecovery, .deload: base = suggestion.weightKg
+        }
         return Suggestion(
-            weightKg: reducedLoad(suggestion.weightKg, stepKg: incrementKg),
+            weightKg: reducedLoad(base, stepKg: incrementKg, factor: loadFactor(for: adjustment)),
             reps: reps,
             reason: suggestion.reason,
             adjustment: adjustment
         )
     }
 
-    /// About 10% lighter, rounded to the nearest step; at least one step
-    /// down so the change is visible, and never down to nothing.
-    static func reducedLoad(_ weightKg: Double, stepKg: Double) -> Double {
+    static func loadFactor(for adjustment: Adjustment) -> Double {
+        switch adjustment {
+        case .lowRecovery, .deload: reducedLoadFactor
+        case .returnFirstWeek: ReturnRampEngine.firstWeekLoadFactor
+        case .returnSecondWeek: ReturnRampEngine.secondWeekLoadFactor
+        }
+    }
+
+    /// `factor` of the load (about 10% lighter by default), rounded to the
+    /// nearest step; at least one step down so the change is visible, and
+    /// never down to nothing.
+    static func reducedLoad(_ weightKg: Double, stepKg: Double, factor: Double = reducedLoadFactor) -> Double {
         guard weightKg > 0, stepKg > 0 else { return weightKg }
-        let rounded = (weightKg * reducedLoadFactor / stepKg).rounded() * stepKg
+        let rounded = (weightKg * factor / stepKg).rounded() * stepKg
         if rounded > 0, rounded < weightKg - 0.01 { return rounded }
         let oneStepDown = weightKg - stepKg
         return oneStepDown > 0 ? oneStepDown : weightKg
@@ -199,8 +321,11 @@ enum ProgressionEngine {
     /// Mid-workout tuning from a set just logged: two or more reps short of
     /// the target drops the remaining sets one step, two or more over at a
     /// manageable effort adds one. Nil keeps the load.
-    /// `snapsToStep` lands the move on the rack's grid, as in `suggestion`.
-    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false) -> Double? {
+    /// `snapsToStep` lands the move on the rack's grid and `grindRPE` is
+    /// the mechanic's threshold, as in `suggestion`.
+    static func nextSetLoad(
+        after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false, grindRPE: Double = grindRPE
+    ) -> Double? {
         guard incrementKg > 0, set.weightKg > 0, !set.isWarmup, set.supportsRepLogging else { return nil }
         if set.reps <= targetReps - inSessionRepMargin {
             let lighter = snapsToStep ? previousStep(below: set.weightKg, stepKg: incrementKg) : set.weightKg - incrementKg

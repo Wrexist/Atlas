@@ -19,19 +19,52 @@ struct HabitsView: View {
     @State private var showProgress = false
     @State private var pendingDelete: Habit?
     @State private var lastHabitTap: HabitTapUndo?
+    @State private var editingReminder: ReminderEditTarget?
+    @State private var pendingReminderDelete: LifeReminder?
+    /// The reminder as it was before its last tick, for the Undo toast.
+    @State private var lastCompletedReminder: LifeReminder?
+    @State private var showingReminderUndo = false
+    @State private var reminderUndoID = 0
+    /// The one reminder suggestion shown above the rows, if any.
+    @State private var suggestion: HabitSuggestion?
+    /// The habit as it was before a suggestion was taken, for its Undo toast.
+    @State private var habitBeforeSuggestion: Habit?
+    @State private var takenSuggestionID: String?
+    @State private var showingSuggestionUndo = false
+    @State private var suggestionUndoID = 0
+    @State private var showingTemplates = false
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
     enum HabitEditTarget: Identifiable {
         case new
         case existing(Habit)
+        /// An existing habit opened at its reminder, from a suggestion.
+        case reminder(Habit)
+        /// A new habit filled in from a template.
+        case template(Habit)
         var id: String {
             switch self {
             case .new: return "new"
             case .existing(let h): return h.id.uuidString
+            case .reminder(let h): return "reminder-\(h.id.uuidString)"
+            case .template(let h): return "template-\(h.id.uuidString)"
             }
         }
     }
+
+    enum ReminderEditTarget: Identifiable {
+        case new
+        case existing(LifeReminder)
+        var id: String {
+            switch self {
+            case .new: return "new"
+            case .existing(let reminder): return reminder.id.uuidString
+            }
+        }
+    }
+
+    private var reminders: [LifeReminder] { dataStore.openLifeReminders }
 
     private struct Row: Identifiable {
         let habit: Habit
@@ -39,6 +72,10 @@ struct HabitsView: View {
         let weekly: (count: Int, target: Int)?
         let columns: [[HabitsService.HeatmapStatus?]]
         let heatmapStart: Date?
+        /// "Not today" is on offer: due, open, and no skip this week.
+        let canSkip: Bool
+        /// A skip earlier in the rolling week holds "Not today" back.
+        let skipUsed: Bool
         var id: UUID { habit.id }
     }
 
@@ -61,6 +98,9 @@ struct HabitsView: View {
         let habits: [Habit]
         let entries: [HabitEntry]
         let frozenDayKeys: Set<String>
+        let pausedDayKeys: Set<String>
+        let work: WorkSchedule?
+        let pause: RoutinePause?
         let day: Date
     }
 
@@ -74,12 +114,26 @@ struct HabitsView: View {
                         // false "no habits" message.
                         emptyState
                             .padding(.top, Spacing.lg)
+                        remindersSection
                     } else {
                         // Held until the rows land: built from the empty
                         // first frame, the ring would go 0 to 1 and replay
                         // the completion pulse for a day finished hours ago.
                         if !visibleRows.isEmpty {
                             habitsSummaryHeader(rows: visibleRows)
+                        }
+                        if let suggestion, showsSuggestions {
+                            HabitSuggestionCard(
+                                suggestion: suggestion,
+                                onAccept: { accept(suggestion) },
+                                onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
+                                onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
+                            )
+                            .id(suggestion.id)
+                            .transition(.asymmetric(
+                                insertion: .opacity.combined(with: .move(edge: .top)),
+                                removal: .opacity.combined(with: .scale(scale: 0.96))
+                            ))
                         }
                         ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
                             HabitRowCard(
@@ -98,6 +152,7 @@ struct HabitsView: View {
                                 }
                             )
                             .contextMenu {
+                                forgivingActions(row)
                                 if row.habit.isCountable && row.summary.todayValue > 0 {
                                     Button {
                                         removeOne(row.habit)
@@ -124,6 +179,7 @@ struct HabitsView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                             .staggeredAppear(index: index)
                         }
+                        remindersSection
                         // Below the rows: checking a habit off is what this
                         // tab is opened for, so nothing sits between the
                         // summary and the first check button.
@@ -131,6 +187,8 @@ struct HabitsView: View {
                     }
                 }
                 .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
+                .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
+                .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
                 // The first-habit swap from the empty state slides in
                 // rather than popping.
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
@@ -142,9 +200,13 @@ struct HabitsView: View {
                 habits: habits,
                 entries: dataStore.profile.habitEntries,
                 frozenDayKeys: dataStore.profile.streakFreezeDays,
+                pausedDayKeys: dataStore.pausedDayKeys,
+                work: dataStore.profile.workSchedule,
+                pause: dataStore.profile.routinePause,
                 day: day
             )) {
                 rebuildRows()
+                refreshSuggestion()
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { day = Calendar.current.startOfDay(for: .now) }
@@ -157,30 +219,49 @@ struct HabitsView: View {
                 day = Calendar.current.startOfDay(for: .now)
             }
             .habitTapUndoToast($lastHabitTap)
+            .overlay(alignment: .top) { reminderUndoToast }
+            .overlay(alignment: .top) { suggestionUndoToast }
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
             .solidTopScrollEdge()
             .toolbar {
-                // The empty state carries its own create button; a second
-                // "+" above it would be two doors to one room.
-                if !habits.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
+                // Shown with the empty state too: its button only makes
+                // habits, and this is the way to a reminder.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            showingTemplates = true
+                        } label: {
+                            Label("From templates", systemImage: "square.grid.2x2")
+                        }
                         Button {
                             editing = .new
                         } label: {
-                            // Weight and cap match the profile glyph beside it:
-                            // the toolbar doesn't grow past xxxLarge, so neither
-                            // does the plus; the large content viewer covers the rest.
-                            Image(systemName: "plus")
-                                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                                .foregroundStyle(AppColor.textPrimary)
+                            Label("New habit", systemImage: "checkmark.circle")
                         }
-                        .accessibilityLabel("Add habit")
-                        .accessibilityShowsLargeContentViewer()
+                        Button {
+                            editingReminder = .new
+                        } label: {
+                            Label("New reminder", systemImage: "bell")
+                        }
+                    } label: {
+                        // Weight and cap match the profile glyph beside it:
+                        // the toolbar doesn't grow past xxxLarge, so neither
+                        // does the plus; the large content viewer covers the rest.
+                        Image(systemName: "plus")
+                            .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+                            .foregroundStyle(AppColor.textPrimary)
                     }
+                    .accessibilityLabel("Add")
+                    .accessibilityShowsLargeContentViewer()
                 }
                 ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
+            }
+            .sheet(isPresented: $showingTemplates) {
+                TemplateGallerySheet(work: dataStore.profile.workSchedule, beforeBed: beforeBedTonight)
+                    .environment(dataStore)
+                    .liquidGlassPresentation()
             }
             .sheet(isPresented: $showProgress) {
                 AtlasProgressView()
@@ -206,15 +287,63 @@ struct HabitsView: View {
             } message: { _ in
                 Text("Removes the habit and its streak from your list. This can't be undone.")
             }
+            .confirmationDialog(
+                "Delete this reminder?",
+                isPresented: Binding(
+                    get: { pendingReminderDelete != nil },
+                    set: { if !$0 { pendingReminderDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingReminderDelete
+            ) { reminder in
+                Button("Delete", role: .destructive) {
+                    Haptics.warning()
+                    AppAnimation.with(AppAnimation.springSnappy) {
+                        dataStore.deleteLifeReminder(id: reminder.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .sheet(item: $editingReminder) { target in
+                Group {
+                    switch target {
+                    case .new:
+                        LifeReminderEditSheet(editing: nil, beforeBed: beforeBedTonight) { reminder in
+                            dataStore.addLifeReminder(reminder)
+                        }
+                    case .existing(let reminder):
+                        LifeReminderEditSheet(editing: reminder, beforeBed: beforeBedTonight) { updated in
+                            dataStore.updateLifeReminder(updated)
+                        } onDelete: { id in
+                            dataStore.deleteLifeReminder(id: id)
+                        }
+                    }
+                }
+                .liquidGlassPresentation()
+            }
             .sheet(item: $editing) { target in
                 Group {
                     switch target {
                     case .new:
-                        HabitEditSheet(editing: nil) { habit in
+                        HabitEditSheet(editing: nil, work: dataStore.profile.workSchedule) { habit in
                             dataStore.addHabit(habit)
                         } onDelete: { _ in }
                     case .existing(let habit):
-                        HabitEditSheet(editing: habit, history: history(for: habit)) { updated in
+                        HabitEditSheet(editing: habit, history: history(for: habit), work: dataStore.profile.workSchedule) { updated in
+                            dataStore.updateHabit(updated)
+                        } onDelete: { id in
+                            dataStore.deleteHabit(id: id)
+                        }
+                    case .template(let habit):
+                        HabitEditSheet(editing: nil, draft: habit, work: dataStore.profile.workSchedule) { saved in
+                            dataStore.addHabit(saved)
+                            askForAlerts()
+                        }
+                    case .reminder(let habit):
+                        HabitEditSheet(
+                            editing: habit, history: history(for: habit), work: dataStore.profile.workSchedule,
+                            focusesReminder: true
+                        ) { updated in
                             dataStore.updateHabit(updated)
                         } onDelete: { id in
                             dataStore.deleteHabit(id: id)
@@ -223,6 +352,61 @@ struct HabitsView: View {
                 }
                 .liquidGlassPresentation()
             }
+        }
+    }
+
+    /// Tonight's "Before bed" for a reminder, when Work & sleep knows the bedtime.
+    private var beforeBedTonight: Date? {
+        let calendar = Calendar.current
+        return HabitAnchorEngine.beforeBedTonight(
+            work: dataStore.profile.workSchedule, now: Date(), calendar: calendar,
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        )
+    }
+
+    /// The 2-minute version and "Not today" for a habit still open today,
+    /// or the way back from a day let go.
+    @ViewBuilder
+    private func forgivingActions(_ row: Row) -> some View {
+        if row.summary.isSkippedToday {
+            Button {
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.setHabitEntry(habitId: row.habit.id, date: Date(), value: 0)
+                }
+            } label: {
+                Label("Undo Not today", systemImage: "arrow.uturn.backward")
+            }
+        } else if !row.summary.isCompletedToday && row.summary.isDueToday {
+            // The completion haptic comes from DataStore's celebration.
+            Button {
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.completeHabit(habitId: row.habit.id, on: Date(), short: true)
+                }
+            } label: {
+                Label("2-minute version", systemImage: "timer")
+            }
+            if row.canSkip {
+                Button {
+                    skipToday(row.habit)
+                } label: {
+                    Label("Not today", systemImage: "moon.zzz")
+                }
+            } else if row.skipUsed {
+                Button {} label: {
+                    Label("Already used this week", systemImage: "moon.zzz")
+                }
+                .disabled(true)
+            }
+        }
+    }
+
+    /// Lets the habit go for today without breaking its streak, with an
+    /// Undo toast.
+    private func skipToday(_ habit: Habit) {
+        Haptics.selection()
+        AppAnimation.with(AppAnimation.springSnappy) {
+            lastHabitTap = HabitTapUndo.recordSkip(habit, on: Date(), in: dataStore)
         }
     }
 
@@ -260,10 +444,15 @@ struct HabitsView: View {
             )
             let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
             let days = HabitsService.heatmap(
-                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays, dayCount: 182
+                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays,
+                pausedDayKeys: dataStore.pausedDayKeys, dayCount: 182
             )
             let columns = HabitsService.heatmapColumns(from: days)
-            return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
+            return Row(
+                habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date,
+                canSkip: HabitSkipEngine.canSkip(habit, entries: entries, on: day),
+                skipUsed: HabitSkipEngine.skippedInWindow(habit, entries: entries, endingOn: day)
+            )
         }
         // Rows land a transaction after the toggle that changed them, so the
         // stats only roll and the heatmap only fades if this one animates.
@@ -357,6 +546,173 @@ struct HabitsView: View {
         return today + streak
     }
 
+    // MARK: - Suggestions
+
+    /// Screenshot runs show a suggestion only with the habits fixture, so
+    /// the other captures keep their usual Habits tab.
+    private var showsSuggestions: Bool {
+        guard ScreenshotMode.shared.isEnabled else { return true }
+        #if DEBUG
+        return HabitsFixture.isRequested
+        #else
+        return false
+        #endif
+    }
+
+    private func refreshSuggestion() {
+        let calendar = Calendar.current
+        let next = HabitSuggestionEngine.suggestions(
+            habits: habits,
+            entries: dataStore.profile.habitEntries,
+            now: Date(),
+            calendar: calendar,
+            work: dataStore.profile.workSchedule,
+            pause: dataStore.profile.routinePause,
+            dismissed: HabitSuggestionDismissals.load(),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        ).first
+        guard next != suggestion else { return }
+        AppAnimation.with(AppAnimation.springSmooth) { suggestion = next }
+    }
+
+    /// Yes: the reminder is set, or, for a habit with no time to read,
+    /// the editor opens at its reminder so the user picks one. The system
+    /// asks about notifications only now, after the user said yes.
+    private func accept(_ taken: HabitSuggestion) {
+        guard let updated = taken.applied(now: Date()) else {
+            Haptics.selection()
+            editing = .reminder(taken.habit)
+            return
+        }
+        Haptics.success()
+        habitBeforeSuggestion = taken.habit
+        takenSuggestionID = taken.id
+        AppAnimation.with(AppAnimation.springSmooth) {
+            suggestion = nil
+            dataStore.updateHabit(updated)
+        }
+        suggestionUndoID += 1
+        showingSuggestionUndo = true
+        // The first Yes may be what grants notifications; plan again once
+        // it does, or the new reminder waits for the next launch.
+        if !ScreenshotMode.shared.isEnabled {
+            Task {
+                if await NotificationService.shared.requestAuthorization() {
+                    await dataStore.rescheduleHabitReminders()
+                }
+            }
+        }
+    }
+
+    /// Not now or Don't ask again: hidden for `days`, and the next
+    /// suggestion, if any, takes its place.
+    private func setAside(_ dismissed: HabitSuggestion, days: Int) {
+        Haptics.selection()
+        HabitSuggestionDismissals.dismiss(dismissed.id, days: days)
+        refreshSuggestion()
+    }
+
+    /// "Reminder on: Stretch · Undo", which puts the habit back as it was.
+    private var suggestionUndoToast: some View {
+        SyncToast(
+            isShowing: $showingSuggestionUndo,
+            message: LocalizedStringResource("Reminder on: \(habitBeforeSuggestion?.name ?? "")"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let previous = habitBeforeSuggestion else { return }
+                // Undone, the same offer would come straight back.
+                if let takenSuggestionID {
+                    HabitSuggestionDismissals.dismiss(takenSuggestionID, days: HabitSuggestionEngine.notNowDays)
+                }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.updateHabit(previous)
+                }
+                habitBeforeSuggestion = nil
+            },
+            presentationID: suggestionUndoID
+        )
+        .padding(.top, Spacing.sm)
+    }
+
+    // MARK: - Reminders
+
+    /// The user's own reminders under their habits, soonest first. Hidden
+    /// until there is one, so the tab stays a habit list for everyone else.
+    @ViewBuilder
+    private var remindersSection: some View {
+        if !reminders.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Text("Reminders")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Spacing.sm)
+                // Re-read each minute so "Today" turns "Overdue" without a tap.
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: Spacing.md) {
+                        ForEach(reminders) { reminder in
+                            reminderRow(reminder, now: context.date)
+                        }
+                    }
+                }
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    private func reminderRow(_ reminder: LifeReminder, now: Date) -> some View {
+        LifeReminderRow(
+            reminder: reminder,
+            now: now,
+            onComplete: { complete(reminder) },
+            onTap: { editingReminder = .existing(reminder) }
+        )
+        .contextMenu {
+            Button {
+                editingReminder = .existing(reminder)
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                pendingReminderDelete = reminder
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .move(edge: .top)),
+            removal: .opacity.combined(with: .scale(scale: 0.96))
+        ))
+    }
+
+    private func complete(_ reminder: LifeReminder) {
+        Haptics.success()
+        guard let previous = dataStore.completeLifeReminder(id: reminder.id) else { return }
+        lastCompletedReminder = previous
+        reminderUndoID += 1
+        showingReminderUndo = true
+    }
+
+    /// "Done: Pay bills · Undo", which puts the reminder back as it was.
+    private var reminderUndoToast: some View {
+        SyncToast(
+            isShowing: $showingReminderUndo,
+            message: LocalizedStringResource("Done: \(lastCompletedReminder?.title ?? "")"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let previous = lastCompletedReminder else { return }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.updateLifeReminder(previous)
+                }
+                lastCompletedReminder = nil
+            },
+            presentationID: reminderUndoID
+        )
+        .padding(.top, Spacing.sm)
+    }
+
     private var progressLink: some View {
         GlassEntryRow(
             icon: "chart.line.uptrend.xyaxis",
@@ -380,12 +736,33 @@ struct HabitsView: View {
                 capsTextSize: false
             )
 
-            StarterHabitList(onPick: addStarter)
+            HabitTemplateList(onPick: addTemplate) {
+                showingTemplates = true
+            }
         }
     }
 
-    private func addStarter(_ template: HabitTemplate) {
-        Haptics.success()
-        dataStore.addHabit(template.makeHabit())
+    /// One without a reminder is added at once; one with a reminder opens
+    /// the editor so the user sees it before it is on.
+    private func addTemplate(_ template: HabitCatalogTemplate) {
+        guard let habit = template.makeHabit() else { return }
+        if template.opensEditor {
+            Haptics.selection()
+            editing = .template(habit)
+        } else {
+            Haptics.success()
+            dataStore.addHabit(habit)
+        }
+    }
+
+    /// A template's reminder is saved by the user, so the system may ask
+    /// now, and the plan is made again once it is allowed.
+    private func askForAlerts() {
+        guard !ScreenshotMode.shared.isEnabled else { return }
+        Task {
+            if await NotificationService.shared.requestAuthorization() {
+                await dataStore.rescheduleHabitReminders()
+            }
+        }
     }
 }

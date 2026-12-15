@@ -85,7 +85,9 @@ PY
 # no Xcode required. They cover the routes, the rate limiter, the per-device
 # quota, App Attest and the CBOR decoder.
 if [ -d server ] && command -v node >/dev/null 2>&1; then
-  run "Proxy tests (server/)" bash -c "cd server && node --test >/dev/null 2>&1"
+  # Quiet on success; on failure the dot reporter's summary names each
+  # failing test, so a pre-push FAIL says which one without a rerun.
+  run "Proxy tests (server/)" bash -c 'cd server && out=$(node --test --test-reporter=dot 2>&1) || { printf "%s\n" "$out"; exit 1; }'
 else
   printf '\n\033[1m── Proxy tests\033[0m\n\033[33m   skipped\033[0m\n'
 fi

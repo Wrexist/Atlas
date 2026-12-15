@@ -25,7 +25,7 @@ final class EquipmentClassificationEngineTests: XCTestCase {
     // MARK: - Whole dataset
 
     func test_everyExercise_getsAKind_andMostAreSpecific() {
-        XCTAssertEqual(exercises.count, 873)
+        XCTAssertEqual(exercises.count, 902)
         let counts = Dictionary(grouping: exercises, by: \.equipmentKind).mapValues(\.count)
         XCTAssertEqual(counts.values.reduce(0, +), exercises.count)
         // What's left in "other" is strongman kit, sleds, rings and ropes.

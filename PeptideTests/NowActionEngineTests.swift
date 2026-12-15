@@ -168,6 +168,49 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(16, 30)).first, .workout(nil))
     }
 
+    func test_noRoutine_withDayPlan_offersThePlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .lift(.quads, setsLeft: 6)
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.lift(.quads, setsLeft: 6)))
+    }
+
+    func test_dayPlanInCut_doesNotAskForMoreSets() {
+        let cut = NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 6, inCut: true))
+        let usual = NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 6))
+        XCTAssertEqual(cut.title, usual.title)
+        XCTAssertEqual(cut.detail, NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 0)).detail,
+                       "In a cut the lift reads as the most rested muscle, not as sets to catch up on")
+        XCTAssertNotEqual(cut.detail, usual.detail)
+    }
+
+    func test_noRoutine_withEasyRunPlan_offersTheRun() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .easyRun(km: 8, paceSecondsPerKm: 345, unit: .metric)
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.easyRun(km: 8, paceSecondsPerKm: 345, unit: .metric)))
+    }
+
+    func test_rotationRoutine_beatsTheDayPlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.dayPlan = .easyCardio(minutes: 30)
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(Self.pushA))
+    }
+
+    func test_lighterDay_beatsTheDayPlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .lift(.chest, setsLeft: 4)
+        input.lighterDay = .lowEnergy
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(nil, lighter: .lowEnergy))
+    }
+
+    func test_restOrWalkRow_hasNoSeparateWhy() {
+        XCTAssertFalse(NowActionEngine.Kind.workout(nil, lighter: .illnessRest([.restingHeartRate, .wristTemperature])).hasWhy,
+                       "Tapping a rest or walk row already opens the Why")
+        XCTAssertFalse(NowActionEngine.Kind.workout(Self.pushA, lighter: .illnessRest([.restingHeartRate])).hasWhy)
+        XCTAssertTrue(NowActionEngine.Kind.workout(nil, lighter: .illness([.restingHeartRate, .wristTemperature])).hasWhy)
+        XCTAssertTrue(NowActionEngine.Kind.workout(Self.pushA).hasWhy)
+        XCTAssertFalse(NowActionEngine.Kind.workout(nil).hasWhy)
+    }
+
     func test_restDay_noWorkout() {
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(Self.pushA)))
@@ -205,6 +248,12 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(nil, lighter: .lowEnergy)))
     }
 
+    func test_paused_noWeighInRow() {
+        var input = day(checkedIn: true)
+        input.isPaused = true
+        XCTAssertFalse(kinds(input, at(7, 30)).contains { if case .weighIn = $0 { return true } else { return false } })
+    }
+
     // MARK: - Fasting
 
     func test_fast_holdsMealsBeforeItsTarget() {
@@ -224,6 +273,26 @@ final class NowActionEngineTests: XCTestCase {
         var input = day(checkedIn: true, weighedIn: true)
         input.fastWindow = at(20)..<(24 * 60)
         XCTAssertTrue(kinds(input, at(8)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
+    }
+
+    func test_fastStartedAfterLunchTime_noEatNowAt14() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        input.fastWindow = at(13)..<(24 * 60)
+        let result = kinds(input, at(14))
+        XCTAssertFalse(result.contains(.eatNow(box: nil)))
+        XCTAssertFalse(result.contains(.meal(.lunch, box: nil, beforeDose: false)))
+    }
+
+    func test_fastTargetPassed_mealPlannedInsideItComesBack() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        input.fastWindow = 0..<at(13)
+        XCTAssertTrue(kinds(input, at(13, 5)).contains(.meal(.lunch, box: nil, beforeDose: false)))
+    }
+
+    func test_fastHoldingTheLeaveMinute_noEatBeforeLeaving() {
+        var input = leaving(at: at(13, 30))
+        input.fastWindow = 0..<at(15)
+        XCTAssertFalse(kinds(input, at(13)).contains(.beforeLeaving(box: nil, leaveMinute: at(13, 30))))
     }
 
     func test_fastAllDay_holdsTheProteinRow() {
@@ -555,5 +624,16 @@ final class NowActionEngineTests: XCTestCase {
         calendar.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current
         let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 14, minute: 5)) ?? Date()
         XCTAssertEqual(NowActionEngine.minuteOfDay(date, calendar: calendar), at(14, 5))
+    }
+
+    func test_closeDay_afterLateShift_comesOnlyOnceHome() {
+        var input = doneDay
+        input.needsClose = true
+        input.closeFromMinute = at(22, 45)
+        XCTAssertFalse(kinds(input, at(21, 30)).contains(.closeDay))
+        XCTAssertFalse(kinds(input, at(22, 30)).contains(.closeDay))
+        let close = NowActionEngine.actions(input, minute: at(22, 45))[0]
+        XCTAssertEqual(close.kind, .closeDay)
+        XCTAssertTrue(close.isDue)
     }
 }

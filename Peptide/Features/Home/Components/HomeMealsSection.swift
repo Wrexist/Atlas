@@ -10,8 +10,11 @@ import SwiftUI
 struct HomeMealsSection: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
+    @Environment(\.locale) private var locale
 
     @State private var showMealScan = false
+    /// The scan sheet opens on the words sheet: "Type or dictate".
+    @State private var mealScanStartsWithWords = false
     @State private var showBarcodeScan = false
     @State private var showTableScan = false
     @State private var openTable: TableRoute?
@@ -27,6 +30,10 @@ struct HomeMealsSection: View {
     /// `.barcode` or `.photo` so the library can hand the user off
     /// to the right next sheet after dismissing itself.
     @State private var pendingFromLibrary: PendingLibraryHandoff?
+    /// The calendar day the Meals screen is drawn for, from the screen,
+    /// so a midnight redraws the days without resetting this view's
+    /// sheets.
+    let today: Date
     /// Day being viewed, as an offset from today (0 = today). An offset
     /// rather than a Date so the tab still means "today" after midnight.
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
@@ -34,6 +41,10 @@ struct HomeMealsSection: View {
     /// This screen's water quick-adds, so minus takes them back newest
     /// first instead of only the last one.
     @State private var waterUndo = WaterUndoStack()
+    /// The past day a log sheet was opened on, kept while it is up so a
+    /// return-to-today reset can't move the log onto today. Nil when it
+    /// was opened on today, which keeps following today.
+    @State private var frozenLogDay: Date?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
     /// The diary's Undo toast. The Meals screen owns and draws it, so it
@@ -56,7 +67,12 @@ struct HomeMealsSection: View {
     }
 
     private var selectedDay: Date {
-        LifestyleDataLogic.mealDay(offset: dayOffset)
+        LifestyleDataLogic.mealDay(offset: dayOffset, from: today)
+    }
+
+    /// The day the open log sheet logs onto.
+    private var logDay: Date {
+        frozenLogDay ?? selectedDay
     }
 
     private var previousDay: Date {
@@ -73,10 +89,19 @@ struct HomeMealsSection: View {
         // The Meals tab's one gap between cards: the shelf, fasting and
         // tools under this section already sit `Spacing.lg` apart.
         VStack(spacing: Spacing.lg) {
-            MealDaySwitcher(offset: $dayOffset)
-                .sectionAppear(index: 0)
-
             let dayEntries = dataStore.mealEntries(for: selectedDay)
+            let isIncomplete = dataStore.isIncompleteDay(selectedDay)
+
+            MealDaySwitcher(
+                offset: $dayOffset,
+                isIncomplete: dayEntries.isEmpty && !isIncomplete ? nil : isIncomplete,
+                onSetIncomplete: { incomplete in
+                    AppAnimation.with(AppAnimation.fadeIn) {
+                        dataStore.setIncompleteDay(incomplete, on: selectedDay)
+                    }
+                }
+            )
+            .sectionAppear(index: 0)
 
             if dataStore.profile.nutritionTargets == nil {
                 targetsPrompt
@@ -110,6 +135,15 @@ struct HomeMealsSection: View {
                 onRemoveWater: removeWater
             )
             .sectionAppear(index: 1)
+
+            if isIncomplete {
+                Label("Not complete, doesn't count toward expenditure", systemImage: "circle.dashed")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("meals-day-incomplete")
+            }
 
             // One row: the page's single call to action, with the rarely
             // used targets editor as a quiet square beside it rather than
@@ -145,6 +179,11 @@ struct HomeMealsSection: View {
             )
             .scrollReveal()
 
+            // A zero fiber target turns the weekly line off.
+            if dayOffset == 0, !dayEntries.isEmpty, let fiberTarget = dataStore.profile.nutritionTargets?.fiberG, fiberTarget > 0 {
+                WeeklyFiberLine(targetG: fiberTarget)
+            }
+
             MealStreakBadge(
                 currentStreak: dataStore.mealLoggingStreak,
                 bestStreak: dataStore.bestMealLoggingStreak
@@ -164,19 +203,28 @@ struct HomeMealsSection: View {
         }
         .onAppear { dataStore.refreshAdaptiveTargets() }
         .sheet(isPresented: $showMealScan) {
-            MealScanFlow(onClose: { showMealScan = false }, logDay: selectedDay)
+            MealScanFlow(
+                startsWithWords: mealScanStartsWithWords,
+                onClose: { showMealScan = false },
+                logDay: logDay
+            )
                 .environment(dataStore)
         }
         #if DEBUG
         .task {
             if TableScanFixture.isRequested, await TableScanFixture.seedTable(in: dataStore) {
+                freezeLogDay()
                 showTableScan = true
             }
+            if let entry = MealEditorFixture.entryIfRequested(swedish: LibraryRecipe.isSwedish(locale)) {
+                editingMealEntry = entry
+            }
+            await FoodPicturesFixture.seedIfRequested(in: dataStore, swedish: LibraryRecipe.isSwedish(locale))
         }
         #endif
         .sheet(isPresented: $showTableScan) {
             TableScanFlow(
-                logDay: selectedDay,
+                logDay: logDay,
                 onKeep: keepTable,
                 onClose: { showTableScan = false }
             )
@@ -190,7 +238,7 @@ struct HomeMealsSection: View {
             BarcodeScanFlow(
                 onClose: { showBarcodeScan = false },
                 onRequestPhotoFallback: handlePhotoFallback,
-                logDay: selectedDay
+                logDay: logDay
             )
             .environment(dataStore)
         }
@@ -200,7 +248,7 @@ struct HomeMealsSection: View {
                 onRequestBarcodeScan: { handleLibraryHandoff(.barcode) },
                 onRequestPhotoScan: { handleLibraryHandoff(.photo) },
                 initialDeepLink: pendingFoodLogID,
-                logDay: selectedDay
+                logDay: logDay
             )
             .environment(dataStore)
             .liquidGlassPresentation()
@@ -218,7 +266,7 @@ struct HomeMealsSection: View {
                 goalRaw: dataStore.profile.primaryGoal,
                 savedPhase: dataStore.profile.dietPhase,
                 expenditure: dataStore.expenditureEstimate(),
-                adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
+                adaptive: dataStore.adaptiveTargetsSetting,
                 checklistGoals: dataStore.profile.checklistGoalsOrDefault,
                 onSave: { targets, adaptive, goals, phase in
                     dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)
@@ -241,6 +289,7 @@ struct HomeMealsSection: View {
                 },
                 onCancel: { editingMealEntry = nil }
             )
+            .liquidGlassPresentation()
         }
         .sheet(item: $copyRequest) { request in
             MealCopySourceSheet(
@@ -264,6 +313,7 @@ struct HomeMealsSection: View {
             guard let deepLink else { return }
             pendingFoodLogID = deepLink
             appState.pendingFoodLogID = nil
+            freezeLogDay()
             showFoodLibrary = true
         }
         .onChange(of: showFoodLibrary) { _, isPresented in
@@ -278,7 +328,7 @@ struct HomeMealsSection: View {
                 try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
                 switch handoff {
                 case .barcode: showBarcodeScan = true
-                case .photo:   showMealScan = true
+                case .photo:   openMealScan(words: false)
                 }
             }
         }
@@ -290,7 +340,7 @@ struct HomeMealsSection: View {
             pendingPhotoFallback = false
             Task { @MainActor in
                 try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                showMealScan = true
+                openMealScan(words: false)
             }
         }
     }
@@ -439,10 +489,11 @@ struct HomeMealsSection: View {
     /// equal tiles competing above the diary.
     private var logFoodMenu: some View {
         Menu {
-            Button("Scan meal photo", systemImage: "camera.fill") { showMealScan = true }
-            Button("Search foods", systemImage: "magnifyingglass") { showFoodLibrary = true }
-            Button("Scan barcode", systemImage: "barcode.viewfinder") { showBarcodeScan = true }
-            Button("Scan the whole table", systemImage: "square.grid.2x2") { showTableScan = true }
+            Button("Scan meal photo", systemImage: "camera.fill") { freezeLogDay(); openMealScan(words: false) }
+            Button("Type or dictate", systemImage: "mic.fill") { freezeLogDay(); openMealScan(words: true) }
+            Button("Search foods", systemImage: "magnifyingglass") { freezeLogDay(); showFoodLibrary = true }
+            Button("Scan barcode", systemImage: "barcode.viewfinder") { freezeLogDay(); showBarcodeScan = true }
+            Button("Scan the whole table", systemImage: "square.grid.2x2") { freezeLogDay(); showTableScan = true }
         } label: {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus")
@@ -453,7 +504,18 @@ struct HomeMealsSection: View {
             }
             .primaryCTAChrome(shape: .rounded)
         }
-        .accessibilityHint(Text("Choose a photo, a search, a barcode or the whole table."))
+        .accessibilityHint(Text("Choose a photo, your own words, a search, a barcode or the whole table."))
+    }
+
+    /// Called when a log sheet opens from the menu, not on a hand-off
+    /// between sheets, which keeps the day the first sheet opened on.
+    private func freezeLogDay() {
+        frozenLogDay = dayOffset < 0 ? selectedDay : nil
+    }
+
+    private func openMealScan(words: Bool) {
+        mealScanStartsWithWords = words
+        showMealScan = true
     }
 
     /// Targets are edited from here only; the empty-targets prompt
@@ -483,7 +545,7 @@ struct HomeMealsSection: View {
                 Text("Set your daily targets first")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Add your height, weight and age in Profile to get calorie and macro targets, or tap Edit targets to set them yourself.")
+                Text("Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -505,9 +567,10 @@ struct HomeMealsSection: View {
     }
 }
 
-/// The Meals diary's Undo toast: the one-tap changes made while it is up,
-/// oldest first, and what it says. Undo reverses all of them, so two quick
-/// deletes both come back.
+/// The Meals diary's Undo toast: the one-tap changes of one kind made while
+/// it is up, oldest first, and what it says. Undo reverses all of them, so
+/// two quick deletes both come back, but a copy made after a delete undoes
+/// only the copy the toast names.
 @MainActor @Observable
 final class DiaryUndoToast {
     /// A diary change the toast's Undo can reverse.
@@ -515,6 +578,13 @@ final class DiaryUndoToast {
         /// Entries a copy or a Log again added.
         case logged([MealEntry])
         case deleted(DataStore.DeletedMeal)
+
+        var isDeletion: Bool {
+            switch self {
+            case .logged: return false
+            case .deleted: return true
+            }
+        }
     }
 
     var isShowing = false
@@ -523,7 +593,8 @@ final class DiaryUndoToast {
     private var pending: [Change] = []
 
     func offer(_ change: Change, message: LocalizedStringResource) {
-        pending = (isShowing ? pending : []) + [change]
+        let batches = isShowing && pending.last?.isDeletion == change.isDeletion
+        pending = (batches ? pending : []) + [change]
         self.message = message
         presentationID += 1
         isShowing = true

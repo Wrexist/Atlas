@@ -28,6 +28,7 @@ struct EditBiomarkersSheet: View {
                 Section {
                     if config.visibleBiomarkers.isEmpty {
                         emptyVisibleHint
+                            .editorListRow()
                     } else {
                         ForEach(config.visibleBiomarkers, id: \.self) { biomarker in
                             row(biomarker, action: .hide)
@@ -37,16 +38,13 @@ struct EditBiomarkersSheet: View {
                             next.move(fromOffsets: from, toOffset: to)
                             config.reorder(next)
                         }
+                        .editorListRow()
                     }
                 } header: {
-                    Text("Showing")
-                        .font(AppFont.scaled(11, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(AppColor.textSecondary)
+                    EditorSectionHeader(title: Text("Showing"))
+                        .textCase(nil)
                 } footer: {
-                    Text("Drag to reorder.")
-                        .font(AppFont.scaled(11))
-                        .foregroundStyle(AppColor.textSecondary)
+                    EditorFootnote(text: Text("Drag to reorder."))
                 }
 
                 if !config.availableBiomarkers.isEmpty {
@@ -54,15 +52,12 @@ struct EditBiomarkersSheet: View {
                         ForEach(config.availableBiomarkers, id: \.self) { biomarker in
                             row(biomarker, action: .show)
                         }
+                        .editorListRow()
                     } header: {
-                        Text("Available")
-                            .font(AppFont.scaled(11, weight: .semibold))
-                            .tracking(0.8)
-                            .foregroundStyle(AppColor.textSecondary)
+                        EditorSectionHeader(title: Text("Available"))
+                            .textCase(nil)
                     } footer: {
-                        Text("Add biomarkers you want to track.")
-                            .font(AppFont.scaled(11))
-                            .foregroundStyle(AppColor.textSecondary)
+                        EditorFootnote(text: Text("Add biomarkers you want to track."))
                     }
                 }
 
@@ -71,16 +66,14 @@ struct EditBiomarkersSheet: View {
                         ForEach(config.hiddenBiomarkers, id: \.self) { biomarker in
                             row(biomarker, action: .show)
                         }
+                        .editorListRow()
                     } header: {
-                        Text("Hidden")
-                            .font(AppFont.scaled(11, weight: .semibold))
-                            .tracking(0.8)
-                            .foregroundStyle(AppColor.textSecondary)
+                        EditorSectionHeader(title: Text("Hidden"))
+                            .textCase(nil)
                     }
                 }
             }
-            .listStyle(.insetGrouped)
-            .glassFormStyle()
+            .editorListStyle()
             .environment(\.editMode, $editMode)
             .navigationTitle("Edit biomarkers")
             .navigationBarTitleDisplayMode(.inline)
@@ -107,19 +100,12 @@ struct EditBiomarkersSheet: View {
         // lapse can always be turned off.
         let locked = needsPro && action == .show
         return HStack(spacing: Spacing.md) {
-            ZStack {
-                Circle()
-                    .fill(AppColor.surfaceElevated)
-                Image(systemName: biomarker.icon)
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.accentPrimary)
-            }
-            .frame(width: 32, height: 32)
+            IconTile(biomarker.icon, size: 32)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.xs) {
                     Text(biomarker.displayName)
-                        .font(AppFont.subheadline)
+                        .font(AppFont.body)
                         .foregroundStyle(AppColor.textPrimary)
                     if biomarker.requiresPro && StoreService.paywallEnabled {
                         ProBadge()
@@ -177,7 +163,6 @@ struct EditBiomarkersSheet: View {
         )
         .labelsHidden()
         .toggleStyle(.switch)
-        .tint(AppColor.accentPrimary)
     }
 
     private var emptyVisibleHint: some View {

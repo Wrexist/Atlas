@@ -418,6 +418,16 @@ enum ShoppingListEngine {
         }
     }
 
+    /// One package's amount for the fridge, as `FridgeAmountEngine` reads
+    /// it: the weight or volume per piece when the row also counts pieces,
+    /// since the fridge multiplies the amount by the count. Nil when there
+    /// is no weight or volume, or both, which no one package holds.
+    static func fridgeAmount(_ quantity: ShoppingQuantity) -> String? {
+        guard (quantity.grams > 0) != (quantity.millilitres > 0) else { return nil }
+        let pieces = Double(max(1, Int(quantity.pieces.rounded(.up))))
+        return quantityText(ShoppingQuantity(grams: quantity.grams / pieces, millilitres: quantity.millilitres / pieces))
+    }
+
     /// The use-by day of a row going in today: how long the same product
     /// kept last time in that place, else the fridge's default for its
     /// kind. Nil for the cupboard and anything unknown.

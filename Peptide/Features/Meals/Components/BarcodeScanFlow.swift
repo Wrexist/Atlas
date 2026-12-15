@@ -307,7 +307,7 @@ struct BarcodeScanFlow: View {
             handleDetected(barcode: product.barcode)
         } label: {
             VStack(spacing: Spacing.xs) {
-                FoodThumbnail(name: product.name, imageURL: product.imageURL, size: 48)
+                FoodThumbnail(product: product, size: 48)
 
                 Text(product.name)
                     .font(AppFont.scaled(11, weight: .semibold))
@@ -424,10 +424,15 @@ struct BarcodeScanFlow: View {
                     if manualOverride == nil, product.hasNutrition, let grams = product.grams(for: portion) {
                         NutritionFactsCard(product: product, grams: grams)
                     }
-                    saveToMyFoodsButton(product)
+                    // Like the auto-save, never for a nameless product: it would
+                    // be saved as "Unknown product" and shadow every later name.
+                    if product.nameMissing != true {
+                        saveToMyFoodsButton(product)
+                    }
                 }
             }
             .scrollIndicators(.hidden)
+            .holdsStillWhilePortionWheelTurns()
             // Matches the photo scanner: the primary action reserves its own
             // space instead of sitting at the end of the scroll. The two
             // scanners are the same journey and were drifting apart.
@@ -451,15 +456,18 @@ struct BarcodeScanFlow: View {
                 .foregroundStyle(AppColor.textSecondary)
             Spacer(minLength: 0)
             if manualOverride != nil {
-                Label("Edited", systemImage: "pencil")
-                    .labelStyle(.titleAndIcon)
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.warning)
-                    .padding(.horizontal, Spacing.xs)
-                    .padding(.vertical, 2)
-                    .background {
-                        Capsule().fill(AppColor.warning.opacity(0.15))
-                    }
+                Label {
+                    Text("Edited").foregroundStyle(AppColor.textPrimary)
+                } icon: {
+                    Image(systemName: "pencil").foregroundStyle(AppColor.warning)
+                }
+                .labelStyle(.titleAndIcon)
+                .font(AppFont.scaled(11, weight: .semibold))
+                .padding(.horizontal, Spacing.xs)
+                .padding(.vertical, 2)
+                .background {
+                    Capsule().fill(AppColor.warning.opacity(0.15))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -520,7 +528,7 @@ struct BarcodeScanFlow: View {
 
     private func productHeader(_ product: ScannedProduct) -> some View {
         HStack(spacing: Spacing.md) {
-            FoodThumbnail(name: product.name, imageURL: product.imageURL, size: 56)
+            FoodThumbnail(product: product, size: 56)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(product.name)
@@ -982,6 +990,7 @@ struct BarcodeScanFlow: View {
     /// typed when they edited the nutrition, else the database's.
     /// Saving a barcode twice updates the one entry instead of a duplicate.
     private func myFoodsEntry(for product: ScannedProduct) -> CustomFood? {
+        guard product.nameMissing != true else { return nil }
         let existing = SmartFoodLogic.myFood(forBarcode: product.barcode, in: dataStore.profile.customFoods)
         if let typed = manualOverride {
             guard let grams = product.grams(for: portion) else { return nil }
@@ -1297,7 +1306,7 @@ struct BarcodeScanFlow: View {
             product = result
             productFromMyFoods = mine != nil
             productReadByAI = result.readFromPackage == true
-            portion = remembered ?? result.defaultPortion
+            portion = result.startingPortion(remembered: remembered)
             category = MealCategory.auto(for: LifestyleDataLogic.logTimestamp(on: logDay))
             phase = .review
             BarcodeHaptics.lookupSuccess()
@@ -1334,6 +1343,7 @@ struct BarcodeScanFlow: View {
                 let filled = SmartFoodLogic.product(result, fillingFrom: scan)
                 nutritionEstimatedByAI = !result.hasNutrition && filled.hasNutrition
                 product = filled
+                portion = filled.startingPortion(remembered: portion)
                 if !productFromMyFoods, let named = SmartFoodLogic.record(result, namedAs: filled) {
                     Task { await OpenFoodFactsService.shared.remember(named) }
                 }
@@ -1592,7 +1602,10 @@ struct BarcodeScanFlow: View {
             mealSaveError = String(localized: "Couldn't undo. The meal is still saved. Please retry.")
             return
         }
+        // Back to the review with the same product and portion, as photo
+        // and library Undo do: an undo usually means the wrong amount.
         phase = .review
+        loggedSnapshot = nil
         FridgeStore.shared.putBack(snapshot.fridgeBefore)
         // An undone log takes its My Foods correction with it, so the
         // next scan doesn't reopen numbers the user backed out of.
@@ -1605,11 +1618,10 @@ struct BarcodeScanFlow: View {
         }
         // Roll back the scan-history record too so an undone scan
         // doesn't inflate the recents ranking or preselect the wrong
-        // portion next time. Fire-and-forget — UI is closing anyway.
+        // portion next time. Fire-and-forget.
         let undoneBarcode = snapshot.barcode
         Task { await BarcodeScanHistory.shared.undoLog(barcode: undoneBarcode) }
         BarcodeHaptics.logUndone()
-        onClose()
     }
 
     private func resetForRescan() {

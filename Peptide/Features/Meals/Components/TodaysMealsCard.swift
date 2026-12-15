@@ -56,18 +56,18 @@ struct TodaysMealsCard: View {
             // of a cut; the rows animate their own inserts.
             .appAnimation(AppAnimation.springSnappy, value: entries.isEmpty)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("meals-diary")
     }
 
+    /// The day switcher above already names the day and the page is
+    /// titled Meals, so the card names what it is: the day's diary.
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            // The day switcher above already names the day and the page is
-            // titled Meals, so the card names what it is: the day's diary.
-            Text("Diary", comment: "Heading of the Meals tab's card listing what was eaten on the chosen day")
-                .font(AppFont.sectionTitle)
-                .foregroundStyle(AppColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityValue(Text(verbatim: accessibilityValue))
-            Spacer(minLength: 0)
+        HomeSectionHeader(
+            title: "Diary",
+            marked: true,
+            headingValue: Text(verbatim: accessibilityValue)
+        ) {
             copyMenu(for: nil)
         }
     }
@@ -220,7 +220,7 @@ struct TodaysMealsCard: View {
                     .minimumHitArea()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Log your usual \(category.displayName)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
+            .accessibilityLabel(String(localized: "Log your usual \(category.displayName.localizedLowercase)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
             copyMenu(for: category)
         }
         .padding(.horizontal, Spacing.sm)
@@ -254,18 +254,22 @@ struct TodaysMealsCard: View {
         .accessibilityLabel(category.map { String(localized: "Copy options for \($0.displayName)") } ?? String(localized: "Copy meals"))
     }
 
+    /// A whole-day copy onto a day with meals fills only the missing ones,
+    /// and says so.
+    private func copyFromPreviousDayTitle(for category: MealCategory?) -> String {
+        if category != nil { return String(localized: "Copy from \(previousDayName)") }
+        if entries.isEmpty { return String(localized: "Copy all meals from \(previousDayName)") }
+        return String(localized: "Copy missing meals from \(previousDayName)")
+    }
+
     @ViewBuilder
     private func copyMenuItems(for category: MealCategory?) -> some View {
-        if category.map({ previousDayCategories.contains($0) }) ?? !previousDayCategories.isEmpty {
+        let missing = previousDayCategories.subtracting(entries.map(\.category))
+        if category.map({ previousDayCategories.contains($0) }) ?? !missing.isEmpty {
             Button {
                 onCopyFromPreviousDay(category)
             } label: {
-                Label(
-                    category == nil
-                        ? String(localized: "Copy all meals from \(previousDayName)")
-                        : String(localized: "Copy from \(previousDayName)"),
-                    systemImage: "doc.on.doc"
-                )
+                Label(copyFromPreviousDayTitle(for: category), systemImage: "doc.on.doc")
             }
         }
         Button {
@@ -322,22 +326,11 @@ struct MealEntryRow: View {
                     name: entry.name,
                     imageURL: entry.pictureURL(in: dataStore.profile.customFoods),
                     barcode: entry.productBarcode,
+                    entryID: entry.id,
                     size: tileSize
                 )
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    AnyLayout(isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-                                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))) {
-                        Text(entry.name)
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .lineLimit(isStacked ? nil : 2)
-                        if !isStacked { Spacer(minLength: 0) }
-                        Text("\(entry.calories) kcal")
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(AppColor.textPrimary)
-                            .fixedSize()
-                    }
+                    titleRow
                     metaLine
                     // At large Dynamic Type sizes three read-outs overflow
                     // one line; stack them rather than truncating the grams.
@@ -378,6 +371,41 @@ struct MealEntryRow: View {
         .accessibilityHint("Opens the entry to edit or delete it.")
         .accessibilityAction(named: Text("Log again"), onLogAgain)
         .accessibilityAction(named: Text("Delete"), onDelete)
+    }
+
+    /// The name and the calories. Plain stacks rather than an `AnyLayout`
+    /// with a Spacer: that measured a two-line name as one line, so the
+    /// row came out short and its macros spilled over the next row.
+    @ViewBuilder
+    private var titleRow: some View {
+        if isStacked {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                nameText
+                caloriesText
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                nameText
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                caloriesText
+            }
+        }
+    }
+
+    private var nameText: some View {
+        Text(entry.name)
+            .font(AppFont.scaled(13, weight: .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var caloriesText: some View {
+        Text("\(entry.calories) kcal")
+            .font(AppFont.scaled(13, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize()
     }
 
     /// How much and when, after how it was logged: "3 pcs · 180 g · 12:19".

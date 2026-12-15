@@ -39,6 +39,7 @@ enum ProfileMergeEngine {
         merged.outcomeHistory = mergeOutcomes(primary.outcomeHistory, other.outcomeHistory)
         merged.habits = union(primary.habits, other.habits)
         merged.habitEntries = mergeHabitEntries(primary.habitEntries, other.habitEntries)
+        merged.lifeReminders = mergeLifeReminders(primary.lifeReminders, other.lifeReminders)
         merged.workoutHistory = union(primary.workoutHistory, other.workoutHistory)
         merged.customFoods = union(primary.customFoods, other.customFoods)
         merged.recipes = union(primary.recipes, other.recipes)
@@ -51,6 +52,7 @@ enum ProfileMergeEngine {
         merged.streakFreezeDays = StreakFreezeService.migratingLegacyKeys(
             primary.streakFreezeDays.union(other.streakFreezeDays)
         )
+        merged.incompleteDays = primary.incompleteDays.union(other.incompleteDays)
         merged.progressPhotoFilenames += other.progressPhotoFilenames.filter {
             !primary.progressPhotoFilenames.contains($0)
         }
@@ -216,8 +218,8 @@ enum ProfileMergeEngine {
         }
 
         /// The minimum day: met days from both copies (a met day is never
-        /// lost), the chosen parts taken from `remote` unless this device
-        /// changed them. Recording a day alone doesn't count as choosing
+        /// lost), the chosen parts and own part taken from `remote` unless
+        /// this device changed them. Recording a day alone doesn't count as choosing
         /// parts, so it can't overwrite a choice made elsewhere.
         static var minimumDay: BlobField {
             BlobField(
@@ -225,11 +227,14 @@ enum ProfileMergeEngine {
                 rebase: { merged, baseline, remote in
                     let local = merged.minimumDay
                     guard local != nil || remote.minimumDay != nil else { return }
-                    let localParts = (local ?? .default).parts
-                    let choseHere = localParts != (baseline.minimumDay ?? .default).parts
+                    let localChoice = local ?? .default
+                    let base = baseline.minimumDay ?? .default
+                    let choseHere = localChoice.parts != base.parts || localChoice.ownPart != base.ownPart
+                    let chosen = choseHere ? localChoice : (remote.minimumDay ?? .default)
                     merged.minimumDay = MinimumDay(
-                        parts: choseHere ? localParts : (remote.minimumDay ?? .default).parts,
-                        metDayKeys: (local?.metDayKeys ?? []).union(remote.minimumDay?.metDayKeys ?? [])
+                        parts: chosen.parts,
+                        metDayKeys: (local?.metDayKeys ?? []).union(remote.minimumDay?.metDayKeys ?? []),
+                        ownPart: chosen.ownPart
                     )
                 }
             )
@@ -400,7 +405,7 @@ enum ProfileMergeEngine {
 
     private static var recordLists: [RecordList] {
         [
-            .of(\.habits), .of(\.habitEntries), .of(\.weightHistory), .of(\.labHistory),
+            .of(\.habits), .of(\.habitEntries), .of(\.lifeReminders), .of(\.weightHistory), .of(\.labHistory),
             .of(\.outcomeHistory), .of(\.customFoods), .of(\.recipes), .of(\.protocolNotes),
             .of(\.workoutHistory), .of(\.customPeptides), .supplements,
         ]
@@ -415,7 +420,7 @@ enum ProfileMergeEngine {
             .of(\.nutritionTargets), .of(\.checklistGoals), .of(\.adaptiveTargets),
             .of(\.emailSubscription), .idList(\.progressPhotoFilenames),
             .of(\.healthKitNutritionEnabled), .of(\.workoutLegacyMigrationCompleted),
-            .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .of(\.biologyConfig),
+            .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .idSet(\.incompleteDays), .of(\.biologyConfig),
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
@@ -506,6 +511,12 @@ enum ProfileMergeEngine {
                     merged[index].value = entry.value
                     merged[index].target = entry.target
                     merged[index].loggedAt = entry.loggedAt ?? merged[index].loggedAt
+                    merged[index].short = entry.short
+                    merged[index].skipped = entry.skipped
+                } else if merged[index].value <= 0 {
+                    // Nothing logged on either side: a "Not today" from
+                    // the other device still stands.
+                    merged[index].skipped = merged[index].skipped ?? entry.skipped
                 }
                 merged[index].target = merged[index].target ?? entry.target
                 merged[index].loggedAt = merged[index].loggedAt ?? entry.loggedAt
@@ -546,6 +557,18 @@ enum ProfileMergeEngine {
             }
         }
         return merged.sorted { $0.date < $1.date }
+    }
+
+    /// Unioned by id like habits, but a reminder both copies hold keeps
+    /// the later edit: ticking it off moves its due date, and the copy
+    /// that still rings for the old date must not win.
+    static func mergeLifeReminders(_ primary: [LifeReminder], _ other: [LifeReminder]) -> [LifeReminder] {
+        let otherByID = Dictionary(other.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = primary.map { mine in
+            guard let theirs = otherByID[mine.id], theirs.updatedAt > mine.updatedAt else { return mine }
+            return theirs
+        }
+        return union(kept, other)
     }
 
     private static func union<T: Identifiable>(_ primary: [T], _ other: [T]) -> [T] {

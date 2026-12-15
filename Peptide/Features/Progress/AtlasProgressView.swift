@@ -64,16 +64,17 @@ struct AtlasProgressView: View {
         let previousEnd = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
         let next = Derived(
             history: dataStore.profile.momentumHistory.sorted { $0.date < $1.date },
-            // Same freeze days Today passes, so the two streaks agree. Weekly
-            // habits count weeks; this tile counts days.
-            habitCurrentStreak: habits
-                .filter { !$0.schedule.countsStreakInWeeks }
-                .map { HabitsService.summary(for: $0, entries: entries, frozenDayKeys: frozen, pausedDayKeys: paused).currentStreak }
-                .max() ?? 0,
+            habitCurrentStreak: dataStore.currentHabitStreak,
             // Today isn't over, so its unfinished habits aren't missed yet;
             // the previous window has no such day.
-            rate30: HabitsService.completionRate(habits: habits, entries: entries, days: 30, pendingDay: Date()),
-            ratePrevious: HabitsService.completionRate(habits: habits, entries: entries, days: 30, endingOn: previousEnd)
+            rate30: HabitsService.completionRate(
+                habits: habits, entries: entries, days: 30, pendingDay: Date(),
+                frozenDayKeys: frozen, pausedDayKeys: paused
+            ),
+            ratePrevious: HabitsService.completionRate(
+                habits: habits, entries: entries, days: 30, endingOn: previousEnd,
+                frozenDayKeys: frozen, pausedDayKeys: paused
+            )
         )
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
     }

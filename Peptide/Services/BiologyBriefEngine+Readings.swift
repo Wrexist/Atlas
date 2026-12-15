@@ -17,6 +17,8 @@ extension BiologyBriefEngine {
         /// What the rest of the app plans for today, so an answer about
         /// recovery knows about the shift, the workout and the food.
         var today: Today?
+        /// Labs, waist, training period and diet phase.
+        var longTerm = LongTerm()
     }
 
     /// Today as the Now card, the workout and Meals see it.
@@ -110,6 +112,8 @@ extension BiologyBriefEngine {
         case .shortSleep:  "short night"
         case .lowRecovery: "low recovery"
         case .lowEnergy:   "low energy in today's check-in"
+        case .illness:     "resting heart rate, wrist temperature or breathing rate up together overnight"
+        case .illnessRest: "resting heart rate, wrist temperature or breathing rate up together two nights in a row; rest or a walk suggested"
         }
     }
 
@@ -151,7 +155,7 @@ extension BiologyBriefEngine {
             "latest night's sleep score \(sleep.latestScore)/100",
         ]
         if let regularity = sleep.regularity { parts.append("sleep regularity index \(regularity)/100") }
-        if sleep.sleepDebt >= 3600 { parts.append("sleep debt \(hoursAndMinutes(sleep.sleepDebt)) over the last 7 nights") }
+        if let debt = sleep.sleepDebt, debt >= 3600 { parts.append("sleep debt \(hoursAndMinutes(debt)) over the last 7 nights") }
         var line = "Sleep: " + parts.joined(separator: ", ") + "."
         if let daylight { line += " " + daylightLine(daylight) }
         return line
@@ -257,6 +261,8 @@ extension BiologyBriefEngine {
         case .lateMeal: "after a last meal under 3 h before sleep"
         case .hardTraining: "after a hard training day (top third of the user's training days, vs rest days)"
         case .shortSleep: "after a night \(Int(RecoveryDriversEngine.shortSleepMargin / 60)) min or more shorter than the user's median"
+        case .lateWorkout: "after a workout ending under \(Int(RecoveryDriversEngine.lateWorkoutGap / 3600)) h before sleep"
+        case .lateHome: "after getting home from a work shift at \(RecoveryDriversEngine.lateHomeMinute / 60):00 or later (per the user's work hours)"
         }
     }
 

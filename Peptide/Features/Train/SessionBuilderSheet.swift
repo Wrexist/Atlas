@@ -6,6 +6,12 @@ import UIKit
 /// to your time and built only from the kit you have. The built workout
 /// shows how each exercise is done before you start.
 struct SessionBuilderSheet: View {
+    /// The muscle Today's plan picked, selected once the states load
+    /// unless it should rest after all.
+    var initialFocus: SessionBuilderEngine.Target? = nil
+    /// The length Today's "Short version" asked for, held for this session
+    /// only: the saved length stays as it was.
+    var initialMinutes: Int? = nil
     /// Called with the built routine and whether the session should count
     /// toward it (the user saved it as a routine). The presenter starts the
     /// workout once this sheet is gone: starting it here would present the
@@ -13,6 +19,7 @@ struct SessionBuilderSheet: View {
     let onStart: (Routine, _ linksRoutine: Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
     @AppStorage("experienceLevel") private var storedExperience = "beginner"
     @AppStorage("sessionBuilder.minutes") private var minutes = 60
@@ -32,6 +39,8 @@ struct SessionBuilderSheet: View {
     @State private var companions: [Target] = []
     @State private var resting: [Target] = []
     @State private var built: Built?
+    /// The last saved note on each built exercise: a seat height or grip.
+    @State private var machineNotes: [String: String] = [:]
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var isSaved = false
     @State private var showsEquipment = false
@@ -49,7 +58,10 @@ struct SessionBuilderSheet: View {
     @State private var listPicks = 0
 
     private typealias Target = SessionBuilderEngine.Target
-    private static let minuteOptions = [30, 45, 60, 75]
+    private static let minuteOptions = [SessionBuilderEngine.shortVersionMinutes, 30, 45, 60, 75]
+    /// The lengths work and a lighter day size a session from. The short
+    /// version is only ever the user's own pick.
+    private static let usualMinuteOptions = minuteOptions.filter { $0 > SessionBuilderEngine.shortVersionMinutes }
     private static let focusAnchor = "focus"
     /// The map's two fills: multiply tints, which only read on the figure.
     private static let focusColor = AppColor.trainingPrimaryMuscleTint
@@ -124,16 +136,28 @@ struct SessionBuilderSheet: View {
             // The fade is drawn above the footer instead (see `footer`).
             .pinnedFooter(fadeHeight: 0) { footer }
             .task { await load() }
+            .task(id: built?.routine.exercises.map(\.exerciseID)) {
+                machineNotes = sessionService.previousNotes(forExerciseIDs: built?.routine.exercises.map(\.exerciseID) ?? [])
+            }
             // A muscle tapped before recovery loaded gets its companions
             // again once it has, so resting ones drop out.
             .onChange(of: states) { if let focus { suggestCompanions(for: focus) } }
             .sheet(isPresented: $showsEquipment) {
                 EquipmentProfileSheet(location: equipmentStore.location)
             }
+            // Kit ticked from an empty plan's Equipment button builds the
+            // workout again, so it fills without a trip back to the picker.
+            .onChange(of: equipmentStore.current) { if built != nil { build() } }
             .sheet(item: $swapSlot) { slot in
                 ExerciseSwapSheet(
                     currentName: library.displayName(for: slot.exerciseID),
-                    alternatives: alternatives(for: slot)
+                    alternatives: alternatives(for: slot),
+                    kitSwitch: ExerciseKitVariantEngine.kitSwitch(
+                        for: slot.exerciseID,
+                        taken: Set(built?.routine.exercises.map(\.exerciseID) ?? []),
+                        lookup: library.lookup(id:),
+                        allows: equipmentStore.current.allows
+                    )
                 ) { exercise in swap(slot, to: exercise) }
             }
             .sheet(item: $detailExercise) { exercise in
@@ -147,6 +171,9 @@ struct SessionBuilderSheet: View {
                 }
             }
         }
+        // A built workout and its swaps leave only by Back, Save or Start,
+        // not by a stray swipe.
+        .interactiveDismissDisabled(built != nil && !isSaved)
     }
 
     @ToolbarContentBuilder
@@ -214,7 +241,7 @@ struct SessionBuilderSheet: View {
                     GlassSegmentedControl(options: Self.minuteOptions, selected: sessionMinutesBinding,
                                           label: { LocalizedStringKey("\($0)") })
                     if let workFit {
-                        note("briefcase", workFit.reason)
+                        note(workFit.icon, workFit.reason)
                             .accessibilityIdentifier("builder-work-note")
                     }
                 }
@@ -236,43 +263,125 @@ struct SessionBuilderSheet: View {
     private var placeCard: some View {
         GlassCard {
             VStack(spacing: Spacing.md) {
-                GlassSegmentedControl(
-                    options: TrainingLocation.allCases,
-                    selected: Binding(get: { equipmentStore.location },
-                                      set: { place in
-                                          Haptics.selection()
-                                          equipmentStore.select(place)
-                                      }),
-                    label: { LocalizedStringKey($0.displayName) },
-                    icon: { $0.symbol }
-                )
-                Button { showsEquipment = true } label: {
-                    HStack(spacing: Spacing.md) {
-                        GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15)
-                            .foregroundStyle(AppColor.textSecondary)
-                            .frame(width: 28, height: 28)
-                        Text("Equipment")
-                            .font(AppFont.scaled(16, weight: .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                        Spacer(minLength: Spacing.sm)
-                        Text("\(equipmentStore.current.itemCount) selected")
-                            .font(AppFont.scaled(13))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Image(systemName: "chevron.right")
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .foregroundStyle(AppColor.textTertiary)
-                    }
-                    .frame(minHeight: Spacing.minimumHitTarget)
-                    .contentShape(Rectangle())
+                // Three equal segments can't hold a grown label without
+                // breaking it mid-word; a menu showing only the current
+                // place can't overflow.
+                if dynamicTypeSize.isAccessibilitySize {
+                    placeMenu
+                } else {
+                    GlassSegmentedControl(
+                        options: TrainingLocation.allCases,
+                        selected: placeBinding,
+                        label: { LocalizedStringKey($0.displayName) },
+                        icon: { $0.symbol }
+                    )
                 }
-                .buttonStyle(.cardPress)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(Text("Choose the equipment you have"))
+                equipmentButton
             }
         }
         .appAnimation(AppAnimation.quick, value: equipmentStore.location)
+    }
+
+    private var placeBinding: Binding<TrainingLocation> {
+        Binding(get: { equipmentStore.location },
+                set: { place in
+                    Haptics.selection()
+                    equipmentStore.select(place)
+                })
+    }
+
+    private var placeMenu: some View {
+        Menu {
+            ForEach(TrainingLocation.allCases) { place in
+                Button {
+                    guard place != equipmentStore.location else { return }
+                    placeBinding.wrappedValue = place
+                } label: {
+                    if place == equipmentStore.location {
+                        Label(place.displayName, systemImage: "checkmark")
+                    } else {
+                        Label(place.displayName, systemImage: place.symbol)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Spacing.sm) {
+                Text(equipmentStore.location.displayName)
+                    .font(AppFont.headline)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.down")
+                    .font(AppFont.scaled(13, weight: .bold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(AppColor.textPrimary)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+            .contentShape(Capsule())
+            .glassControl(.capsule)
+        }
+        .accessibilityLabel(Text("Where you train"))
+        .accessibilityValue(Text(equipmentStore.location.displayName))
+    }
+
+    /// The kit count sits beside its label, or under it at accessibility
+    /// sizes, where side by side would break both words mid-letter.
+    private var equipmentButton: some View {
+        Button { showsEquipment = true } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        equipmentTitle
+                        HStack(spacing: Spacing.sm) {
+                            equipmentCount
+                            Spacer(minLength: Spacing.sm)
+                            equipmentChevron
+                        }
+                    }
+                } else {
+                    HStack(spacing: Spacing.md) {
+                        equipmentTitle
+                        Spacer(minLength: Spacing.sm)
+                        equipmentCount
+                        equipmentChevron
+                    }
+                }
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.cardPress)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Choose the equipment you have"))
+    }
+
+    /// The glyph sits in a fixed frame, so it stops growing at xxxLarge
+    /// instead of spilling onto the label and the card's inset.
+    private var equipmentTitle: some View {
+        HStack(spacing: Spacing.md) {
+            GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15,
+                       dynamicTypeSize: min(dynamicTypeSize, .xxxLarge))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: 28, height: 28)
+            Text("Equipment")
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+        }
+    }
+
+    private var equipmentCount: some View {
+        Text("\(equipmentStore.current.itemCount) selected")
+            .font(AppFont.scaled(13))
+            .foregroundStyle(AppColor.textSecondary)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+    }
+
+    private var equipmentChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(AppFont.scaled(13, weight: .semibold))
+            .foregroundStyle(AppColor.textTertiary)
     }
 
     /// The body is the picker: a tapped muscle becomes the focus and the
@@ -331,7 +440,7 @@ struct SessionBuilderSheet: View {
     private func statusCard(for target: Target) -> some View {
         let state = states[target]
         let goal = Int(MuscleVolumeTargets.weeklySets(for: profileRequest.experience).lowerBound)
-        let done = Int(state?.weeklySets ?? 0)
+        let done = Int((state?.weeklySets ?? 0).rounded())
         let fraction = goal > 0 ? min(1, CGFloat(done) / CGFloat(goal)) : 0
         return GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
@@ -472,7 +581,7 @@ struct SessionBuilderSheet: View {
                 .font(AppFont.scaled(20, weight: .semibold, design: .rounded))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .rollingNumber(value)
             Text(label)
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
@@ -536,9 +645,9 @@ struct SessionBuilderSheet: View {
         VStack(spacing: Spacing.xs) {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(armed ? AppColor.background : AppColor.accentPrimary)
+                .foregroundStyle(armed ? AppColor.onAccent : AppColor.accentPrimary)
                 .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                .background(Circle().fill(armed ? AppColor.accentPrimary : AppColor.accentPrimary.opacity(0.15)))
+                .background(Circle().fill(armed ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.15)))
             Text("Swap")
                 .font(AppFont.scaled(11, weight: .semibold))
                 .foregroundStyle(AppColor.accentPrimary)
@@ -643,7 +752,7 @@ struct SessionBuilderSheet: View {
                     HStack(spacing: Spacing.md) {
                         Text("\(number)")
                             .font(AppFont.scaled(13, weight: .bold, design: .rounded))
-                            .foregroundStyle(AppColor.accentPrimary)
+                            .foregroundStyle(AppColor.accentInkOnWash)
                             .monospacedDigit()
                             .frame(width: badgeSize, height: badgeSize)
                             .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
@@ -656,6 +765,12 @@ struct SessionBuilderSheet: View {
                             Text(detail(for: slot))
                                 .font(AppFont.scaled(13))
                                 .foregroundStyle(AppColor.textSecondary)
+                            if let note = machineNotes[slot.exerciseID] {
+                                Label(note, systemImage: "slider.horizontal.3")
+                                    .font(AppFont.scaled(13))
+                                    .foregroundStyle(AppColor.textSecondary)
+                                    .lineLimit(2)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
@@ -670,6 +785,7 @@ struct SessionBuilderSheet: View {
         .disabled(exercise == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel(for: slot, number: number))
+        .accessibilityValue(Text(machineNotes[slot.exerciseID] ?? ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Shows how to do it"))
     }
@@ -814,10 +930,10 @@ struct SessionBuilderSheet: View {
         await sessionService.refreshReadiness()
         // After the readiness read, so a low-recovery day shortens the
         // session the same way it lowers the loads.
-        workFit = WorkFit.today(
+        workFit = initialMinutes.map { WorkFit.shortVersion(minutes: $0) } ?? WorkFit.today(
             schedule: dataStore.profile.workSchedule?.planning(.training),
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
-            options: Self.minuteOptions
+            options: Self.usualMinuteOptions
         )
         history = dataStore.finishedWorkoutHistory()
         // The deload the started workout will apply: none once the user
@@ -825,12 +941,17 @@ struct SessionBuilderSheet: View {
         isDeload = sessionService.upcomingDeload() != nil
         // "Adapt to recovery" off leaves the muscles' windows alone too.
         let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
+        // Runs and rides tire the legs here too, as in Today's plan.
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
-                                                 readiness: adapts ? sessionService.readiness.level : nil)
+                                                 readiness: adapts ? sessionService.readiness.level : nil,
+                                                 cardio: dataStore.recentRunsAndRides ?? [])
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)
         )
+        if focus == nil, let initialFocus, states[initialFocus]?.recovery.status != .rest {
+            suggestCompanions(for: initialFocus)
+        }
     }
 
     /// The length the session is built for: the saved one, unless today's
@@ -934,6 +1055,13 @@ struct SessionBuilderSheet: View {
 struct WorkFit {
     let minutes: Int
     let reason: Text
+    var icon = "briefcase"
+
+    /// Today's "Short version": the minutes there are, without a reason
+    /// to give.
+    static func shortVersion(minutes: Int) -> WorkFit {
+        WorkFit(minutes: minutes, reason: Text("Short version: \(minutes) minutes. Every set counts."), icon: "timer")
+    }
 
     /// The shorter of what work leaves and a lighter day's length. Nil
     /// when neither changes the usual length.
@@ -985,6 +1113,8 @@ private extension LighterDayEngine.Reason {
         case .shortSleep: Text("Short night, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowRecovery: Text("Recovery is low today, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowEnergy:  Text("Low energy today, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .illness:    Text("Your overnight readings are higher than usual, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .illnessRest: Text("Your overnight readings have been higher two nights in a row. Rest or walk today, or keep it to \(minutes) easy minutes.")
         }
     }
 }

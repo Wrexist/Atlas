@@ -11,7 +11,8 @@ import SwiftUI
 /// the `onRefresh` closure, which performs the mutation against
 /// `dataStore.profile` and re-routes the new summary back into
 /// the view's `summary` binding, returning the regenerated summary's
-/// kind (nil when generation failed). Nil hides refresh — the service
+/// kind (nil when the week no longer has enough to build one, since an
+/// unreachable proxy still returns the offline kind). Nil hides refresh — the service
 /// only regenerates the current week, so an older recap can't be
 /// refreshed in place.
 struct WeeklySummaryDetailView: View {
@@ -24,7 +25,15 @@ struct WeeklySummaryDetailView: View {
     /// there is nothing to retry and no connection to blame.
     var aiSharingEnabled = AIDataConsent.isGranted
     @State private var isRefreshing = false
-    @State private var refreshFailed = false
+    @State private var refreshNotice: RefreshNotice?
+    /// The week's biggest energy drains, read once from on-device history.
+    @State private var energyFact: WeeklyBodyEngine.Fact?
+
+    /// What a refresh that didn't bring an AI recap says, under the title.
+    private enum RefreshNotice {
+        case offline
+        case notEnoughData
+    }
 
     private var accent: Color {
         AppColor.recap
@@ -34,12 +43,13 @@ struct WeeklySummaryDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 hero
-                if refreshFailed {
-                    refreshFailedNotice
+                if let refreshNotice {
+                    notice(refreshNotice)
                 }
                 statsGrid
                 bodyText
-                if let bodyFacts = summary.bodyFacts, !bodyFacts.isEmpty {
+                let bodyFacts = (summary.bodyFacts ?? []) + [energyFact].compactMap { $0 }
+                if !bodyFacts.isEmpty {
                     WeeklyBodySection(facts: bodyFacts)
                 }
                 metadataRow
@@ -53,7 +63,10 @@ struct WeeklySummaryDetailView: View {
         .background(AppColor.background)
         .navigationTitle("Weekly recap")
         .navigationBarTitleDisplayMode(.inline)
-        .appAnimation(AppAnimation.springSnappy, value: refreshFailed)
+        .task(id: summary.weekStart) {
+            energyFact = WeeklyBodySection.energyFact(weekStart: summary.weekStart)
+        }
+        .appAnimation(AppAnimation.springSnappy, value: refreshNotice)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: shareText) {
@@ -69,11 +82,16 @@ struct WeeklySummaryDetailView: View {
                             isRefreshing = true
                             let kind = await onRefresh()
                             isRefreshing = false
-                            refreshFailed = kind != .ai
-                            if refreshFailed {
-                                Haptics.warning()
-                            } else {
+                            switch kind {
+                            case .ai:
+                                refreshNotice = nil
                                 Haptics.success()
+                            case .offline:
+                                refreshNotice = .offline
+                                Haptics.warning()
+                            case nil:
+                                refreshNotice = .notEnoughData
+                                Haptics.warning()
                             }
                         }
                     } label: {
@@ -119,11 +137,18 @@ struct WeeklySummaryDetailView: View {
 
     /// Right under the title, where the eye is after tapping refresh —
     /// not only in the footer at the bottom of the page.
-    private var refreshFailedNotice: some View {
-        Label("Couldn't reach Atlas — showing the offline summary", systemImage: "wifi.slash")
-            .font(AppFont.caption2.weight(.semibold))
-            .foregroundStyle(AppColor.warning)
-            .transition(.opacity.combined(with: .move(edge: .top)))
+    private func notice(_ notice: RefreshNotice) -> some View {
+        Group {
+            switch notice {
+            case .offline:
+                Label("Couldn't reach Atlas — showing the offline summary", systemImage: "wifi.slash")
+            case .notEnoughData:
+                Label("Not enough logged this week to refresh the recap", systemImage: "info.circle")
+            }
+        }
+        .font(AppFont.caption2.weight(.semibold))
+        .foregroundStyle(AppColor.warning)
+        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     /// The week's title and the recap itself, for the share sheet.
@@ -238,7 +263,7 @@ struct WeeklySummaryDetailView: View {
             return String(localized: "On-device summary (AI data sharing is off)")
         }
         // The notice under the title already says the refresh failed.
-        return onRefresh == nil || refreshFailed
+        return onRefresh == nil || refreshNotice != nil
             ? String(localized: "Offline summary")
             : String(localized: "Offline summary — try refreshing")
     }

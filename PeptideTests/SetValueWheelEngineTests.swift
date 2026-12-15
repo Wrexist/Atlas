@@ -46,6 +46,12 @@ final class SetValueWheelEngineTests: XCTestCase {
                        Int(SetEntryLimits.weightKg.upperBound))
     }
 
+    func test_secondsRange_extendsForLongHolds_upToTheLimit() {
+        XCTAssertEqual(SetValueWheelEngine.secondsRange(holding: 20), 0...300)
+        XCTAssertEqual(SetValueWheelEngine.secondsRange(holding: 420), 0...420)
+        XCTAssertEqual(SetValueWheelEngine.secondsRange(holding: 99_999), SetEntryLimits.holdSeconds)
+    }
+
     func test_repsRange_extendsForHighRepSets() {
         XCTAssertEqual(SetValueWheelEngine.repsRange(holding: 12), 0...100)
         XCTAssertEqual(SetValueWheelEngine.repsRange(holding: 150), 0...150)

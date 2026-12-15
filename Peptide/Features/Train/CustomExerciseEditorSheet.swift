@@ -14,11 +14,11 @@ struct CustomExerciseEditorSheet: View {
 
     @State private var name = ""
     @State private var primaryMuscle = Self.defaultMuscle
-    @State private var secondaryMuscles: Set<MuscleGroup> = []
+    @State private var secondaryMuscles: Set<String> = []
     @State private var equipment = Self.defaultEquipment
     @FocusState private var nameFocused: Bool
 
-    private static let defaultMuscle = MuscleGroup.chest
+    private static let defaultMuscle = "chest"
     private static let defaultEquipment = EquipmentKind.bodyweight
 
     init(onSave: @escaping (CustomExercise) -> Void) {
@@ -38,9 +38,10 @@ struct CustomExerciseEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            EditorPage {
+                EditorSection {
                     TextField("Exercise name", text: $name)
+                        .font(AppFont.body.weight(.semibold))
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .onSubmit { if canSave { commit() } }
@@ -51,43 +52,46 @@ struct CustomExerciseEditorSheet: View {
                         }
                 }
 
-                Section("Primary muscle") {
-                    Picker("Primary muscle", selection: $primaryMuscle) {
-                        ForEach(MuscleGroup.allCases) { group in
-                            Text(group.displayName).tag(group)
+                EditorSection {
+                    EditorLabeledRow("Primary muscle") {
+                        Picker("Primary muscle", selection: $primaryMuscle) {
+                            ForEach(MuscleGroup.customExerciseMuscles, id: \.self) { muscle in
+                                Text(MuscleGroup.displayName(forRawMuscle: muscle)).tag(muscle)
+                            }
                         }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .editorMenuPicker()
                     }
-                    .pickerStyle(.menu)
+                    EditorLabeledRow("Equipment") {
+                        Picker("Equipment", selection: $equipment) {
+                            ForEach(EquipmentKind.allCases.filter { $0 != .other }) { kind in
+                                Label { Text(kind.displayName) } icon: { kind.glyph.image }
+                                    .tag(kind)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .editorMenuPicker()
+                    }
                 }
 
-                Section("Equipment") {
-                    Picker("Equipment", selection: $equipment) {
-                        ForEach(EquipmentKind.allCases.filter { $0 != .other }) { kind in
-                            Label { Text(kind.displayName) } icon: { kind.glyph.image }
-                                .tag(kind)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-
-                Section("Supporting muscles (optional)") {
+                EditorSection("Supporting muscles (optional)") {
                     // The primary muscle isn't offered: commit drops it, so
-                    // its switch would show on and do nothing.
-                    ForEach(MuscleGroup.allCases.filter { $0 != primaryMuscle }) { group in
-                        Toggle(group.displayName,
-                               isOn: Binding(
-                                get: { secondaryMuscles.contains(group) },
-                                set: { isOn in
-                                    if isOn { secondaryMuscles.insert(group) }
-                                    else { secondaryMuscles.remove(group) }
-                                }
-                               ))
+                    // its chip would show selected and do nothing.
+                    FlowLayout(spacing: Spacing.chipSpacing) {
+                        ForEach(MuscleGroup.customExerciseMuscles.filter { $0 != primaryMuscle }, id: \.self) { muscle in
+                            GlassChip(verbatim: MuscleGroup.displayName(forRawMuscle: muscle),
+                                      isSelected: secondaryMuscles.contains(muscle)) {
+                                toggleSecondary(muscle)
+                            }
+                        }
                     }
+                    .appAnimation(AppAnimation.quick, value: primaryMuscle)
                 }
             }
             .navigationTitle("New exercise")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
@@ -103,16 +107,21 @@ struct CustomExerciseEditorSheet: View {
         }
     }
 
+    private func toggleSecondary(_ muscle: String) {
+        if secondaryMuscles.contains(muscle) { secondaryMuscles.remove(muscle) }
+        else { secondaryMuscles.insert(muscle) }
+    }
+
     private func commit() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let custom = CustomExercise(
             id: "\(CustomExercise.idPrefix)\(UUID().uuidString)",
             name: trimmed,
-            primaryMuscles: [primaryMuscle.rawValue],
-            secondaryMuscles: secondaryMuscles
-                .filter { $0 != primaryMuscle }
-                .map(\.rawValue),
+            primaryMuscles: [primaryMuscle],
+            // In list order, so the stored order doesn't depend on a Set's.
+            secondaryMuscles: MuscleGroup.customExerciseMuscles
+                .filter { $0 != primaryMuscle && secondaryMuscles.contains($0) },
             equipment: equipment.rawValue,
             instructions: [],
             createdAt: Date()

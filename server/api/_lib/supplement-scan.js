@@ -74,7 +74,9 @@ amount: the number per serving; use the decimal point ("2,5" is 2.5). Null when 
 unit: g, mg, µg, IU, ml or CFU. Read "mcg" and "ug" as µg and "IE" as IU. Null when none.
 catalog_id: the app catalog id the ingredient is, or null when none fits. Ids: vitaminD (D3, D2, cholecalciferol), omega3 (fish, krill or algae oil, EPA, DHA: use the same id for each), magnesium, zinc, iron, vitaminC, vitaminB12, folate (folic acid, methylfolate), calcium, vitaminK2 (K2, MK-7), iodine, choline, selenium, caffeine, betaAlanine, whey (any protein powder), electrolytes (sodium, potassium in a sports or electrolyte product), citrulline, nitrate (beetroot), sodiumBicarbonate, collagen, hmb, ashwagandha, rhodiola, theanine, glycine, tartCherry, curcumin (turmeric), psyllium, probiotics (any live cultures), coq10, saffron, taurine, ginger, creatine. A multivitamin's vitamins and minerals each get their own id where one fits.
 
-If the photo is not a supplement label, return is_supplement false, nulls and an empty ingredients array.`;
+If the photo is not a supplement label, return is_supplement false, nulls and an empty ingredients array.
+
+Never use emoji in any text field.`;
 
 function imageContent(image) {
   if (typeof image !== 'string' || image.length > MAX_IMAGE_CHARS) return null;

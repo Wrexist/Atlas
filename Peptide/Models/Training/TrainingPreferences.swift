@@ -64,6 +64,14 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// with the weekly target. Nil until switched (reads as on), so older
     /// profiles decode unchanged.
     var weeklySetTargetsEnabled: Bool?
+    /// Whether Today's Now card plans an empty training day (the muscle to
+    /// train, or easy cardio). Nil until switched (reads as on).
+    var dayPlanEnabled: Bool?
+    /// Whether the workout asks for reps left after an exercise's last
+    /// set. Nil until switched (reads as on).
+    var effortPromptEnabled: Bool?
+    /// The calisthenics setup, nil until the intro is finished.
+    var calisthenics: CalisthenicsPreferences?
 
     init(
         daysPerWeek: Int = 3,
@@ -90,6 +98,10 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     var stepGoal: Int { StepGoalEngine.goal(stored: dailyStepGoal) }
 
     var showsWeeklySetTargets: Bool { weeklySetTargetsEnabled ?? true }
+
+    var plansDay: Bool { dayPlanEnabled ?? true }
+
+    var asksEffort: Bool { effortPromptEnabled ?? true }
 
     /// Plates available in `unit`, in that unit.
     func plates(for unit: MeasurementUnit) -> [Double] {
@@ -176,6 +188,17 @@ enum PreferredTimeOfDay: String, Codable, CaseIterable, Identifiable, Sendable {
         case .midday:   return String(localized: "Midday")
         case .evening:  return String(localized: "Evening")
         case .anytime:  return String(localized: "Anytime")
+        }
+    }
+
+    /// The workout time this choice plans on, minutes after midnight; nil
+    /// for anytime, which leaves the time to what Atlas learned.
+    var workoutMinute: Int? {
+        switch self {
+        case .morning: 7 * 60
+        case .midday:  11 * 60 + 30
+        case .evening: 17 * 60
+        case .anytime: nil
         }
     }
 }

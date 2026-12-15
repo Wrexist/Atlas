@@ -24,6 +24,39 @@ final class PauseEngineTests: XCTestCase {
         PauseEngine.start(.sick, days: days, now: now ?? date(7, hour: 20), previous: nil, calendar: calendar)
     }
 
+    // MARK: - Counting missed days as paused
+
+    private func backfill(_ days: [Int], met: Set<String> = [], previous: RoutinePause? = nil) -> RoutinePause? {
+        PauseEngine.backfill(.sick, days: days.map { date($0, hour: 0) }, met: met, now: date(17, hour: 9), previous: previous, calendar: calendar)
+    }
+
+    func test_backfill_missedDays_becomePausedAndEndedToday() {
+        let filled = backfill([14, 15, 16])
+        XCTAssertEqual(filled?.dayKeys, [key(14), key(15), key(16)])
+        XCTAssertEqual(filled?.resumeAt, date(17, hour: 0))
+        XCTAssertEqual(filled?.start, date(14, hour: 0))
+        XCTAssertFalse(PauseEngine.isActive(filled, now: date(17, hour: 9)))
+    }
+
+    func test_backfill_neverPausesAMetDay() {
+        XCTAssertEqual(backfill([14, 15, 16], met: [key(15)])?.dayKeys, [key(14), key(16)])
+    }
+
+    func test_backfill_keepsEarlierPausedDays() {
+        let earlier = pause(days: 2, from: date(1, hour: 9))
+        XCTAssertEqual(backfill([15, 16], previous: earlier)?.dayKeys, [key(1), key(2), key(15), key(16)])
+    }
+
+    func test_backfill_reachesAtMostFourteenDaysBack() {
+        let filled = backfill(Array(1...16))
+        XCTAssertEqual(filled?.dayKeys.count, PauseEngine.maxDays)
+        XCTAssertFalse(filled?.dayKeys.contains(key(2)) ?? true)
+    }
+
+    func test_backfill_todayAndLater_areLeftOut() {
+        XCTAssertNil(backfill([17, 18]))
+    }
+
     // MARK: - Days covered and the end date
 
     func test_start_defaultLength_coversTodayAndNextTwoDays() {
@@ -70,11 +103,41 @@ final class PauseEngineTests: XCTestCase {
         XCTAssertEqual(second.dayKeys, [key(1), key(2), key(7)])
     }
 
+    func test_startTomorrow_oneDay_coversOnlyTomorrow() {
+        let started = PauseEngine.start(.sick, days: 1, startsTomorrow: true, now: date(7, hour: 21, minute: 30), previous: nil, calendar: calendar)
+        XCTAssertEqual(started.dayKeys, [key(8)])
+        XCTAssertEqual(started.start, date(8, hour: 0))
+        XCTAssertEqual(started.resumeAt, date(9, hour: 0))
+        XCTAssertEqual(PauseEngine.heldUntil(.daily, pause: started, now: date(7, hour: 21, minute: 30)), date(9, hour: 0))
+    }
+
+    func test_startTomorrow_leavesTodayOutOfDayKeys() {
+        let started = PauseEngine.start(.travel, days: PauseEngine.defaultDays, startsTomorrow: true, now: date(7, hour: 21), previous: nil, calendar: calendar)
+        XCTAssertEqual(started.dayKeys, [key(8), key(9), key(10)])
+        XCTAssertEqual(started.resumeAt, date(11, hour: 0))
+        XCTAssertEqual(
+            PauseEngine.resumeDay(startsTomorrow: true, days: PauseEngine.defaultDays, now: date(7, hour: 21), calendar: calendar),
+            started.resumeAt
+        )
+    }
+
     func test_end_early_keepsTodayAndFreesLaterDays() {
         let ended = PauseEngine.end(pause(), now: date(8, hour: 10), calendar: calendar)
         XCTAssertEqual(ended.dayKeys, [key(7), key(8)])
         XCTAssertEqual(ended.resumeAt, date(8, hour: 10))
         XCTAssertFalse(PauseEngine.isActive(ended, now: date(8, hour: 10)))
+    }
+
+    func test_endSameDayAsStart_freesToday() {
+        let ended = PauseEngine.end(pause(), now: date(7, hour: 20, minute: 5), calendar: calendar)
+        XCTAssertTrue(ended.dayKeys.isEmpty)
+    }
+
+    func test_endSameDayAsStart_keepsEarlierPausedDays() {
+        let first = pause(days: 2, from: date(1, hour: 9))
+        let second = PauseEngine.start(.travel, days: 3, now: date(7, hour: 9), previous: first, calendar: calendar)
+        let ended = PauseEngine.end(second, now: date(7, hour: 9, minute: 1), calendar: calendar)
+        XCTAssertEqual(ended.dayKeys, [key(1), key(2)])
     }
 
     // MARK: - Reminders

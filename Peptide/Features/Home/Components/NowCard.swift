@@ -9,16 +9,36 @@ struct NowCard: View {
     /// A running pause, shown as one calm line on top that ends it.
     var pause: RoutinePause? = nil
     var onEndPause: () -> Void = {}
+    /// Whole days missed before today, offered on top to count as paused;
+    /// empty hides the line.
+    var missedDays: [Date] = []
+    var onCountAsPaused: (RoutinePause.Reason) -> Void = { _ in }
+    var onDismissWelcomeBack: () -> Void = {}
+    /// Opens the "Why?" sheet for a training row whose tap starts or
+    /// builds the workout. Nil hides the button.
+    var onWhy: ((NowActionEngine.Kind) -> Void)? = nil
+    /// Tomorrow's likely training, under "Nothing left for today"; nil
+    /// keeps the usual line.
+    var tomorrow: TrainingWhyEngine.Tomorrow? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             content(
-                NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(context.date)),
+                NowActionEngine.actions(input, minute: minute(at: context.date)),
                 at: context.date
             )
         }
+    }
+
+    /// The minute the rows are picked at. A screenshot run pins it, so
+    /// its rows don't depend on the clock.
+    private func minute(at date: Date) -> Int {
+        #if DEBUG
+        if let pinned = DayPlanFixture.pinnedMinute { return pinned }
+        #endif
+        return NowActionEngine.minuteOfDay(date)
     }
 
     @ViewBuilder
@@ -26,6 +46,10 @@ struct NowCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let pause {
                 PauseStatusLine(pause: pause, onEnd: onEndPause)
+                Divider().overlay(AppColor.glassBorder)
+            } else if !missedDays.isEmpty {
+                WelcomeBackLine(days: missedDays.count, onPause: onCountAsPaused, onDismiss: onDismissWelcomeBack)
+                    .transition(.contentAppear)
                 Divider().overlay(AppColor.glassBorder)
             }
             if let first = actions.first {
@@ -44,15 +68,35 @@ struct NowCard: View {
         .padding(.vertical, Spacing.md)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .appAnimation(AppAnimation.springSmooth, value: actions)
+        // A plain stack hands its identifier down to every row and
+        // overrides theirs, so "why-button" would read "today-now-card".
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today-now-card")
     }
 
     private func primaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
-        Button {
+        VStack(alignment: .leading, spacing: 0) {
+            primaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : Spacing.minimumHitTarget + Spacing.md)
+            }
+        }
+    }
+
+    /// The icon sits above the text at accessibility sizes, so a title
+    /// that wraps to several lines keeps the card's full width. A row
+    /// that ticks off keeps its tick circle there too, under the text.
+    private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        return Button {
             Haptics.impact(.light)
             onAction(action.kind)
         } label: {
-            HStack(spacing: Spacing.md) {
+            layout {
                 IconTile(action.kind.systemImage, size: Spacing.minimumHitTarget, silhouette: .circle)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     (action.isDue ? Text("Now") : Text("Next"))
@@ -72,10 +116,9 @@ struct NowCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
+                if !stacked || action.kind.ticksOff {
+                    trailingMark(for: action.kind)
+                }
             }
             .padding(.vertical, Spacing.xs)
             .contentShape(Rectangle())
@@ -85,7 +128,40 @@ struct NowCard: View {
         .accessibilityIdentifier("today-now-primary")
     }
 
+    /// A row whose tap ticks it off ends in the app's open tick circle;
+    /// one that opens something ends in a chevron.
+    @ViewBuilder
+    private func trailingMark(for kind: NowActionEngine.Kind) -> some View {
+        if kind.ticksOff {
+            Image(systemName: "circle")
+                .font(AppFont.scaled(24, weight: .regular, in: min(dynamicTypeSize, .accessibility1)))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: "chevron.right")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// "Why?" sits beside the title, or under it at accessibility sizes
+    /// so the title keeps the row's width.
     private func secondaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
+            secondaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+                    .padding(.leading, stacked ? Spacing.minimumHitTarget + Spacing.md : 0)
+            }
+        }
+    }
+
+    private func secondaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         Button {
             Haptics.impact(.light)
             onAction(action.kind)
@@ -116,6 +192,22 @@ struct NowCard: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// A quiet text button: the row itself still starts the workout.
+    private func whyButton(_ kind: NowActionEngine.Kind) -> some View {
+        Button {
+            Haptics.selection()
+            onWhy?(kind)
+        } label: {
+            Text("Why?")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .buttonStyle(.plain)
+        .minimumHitArea()
+        .accessibilityLabel(Text("Why: \(kind.title)"))
+        .accessibilityIdentifier("why-button")
+    }
+
     private var doneRow: some View {
         HStack(spacing: Spacing.md) {
             IconTile("checkmark", size: Spacing.minimumHitTarget, silhouette: .circle)
@@ -123,9 +215,15 @@ struct NowCard: View {
                 Text("Nothing left for today")
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Everything that was planned is done.")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
+                Group {
+                    if let tomorrow {
+                        Text(tomorrow.line)
+                    } else {
+                        Text("Everything that was planned is done.")
+                    }
+                }
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
             }
             Spacer(minLength: 0)
         }
@@ -143,22 +241,72 @@ extension NowActionEngine.Action {
         return kind.detail
     }
 
-    /// A later action's clock time, or nil when it's due or has no time.
+    /// A later action's clock time, or nil when it's due, has no time or
+    /// is a rest day, which a clock time would read as an appointment.
     /// Set by wall-clock hour and minute, not seconds from midnight,
     /// which read an hour off on a daylight-saving day.
     func time(on date: Date, calendar: Calendar = .current) -> String? {
-        guard !isDue, let minute,
+        guard !isDue, !kind.isRest, let minute,
               let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         else { return nil }
         return planned.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
     }
 }
 
+extension TrainingWhyEngine.Tomorrow {
+    /// The done row's line on tomorrow's likely training.
+    var line: String {
+        switch self {
+        case .routine(let name):
+            String(localized: "Likely tomorrow: \(name).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.lift(let target, _, _)):
+            String(localized: "Likely tomorrow: \(target.displayName).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.easyCardio), .plan(.easyRun):
+            String(localized: "Likely tomorrow: easy cardio.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is easy cardio.")
+        case .plan(.afterDive):
+            String(localized: "Likely tomorrow: rest or an easy walk.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is rest or a walk.")
+        case .plan(.calisthenics):
+            String(localized: "Likely tomorrow: calisthenics.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is a calisthenics session.")
+        }
+    }
+}
+
 extension NowActionEngine.Kind {
+    /// A training row whose tap starts or builds the workout, so its
+    /// reason sits behind a separate "Why?". The day plan's and a rest or
+    /// walk day's own tap already explain it; a calisthenics plan's tap
+    /// starts the session.
+    var hasWhy: Bool {
+        switch self {
+        case .workout(_, .illnessRest?): false
+        case .workout(let routine, let lighter): routine != nil || lighter != nil
+        case .dayPlan(.calisthenics): true
+        default: false
+        }
+    }
+
+    /// A tap checks the row off right here instead of opening a screen.
+    var ticksOff: Bool {
+        switch self {
+        case .carryOver, .supplements, .habit(_, _, false): true
+        default: false
+        }
+    }
+
+    /// Rest or an easy walk: nothing to do at a set time.
+    var isRest: Bool {
+        switch self {
+        case .workout(_, .illnessRest?), .dayPlan(.afterDive): true
+        default: false
+        }
+    }
+
     var title: String {
         switch self {
         case .resumeWorkout:
             String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
+        case .carryOver(let note):
+            note
         case .eatNow:
             String(localized: "Eat something now", comment: "Today Now card — lunch is still unlogged in the afternoon")
         case .beforeLeaving(_?, _):
@@ -177,12 +325,24 @@ extension NowActionEngine.Kind {
             String(localized: "Log dinner", comment: "Today Now card")
         case .dose(let name, _):
             String(localized: "Take \(name)", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
+        case .workout(_, .illnessRest?), .dayPlan(.afterDive):
+            String(localized: "Rest or take an easy walk", comment: "Today Now card — a rest or walk day after two nights of higher overnight readings")
         case .workout(_, _?):
             String(localized: "Plan a short workout", comment: "Today Now card — a lighter day after a late shift, a short night or low energy")
         case .workout(let routine?, _):
             String(localized: "Start \(routine.name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
         case .workout(nil, _):
             String(localized: "Plan today's workout", comment: "Today Now card — a training day with no routine yet")
+        case .dayPlan(.lift(let target, _, _)):
+            String(localized: "Train \(target.displayName.localizedLowercase)", comment: "Today Now card — today's plan names the muscle to train. The value is a muscle, e.g. chest.")
+        case .dayPlan(.easyCardio(let minutes)):
+            String(localized: "Easy cardio, \(minutes) min", comment: "Today Now card — today's plan is easy, conversational cardio. The value is minutes.")
+        case .dayPlan(.easyRun(let km, _, let unit)):
+            String(localized: "Easy run, \(CardioWorkoutEngine.plannedDistanceLabel(km: km, unit: unit) ?? "")", comment: "Today Now card — today's plan is an easy run. The value is a distance, e.g. 8 km.")
+        case .dayPlan(.calisthenics(let skill)):
+            // The step leads: before the session is due the detail line
+            // shows its clock time instead.
+            String(localized: "Calisthenics: \(skill.stepName)", comment: "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.")
         case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
@@ -195,6 +355,12 @@ extension NowActionEngine.Kind {
             String(localized: "Deload week next week", comment: "Train tab note the week before a planned deload")
         case .milestone(let day):
             String(localized: "Day \(day): see how it went (1 min)", comment: "Today Now card — the training period's milestone review. The value is the program day, e.g. 28.")
+        case .supplements(_, let names, _) where names.count == 1:
+            String(localized: "Take \(names[0])", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
+        case .supplements:
+            String(localized: "Take your supplements", comment: "Today Now card — several supplements due at this time of day")
+        case .habit(_, let name, _):
+            name
         }
     }
 
@@ -222,14 +388,36 @@ extension NowActionEngine.Kind {
             String(localized: "Next in your rotation", comment: "Today Now card — detail under Start routine")
         case .workout(nil, _):
             String(localized: "Built for the time you have", comment: "Today Now card — detail under Plan today's workout")
+        case .dayPlan(.lift(_, let setsLeft, false)) where setsLeft > 0:
+            String(localized: "Rested, \(setsLeft) sets under this week's target", comment: "Today Now card — why today's plan picked this muscle. The value is hard sets still to do this week.")
+        case .dayPlan(.lift):
+            String(localized: "Your most rested big muscle", comment: "Today Now card — why today's plan picked this muscle, once its weekly sets are met or in a steep calorie deficit")
+        case .dayPlan(.easyCardio):
+            String(localized: "Your big muscles are still recovering", comment: "Today Now card — why today's plan is easy cardio")
+        case .dayPlan(.afterDive):
+            String(localized: "You dived today", comment: "Today Now card — detail under Rest or take an easy walk, after a dive in Health today")
+        case .dayPlan(.calisthenics(let skill)):
+            String(localized: "\(skill.stepName) · \(CalisthenicsCopy.prescription(skill.prescription))")
+        case .dayPlan(.easyRun(_, let pace, .imperial)):
+            String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .imperial)) per mile, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per mile, e.g. 8:50.")
+        case .dayPlan(.easyRun(_, let pace, .metric)):
+            String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .metric)) per km, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per kilometre, e.g. 5:30.")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
+        case .carryOver:
+            String(localized: "From last night. Tap when it's done.", comment: "Today Now card — detail under the line the user wrote in last night's close; a tap ticks it off")
         case .bedtime:
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         case .deloadAhead(let week):
             String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
         case .milestone:
             String(localized: "A short look back and two questions", comment: "Today Now card — detail under the milestone review row")
+        case .supplements(_, let names, _) where names.count > 1:
+            names.formatted(.list(type: .and))
+        case .habit(_, _, false):
+            String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
+        case .habit(_, _, true):
+            String(localized: "Log it in Habits", comment: "Today Now card — detail under a habit with a daily count, which a tap opens Habits to log")
         case .protein(_, let perMeal?):
             String(localized: "About \(perMeal) g at each meal left today", comment: "Today Now card — detail under protein left: the remaining protein split over the meals still open. The value is grams.")
         default:
@@ -240,6 +428,7 @@ extension NowActionEngine.Kind {
     var systemImage: String {
         switch self {
         case .resumeWorkout:            "play.fill"
+        case .carryOver:                "note.text"
         case .eatNow:                   "fork.knife"
         case .beforeLeaving(_?, _):     "shippingbox.fill"
         case .beforeLeaving:            "takeoutbag.and.cup.and.straw.fill"
@@ -249,14 +438,22 @@ extension NowActionEngine.Kind {
         case .meal(.lunch, _, _, _):     "sun.max.fill"
         case .meal:                     "moon.stars.fill"
         case .dose:                     "pills.fill"
+        case .workout(_, .illnessRest?): "figure.walk"
         case .workout(_, _?):           "figure.cooldown"
         case .workout:                  "dumbbell.fill"
+        case .dayPlan(.lift):           "dumbbell.fill"
+        case .dayPlan(.easyCardio):     "figure.outdoor.cycle"
+        case .dayPlan(.easyRun):        "figure.run"
+        case .dayPlan(.afterDive):      "water.waves.and.arrow.down"
+        case .dayPlan(.calisthenics):   "figure.strengthtraining.functional"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"
         case .bedtime:                  "bed.double.fill"
         case .deloadAhead:              "leaf.fill"
         case .milestone:                "flag.checkered"
+        case .supplements:              "pills"
+        case .habit:                    "checkmark.circle"
         }
     }
 }
@@ -273,6 +470,10 @@ extension LighterDayEngine.Reason {
             String(localized: "Low recovery: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when HRV, resting heart rate or overnight vitals say recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .illness:
+            String(localized: "Higher overnight readings: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when resting heart rate, wrist temperature or breathing rate rose together last night. The value is minutes.")
+        case .illnessRest:
+            String(localized: "Higher overnight readings two nights in a row", comment: "Today Now card — detail under Rest or take an easy walk")
         }
     }
 }

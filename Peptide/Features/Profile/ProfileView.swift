@@ -107,7 +107,7 @@ struct ProfileView: View {
                         WorkScheduleView()
                     } label: {
                         GlassEntryRowLabel(
-                            icon: "moon.zzz.fill",
+                            icon: WorkScheduleEntryRow.symbol,
                             title: "Work & sleep",
                             subtitle: WorkScheduleEntryRow.subtitle(dataStore.workSchedule),
                             surface: .card

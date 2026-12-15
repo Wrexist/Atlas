@@ -10,6 +10,9 @@ struct WorkoutCard: View {
     /// False on a planned rest day, which turns the empty state from a
     /// prompt into a done rest day.
     var isTrainingDay = true
+    /// A gym workout only Health has, with none logged in Atlas: done,
+    /// as the checklist and the Now card count it.
+    var trainedInHealth = false
     /// Nil on a browsed past day, which is a read-only record.
     var onTap: (() -> Void)?
     /// A browsed past day: an empty day reads as a record, not a prompt.
@@ -67,11 +70,11 @@ struct WorkoutCard: View {
     /// A logged workout, or a planned rest day — the same rule the
     /// checklist's training row used.
     private var isDone: Bool {
-        sessionCountToday > 0 || isRestDay
+        sessionCountToday > 0 || trainedInHealth || isRestDay
     }
 
     private var isRestDay: Bool {
-        sessionCountToday == 0 && !isTrainingDay
+        sessionCountToday == 0 && !trainedInHealth && !isTrainingDay
     }
 
     private var title: LocalizedStringKey {
@@ -81,6 +84,9 @@ struct WorkoutCard: View {
 
     private var subtitle: String {
         if isRestDay { return String(localized: "Recovery counts too") }
+        if sessionCountToday == 0, trainedInHealth {
+            return String(localized: "Workout in Apple Health")
+        }
         if sessionCountToday == 0 {
             return isPastDay
                 ? String(localized: "No training logged")

@@ -124,14 +124,14 @@ final class BarcodeScanHistoryTests: XCTestCase {
         XCTAssertEqual(score, 0)
     }
 
-    func test_undoLog_preservesLastPortion_whenStillReferenced() async {
+    func test_undoLog_restoresPreviousPortion_whenStillReferenced() async {
         await history.recordLog(barcode: "5449000000996", portion: .servings(1))
         await history.recordLog(barcode: "5449000000996", portion: .grams(330))
         await history.undoLog(barcode: "5449000000996")
-        // scanCount went 1 → 2 → 1; lastPortion stays at the most
-        // recent recordLog value.
+        // scanCount went 1 → 2 → 1; the undone 330 g must not become
+        // the next scan's default.
         let portion = await history.lastPortion(for: "5449000000996")
-        XCTAssertEqual(portion, .grams(330))
+        XCTAssertEqual(portion, .servings(1))
     }
 
     func test_undoLog_isNoOp_forUnknownBarcode() async {
@@ -168,6 +168,12 @@ final class BarcodeScanHistoryTests: XCTestCase {
 
     func test_portionRecord_roundTrips_wholePackage() {
         let original: ScannedProduct.Portion = .wholePackage
+        let restored = BarcodeScanHistory.PortionRecord(original).toPortion()
+        XCTAssertEqual(restored, original)
+    }
+
+    func test_portionRecord_roundTrips_packageCount() {
+        let original: ScannedProduct.Portion = .packages(2.5)
         let restored = BarcodeScanHistory.PortionRecord(original).toPortion()
         XCTAssertEqual(restored, original)
     }

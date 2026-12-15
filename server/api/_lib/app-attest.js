@@ -284,6 +284,18 @@ async function claimCounter(keyIdB64, counter) {
   return results[0]?.result === 'OK' ? 'claimed' : 'replayed';
 }
 
+// Report mode is the default, and until the app ships attestation every
+// request is missing it, so a setup gap is noted once per instance at
+// info level instead of warned on every request, where it buried the
+// real warnings. Enforce mode still logs each refusal.
+const notedReportGaps = new Set();
+
+function noteReportGap(logLabel, reason) {
+  if (notedReportGaps.has(reason)) return;
+  notedReportGaps.add(reason);
+  console.info(`[${logLabel}] app-attest report: ${reason}; passing unverified requests`);
+}
+
 function attestMode() {
   const mode = (process.env.APP_ATTEST_MODE || 'report').toLowerCase();
   return ['off', 'report', 'enforce'].includes(mode) ? mode : 'report';
@@ -316,25 +328,33 @@ export async function checkAppAttest(req, { logLabel }) {
     return enforce ? { ok: false, reason, code } : { ok: true };
   };
 
+  // A gap in setup or in the request: report mode passes and notes it
+  // once; enforce mode refuses and says so every time.
+  const gap = (reason) => {
+    if (enforce) return deny(reason);
+    noteReportGap(logLabel, reason);
+    return { ok: true };
+  };
+
   if (!appId) {
     // In report mode a misconfiguration must not lock the API. In
     // enforce mode, passing would silently turn the gate off, so the
     // missing variable that did it has to be loud instead.
-    console.error(`[${logLabel}] APP_ATTEST_MODE set but APP_ATTEST_APP_ID missing`);
-    return deny('APP_ATTEST_APP_ID missing');
+    if (enforce) console.error(`[${logLabel}] APP_ATTEST_MODE is enforce but APP_ATTEST_APP_ID is missing`);
+    return gap('APP_ATTEST_APP_ID missing');
   }
 
   const keyIdB64 = req.headers['x-attest-key-id'];
   const assertionB64 = req.headers['x-attest-assertion'];
   const clientDataB64 = req.headers['x-attest-client-data'];
-  if (!keyIdB64 || !assertionB64 || !clientDataB64) return deny('assertion headers missing');
+  if (!keyIdB64 || !assertionB64 || !clientDataB64) return gap('assertion headers missing');
 
   if (!redisConfigured()) {
     // No key registry configured → nothing to verify against. Report
     // mode passes; enforce mode refuses, since enforcing without a
     // registry would be secret-only auth labelled as attestation.
-    console.error(`[${logLabel}] app-attest: redis not configured`);
-    return deny('redis not configured');
+    if (enforce) console.error(`[${logLabel}] app-attest: redis not configured`);
+    return gap('redis not configured');
   }
 
   const clientData = Buffer.from(String(clientDataB64), 'base64');

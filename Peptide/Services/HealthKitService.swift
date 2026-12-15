@@ -19,14 +19,17 @@ final class HealthKitService {
     private let availability: () -> Bool
     /// Live for the rest of the process once started.
     private var observerQueries: [HKObserverQuery] = []
+    /// The Activity rings widget's observer, live for the rest of the process.
+    private var activityObserver: HKObserverQuery?
     private var pendingChangePost: Task<Void, Never>?
     /// Today, the Watch push, workout readiness and Biology all ask for
     /// last night's vitals at launch; one read of 30 days of samples serves them.
     private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
     /// Effort scores of workouts that ended over a day ago, by workout:
     /// Biology reads two months of workouts on every visit, and their
-    /// ratings rarely change once the day is over.
-    private var settledEfforts: [UUID: Double] = [:]
+    /// ratings rarely change once the day is over. A nil value is a
+    /// settled workout with no rating.
+    private var settledEfforts: [UUID: Double?] = [:]
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -52,8 +55,9 @@ final class HealthKitService {
     /// rate, blood oxygen and breathing disturbances (Biology's
     /// last-night vitals), time in daylight (the sleep card's rhythm),
     /// heart rate recovery and walking heart rate (Heart and fitness),
-    /// workout effort, rated and estimated (Training load), and State of
-    /// Mind (moods logged in Health fill the journal's empty days).
+    /// workout effort, rated and estimated (Training load), State of
+    /// Mind (moods logged in Health fill the journal's empty days), and
+    /// caffeine other apps log (the Energy ring).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -75,6 +79,8 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            HKQuantityType(.dietaryCaffeine),
+            HKQuantityType(.numberOfAlcoholicBeverages),
             // Read-only here so a smart scale's readings feed the body
             // curves before the user logs one by hand; writing still asks
             // separately, the first time they save a measurement.
@@ -133,8 +139,9 @@ final class HealthKitService {
     }
 
     /// Posts `.healthSamplesDidChange` whenever those types change.
-    /// Idempotent. Foreground only: the app has no background-delivery
-    /// entitlement, and activation re-reads everything anyway.
+    /// Idempotent. Foreground-scoped: these observers don't enable
+    /// background delivery, since activation re-reads everything anyway.
+    /// Background wakes are `observeActivityInBackground`'s job.
     func startObservingSampleChanges() {
         guard isAvailable, observerQueries.isEmpty else { return }
         observingSince = Date()
@@ -755,13 +762,15 @@ final class HealthKitService {
         }
     }
 
-    /// Body fat per day, in percent (Health's fraction × 100).
+    /// Body fat per day, in percent (Health's fraction × 100). The day's
+    /// last reading, as weight and the body curve take it, so the tile
+    /// and the curve agree on a day with two smart-scale readings.
     func dailyBodyFatPercent(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
+        await dailyLatest(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
     }
 
     func dailyWaistCentimeters(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
+        await dailyLatest(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
     }
 
     /// Waist or body-fat readings since `start`, in cm / %, for the
@@ -794,6 +803,10 @@ final class HealthKitService {
 
     private func dailyAverage(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
         await dailyQuantity(type: type, unit: unit, days: days, options: .discreteAverage, extract: { $0.averageQuantity() })
+    }
+
+    private func dailyLatest(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(type: type, unit: unit, days: days, options: .mostRecent, extract: { $0.mostRecentQuantity() })
     }
 
     // MARK: - Nightly vitals summary
@@ -920,6 +933,23 @@ final class HealthKitService {
         }
     }
 
+    /// Caffeine logged in Health by any app, in milligrams, oldest first.
+    func caffeineReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .dietaryCaffeine, unit: .gramUnit(with: .milli), from: start, to: end)
+    }
+
+    /// Drinks logged in Health by any app, as a count of standard drinks
+    /// each, oldest first.
+    func alcoholReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .numberOfAlcoholicBeverages, unit: .count(), from: start, to: end)
+    }
+
+    /// Apple Watch's daylight samples, minutes each, dated by when each
+    /// ended, oldest first.
+    func daylightReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .timeInDaylight, unit: .minute(), from: start, to: end)
+    }
+
     // MARK: - Movement
 
     /// Apple Watch's Activity summaries for the last `days` days, today
@@ -951,6 +981,119 @@ final class HealthKitService {
         } catch {
             AppLog.healthKit.error("activity summaries failed: \(error.localizedDescription, privacy: .private)")
             return []
+        }
+    }
+
+    // MARK: - Activity rings widget
+
+    /// Today's Activity summary as the rings widget shows it, or nil when
+    /// Health has none for today (no Apple Watch, or it hasn't synced
+    /// since midnight) or can't be read, as while the phone is locked.
+    /// Nil leaves the widget on what it last had rather than wiping it.
+    func activityToday(now: Date = Date()) async -> ActivityRingsSnapshot? {
+        guard isAvailable else { return nil }
+        let calendar = Calendar.current
+        var components = calendar.dateComponents([.era, .year, .month, .day], from: now)
+        components.calendar = calendar
+        let descriptor = HKActivitySummaryQueryDescriptor(
+            predicate: HKQuery.predicateForActivitySummary(with: components)
+        )
+        do {
+            guard let summary = try await descriptor.result(for: store).last else { return nil }
+            return Self.activityRings(from: summary, day: calendar.startOfDay(for: now))
+        } catch {
+            AppLog.healthKit.error("today's activity summary failed: \(error.localizedDescription, privacy: .private)")
+            return nil
+        }
+    }
+
+    /// Whole calories, minutes and hours, as the Watch shows them, so a
+    /// fraction of a calorie doesn't rewrite the widget's file.
+    nonisolated static func activityRings(from summary: HKActivitySummary, day: Date) -> ActivityRingsSnapshot {
+        let movesInMinutes = summary.activityMoveMode == .appleMoveTime
+        let move = movesInMinutes
+            ? ring(summary.appleMoveTime, goal: summary.appleMoveTimeGoal, unit: .minute(), fallback: 0)
+            : ring(summary.activeEnergyBurned, goal: summary.activeEnergyBurnedGoal, unit: .kilocalorie(), fallback: 0)
+        return ActivityRingsSnapshot(
+            day: day,
+            move: move,
+            moveUnit: movesInMinutes ? .minutes : .kilocalories,
+            exercise: ring(
+                summary.appleExerciseTime,
+                goal: summary.exerciseTimeGoal,
+                unit: .minute(),
+                fallback: MovementEngine.defaultExerciseGoal
+            ),
+            stand: ring(
+                summary.appleStandHours,
+                goal: summary.standHoursGoal,
+                unit: .count(),
+                fallback: MovementEngine.defaultStandGoal
+            )
+        )
+    }
+
+    nonisolated private static func ring(
+        _ value: HKQuantity?,
+        goal: HKQuantity?,
+        unit: HKUnit,
+        fallback: Double
+    ) -> ActivityRingsSnapshot.Ring {
+        ActivityRingsSnapshot.Ring(
+            value: (value?.doubleValue(for: unit) ?? 0).rounded(),
+            goal: (goal?.doubleValue(for: unit) ?? fallback).rounded()
+        )
+    }
+
+    /// Calls `onChange` whenever active energy reaches Health, at most
+    /// hourly, relaunching Atlas in the background when it isn't running:
+    /// active energy moves whenever any ring does, so it stands in for
+    /// all three, and Activity summaries themselves can't be observed.
+    /// Must run during launch for a background relaunch to deliver.
+    /// Idempotent.
+    func observeActivityInBackground(_ onChange: @escaping @Sendable @MainActor () async -> Void) {
+        guard isAvailable, activityObserver == nil else { return }
+        let type = HKQuantityType(.activeEnergyBurned)
+        let query = Self.makeActivityObserver(for: type, onChange: onChange)
+        activityObserver = query
+        store.execute(query)
+        store.enableBackgroundDelivery(for: type, frequency: .hourly) { _, error in
+            if let error {
+                AppLog.healthKit.error("activity background delivery failed: \(error.localizedDescription, privacy: .private)")
+            }
+        }
+    }
+
+    /// Undoes `observeActivityInBackground`: Health disconnected or the
+    /// data erased, so nothing should wake Atlas for the rings any more.
+    func stopObservingActivity() {
+        // Disabled even with no observer in this process: delivery
+        // enabled by an earlier launch outlives it.
+        if let activityObserver {
+            store.stop(activityObserver)
+            self.activityObserver = nil
+        }
+        store.disableBackgroundDelivery(for: HKQuantityType(.activeEnergyBurned)) { _, error in
+            if let error {
+                AppLog.healthKit.error("activity background delivery not disabled: \(error.localizedDescription, privacy: .private)")
+            }
+        }
+    }
+
+    /// Built outside the main actor: HealthKit calls the handler on its
+    /// own queue. The completion handler runs only after `onChange`, so
+    /// iOS keeps the app awake until the widget has its new rings.
+    nonisolated private static func makeActivityObserver(
+        for type: HKSampleType,
+        onChange: @escaping @Sendable @MainActor () async -> Void
+    ) -> HKObserverQuery {
+        HKObserverQuery(sampleType: type, predicate: nil) { _, completionHandler, error in
+            guard error == nil else { return completionHandler() }
+            let completion = ObserverCompletion(call: completionHandler)
+            Task { @MainActor in
+                await onChange()
+                completion.call()
+            }
         }
     }
 
@@ -1037,7 +1180,10 @@ final class HealthKitService {
         var loads: [TrainingLoadEngine.Workout] = []
         for workout in workouts {
             let effort = await effort(for: workout)
-            if let effort, workout.endDate < settledBefore { settledEfforts[workout.uuid] = effort }
+            // A settled workout without a rating is cached too, or every
+            // refresh re-ran both effort queries for it. `.some` keeps a
+            // nil effort from removing the key instead.
+            if workout.endDate < settledBefore { settledEfforts[workout.uuid] = .some(effort) }
             loads.append(TrainingLoadEngine.Workout(start: workout.startDate, minutes: workout.duration / 60, effort: effort))
         }
         return loads
@@ -1460,4 +1606,10 @@ final class HealthKitService {
             return []
         }
     }
+}
+
+/// HealthKit's observer completion handler, carried to the main actor.
+/// HealthKit allows calling it from any thread.
+private struct ObserverCompletion: @unchecked Sendable {
+    let call: () -> Void
 }

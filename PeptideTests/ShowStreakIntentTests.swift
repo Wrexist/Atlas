@@ -65,4 +65,31 @@ final class ShowStreakIntentTests: XCTestCase {
         XCTAssertTrue(spoken.contains("6"), spoken)
         XCTAssertTrue(spoken.contains("7"), spoken)
     }
+
+    /// Siri reads `DataStore.currentHabitStreak`; a routine pause must not
+    /// break it, as it doesn't in Habits and Progress.
+    @MainActor
+    func test_showStreak_pausedDays_keepHabitStreak() {
+        SwiftDataRepository.shared.configureForTesting()
+        let store = DataStore(seedSampleData: false)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        func day(_ offset: Int) -> Date {
+            calendar.date(byAdding: .day, value: -offset, to: today) ?? today
+        }
+        let habit = Habit(
+            name: "Walk", iconSymbol: "figure.walk", tintHex: 0x5BC489, createdAt: .distantPast
+        )
+        store.profile.habits = [habit]
+        store.profile.habitEntries = [0, 3, 4].map { HabitEntry(habitId: habit.id, date: day($0)) }
+        store.profile.routinePause = RoutinePause(
+            reason: .sick,
+            start: day(2),
+            resumeAt: day(0),
+            dayKeys: [DayKey.compact(day(1), calendar: calendar), DayKey.compact(day(2), calendar: calendar)],
+            updatedAt: day(2)
+        )
+
+        XCTAssertEqual(store.currentHabitStreak, 3)
+    }
 }

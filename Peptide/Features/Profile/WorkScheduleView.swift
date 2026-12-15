@@ -18,6 +18,11 @@ struct WorkScheduleView: View {
     /// A ring knob being dragged and where it is; the ring draws the day
     /// as if it were saved, and it is saved when the finger lifts.
     @State private var dragging: RingDrag?
+    @AppStorage(SleepDebtBedtimeEngine.enabledKey) private var catchesUpSleep = true
+    /// The same switch as the close sheet's "Remind me 30 min before".
+    @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
+    @AppStorage(CarryOverNote.enabledKey) private var asksForCarryOver = true
+    @AppStorage(RecoveryDriversEngine.lateEveningKey) private var lateEveningPatterns = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -55,8 +60,11 @@ struct WorkScheduleView: View {
                     section("Your day") { yourDay }
                     section("What Atlas plans around work") { adapts }
                     section("Learned from you") {
-                        if !suggestions.isEmpty { suggestionCard }
-                        learning
+                        // Read once per redraw: it decodes the reminder
+                        // settings, and a ring drag redraws every frame.
+                        let suggestions = currentSuggestions()
+                        if !suggestions.isEmpty { suggestionCard(suggestions) }
+                        learning(asked: Set(suggestions.map(\.id)))
                     }
                 } else {
                     setupCard
@@ -95,7 +103,8 @@ struct WorkScheduleView: View {
     // MARK: - Setup
 
     /// Before work is set up: what it does, a ring of a usual day, and
-    /// one button into the three steps.
+    /// one button into the three steps. Once set up and switched off, it
+    /// turns back on as it was, the steps kept as the second way.
     private var setupCard: some View {
         GlassCard {
             VStack(spacing: Spacing.lg) {
@@ -107,17 +116,26 @@ struct WorkScheduleView: View {
                 .frame(maxWidth: 200)
                 .accessibilityHidden(true)
                 VStack(spacing: Spacing.sm) {
-                    Text("Add your work and sleep")
+                    Text(wasSetUp ? "Planning around work is off" : "Add your work and sleep")
                         .font(AppFont.title3)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
+                    Text(wasSetUp
+                         ? "Your shifts and bedtime are kept. Turn it back on to plan around them again."
+                         : "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.center)
-                PrimaryCTAButton(title: "Get started", icon: "arrow.right") { showSetup = true }
-                    .accessibilityIdentifier("work-setup-start")
+                if wasSetUp {
+                    PrimaryCTAButton(title: "Turn back on", icon: "arrow.right") { enabledBinding.wrappedValue = true }
+                        .accessibilityIdentifier("work-turn-back-on")
+                    GlassButton(title: "Set up again", style: .ghost) { showSetup = true }
+                        .accessibilityIdentifier("work-setup-start")
+                } else {
+                    PrimaryCTAButton(title: "Get started", icon: "arrow.right") { showSetup = true }
+                        .accessibilityIdentifier("work-setup-start")
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.sm)
@@ -364,12 +382,57 @@ struct WorkScheduleView: View {
                 learnableRow(.sleep)
                 Divider().overlay(AppColor.glassBorder)
                 learnableRow(.morning)
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "arrow.uturn.backward",
+                    title: "Catch up on short nights",
+                    subtitle: "After a short week, closing the day suggests up to 30 min earlier",
+                    isOn: $catchesUpSleep
+                )
+                .accessibilityIdentifier("work-sleep-catch-up")
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "bell",
+                    title: "Remind me at bedtime",
+                    subtitle: "30 min before, with the sleep left before your next shift",
+                    isOn: $remindsAtBedtime
+                )
+                .accessibilityIdentifier("work-bedtime-reminder")
+                // The habit re-plan ends with the bedtime reminder, so the
+                // before-bed habits it named ring on their own again.
+                .onChange(of: remindsAtBedtime) {
+                    Task { await dataStore.rescheduleHabitReminders() }
+                }
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "note.text",
+                    title: "Empty your head",
+                    subtitle: "Closing the day asks for one thing to take into tomorrow. It shows first in Now that morning.",
+                    isOn: $asksForCarryOver
+                )
+                .accessibilityIdentifier("work-carry-over")
+                // Off takes a note already written off tomorrow's card.
+                .onChange(of: asksForCarryOver) {
+                    NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
+                }
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "waveform.path.ecg",
+                    title: "Late evenings in recovery patterns",
+                    subtitle: "Compare your overnight HRV after late workouts and late shifts",
+                    isOn: $lateEveningPatterns
+                )
+                .accessibilityIdentifier("work-late-evening-patterns")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var schedule: WorkSchedule { dataStore.workSchedule }
+
+    /// Saved once and switched off since: turning it back on keeps the
+    /// week as it was, where the setup would flatten it to one shift.
+    private var wasSetUp: Bool { dataStore.profile.workSchedule.map { !$0.weekly.isEmpty } ?? false }
 
     private func save(_ change: (inout WorkSchedule) -> Void) {
         var updated = schedule
@@ -564,7 +627,7 @@ struct WorkScheduleView: View {
 
     // MARK: - Learning
 
-    private var learning: some View {
+    private func learning(asked: Set<String>) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SettingsToggleRow(
@@ -583,7 +646,7 @@ struct WorkScheduleView: View {
                 .accessibilityIdentifier("work-learns")
                 if schedule.learns {
                     Divider().overlay(AppColor.glassBorder)
-                    LearnedFacts(learned: schedule.learned, asked: Set(suggestions.map(\.id)))
+                    LearnedFacts(learned: schedule.learned, asked: asked)
                         .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 }
             }
@@ -592,18 +655,18 @@ struct WorkScheduleView: View {
 
     // MARK: - Suggested times
 
-    private var suggestions: [LearnedTimeEngine.Suggestion] {
+    private func currentSuggestions() -> [LearnedTimeEngine.Suggestion] {
         LearnedTimeEngine.suggestions(
             schedule: schedule,
             reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
         )
     }
 
-    private var suggestionCard: some View {
+    private func suggestionCard(_ suggestions: [LearnedTimeEngine.Suggestion]) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                ForEach(suggestions) { suggestion in
-                    if suggestion.id != suggestions.first?.id {
+                ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                    if index > 0 {
                         Divider().overlay(AppColor.glassBorder)
                     }
                     SuggestionRow(suggestion: suggestion) { accepted in

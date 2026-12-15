@@ -87,6 +87,14 @@ final class WeeklySummaryLocalStoreTests: XCTestCase {
         XCTAssertTrue(HealthJournalStore().entries.isEmpty, "erased from disk too")
     }
 
+    func test_removeDeviceLocalData_userChoseRemove_forgetsDailyReminderTimes() {
+        DailyReminderSettings.defaults(training: nil).save()
+
+        repo.removeDeviceLocalData()
+
+        XCTAssertNil(DailyReminderSettings.stored(), "a wiped app must not plan meal or weigh-in reminders")
+    }
+
     private func saveJournalEntry(in journal: HealthJournalStore) throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))

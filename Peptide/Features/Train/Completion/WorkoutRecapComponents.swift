@@ -78,7 +78,7 @@ struct RecapAction: View {
 enum RecapFormat {
     static func volume(_ kg: Double?, unit: MeasurementUnit) -> String {
         guard let kg else { return "—" }
-        return unit.weightForDisplay(kg).formatted(.number.precision(.fractionLength(0))) + " " + unit.weightSuffix
+        return unit.workoutVolumeLabel(kg)
     }
     static func set(_ set: SetEntry, unit: MeasurementUnit) -> String {
         let m = set.measurement
@@ -142,9 +142,9 @@ struct RecapMetrics: View {
         }
     }
     @ViewBuilder private func metrics(horizontal: Bool) -> some View {
-        metric(String(localized: "Duration"), value: summary.duration.label, icon: "clock")
+        metric(String(localized: "Duration"), value: summary.duration.label, icon: "clock", horizontal: horizontal)
         if horizontal { Divider().frame(height: 64) }
-        metric(String(localized: "Working sets"), value: summary.workingSetLabel, icon: "square.stack")
+        metric(String(localized: "Working sets"), value: summary.workingSetLabel, icon: "square.stack", horizontal: horizontal)
         if horizontal { Divider().frame(height: 64) }
         // The unit rides in the label, so a third-width column holds the
         // number at the same size as its neighbours.
@@ -152,10 +152,11 @@ struct RecapMetrics: View {
             summary.volumeKg == nil ? String(localized: "Volume") : String(localized: "Volume (\(unit.weightSuffix))"),
             value: summary.volumeKg.map { unit.weightForDisplay($0).formatted(.number.precision(.fractionLength(0))) } ?? "—",
             icon: "dumbbell",
+            horizontal: horizontal,
             spoken: String(localized: "Volume, \(RecapFormat.volume(summary.volumeKg, unit: unit).replacingOccurrences(of: " " + unit.weightSuffix, with: " " + unit.weightSpokenUnit))")
         )
     }
-    private func metric(_ title: String, value: String, icon: String, spoken: String? = nil) -> some View {
+    private func metric(_ title: String, value: String, icon: String, horizontal: Bool, spoken: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             // One row height for every glyph, so the three columns' values
             // and labels sit on the same lines; centred in it, so a flat
@@ -164,7 +165,11 @@ struct RecapMetrics: View {
                 .frame(height: iconRowHeight, alignment: .leading)
             Text(value).font(AppFont.title).monospacedDigit().contentTransition(.numericText())
                 .fixedSize(horizontal: false, vertical: true)
+            // One line in the columns, so "Working sets" at 375pt can't
+            // wrap and leave the row's bottom edge ragged.
             Text(title).font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
+                .lineLimit(horizontal ? 1 : nil)
+                .minimumScaleFactor(horizontal ? 0.85 : 1)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

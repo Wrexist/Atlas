@@ -284,7 +284,7 @@ struct ProtocolAdjustmentSheet: View {
     private var editorCard: some View {
         sectionCard(icon: "pills.fill", title: String(localized: "Edit peptides"), tint: AppColor.accentPrimary) {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Tap to remove. Use \"Add peptide\" to swap one in.")
+                Text("Tap to remove. Use “Add peptide” to swap one in.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
 
@@ -315,6 +315,7 @@ struct ProtocolAdjustmentSheet: View {
                         Capsule()
                             .strokeBorder(AppColor.accentPrimary.opacity(0.5), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
                     }
+                    .minimumHitArea()
                 }
                 .buttonStyle(.plain)
                 .padding(.top, Spacing.xs)
@@ -421,7 +422,7 @@ struct ProtocolAdjustmentSheet: View {
                         Image(systemName: "chevron.down")
                             .font(AppFont.scaled(8, weight: .bold))
                     }
-                    .foregroundStyle(AppColor.accentPrimary)
+                    .foregroundStyle(AppColor.accentInkOnWash)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
                     .background {
@@ -431,7 +432,10 @@ struct ProtocolAdjustmentSheet: View {
                                 Capsule().strokeBorder(AppColor.accentPrimary.opacity(0.3), lineWidth: 0.5)
                             }
                     }
+                    .minimumHitArea()
                 }
+                .accessibilityLabel(Text("Where \(relocation.peptide.abbreviation) goes", comment: "VoiceOver label of the menu that picks where a removed peptide moves. The value is the peptide's short name."))
+                .accessibilityValue(current.label)
             }
             if let subtitle = current.subtitle {
                 Text(subtitle)

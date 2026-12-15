@@ -31,7 +31,7 @@ struct TodayChecklistCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HomeSectionHeader(eyebrow: dayTitle.map { LocalizedStringKey($0) }, title: "Daily checklist") {
+            HomeSectionHeader(eyebrow: dayTitle.map { LocalizedStringKey($0) }, title: "Daily checklist", marked: true) {
                 Text("\(completedCount)/\(totalCount)")
                     .font(AppFont.scaled(16, weight: .semibold))
                     .monospacedDigit()
@@ -121,8 +121,9 @@ struct TodayChecklistCard: View {
                         Haptics.impact(.light)
                         onManageSupplements()
                     }
-                    .font(AppFont.chipText)
-                    .foregroundStyle(AppColor.accentLight)
+                    .font(AppFont.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColor.accentPrimary)
                     .minimumHitArea()
                     .buttonStyle(ScalePressStyle())
                     .accessibilityHint("Opens your supplement list")
@@ -243,7 +244,7 @@ struct TodayChecklistCard: View {
         case .water:
             Text("+\(unit.volumeLabel(TodayChecklistEngine.glassFluidOunces(for: unit)))")
                 .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.accentPrimary)
+                .foregroundStyle(AppColor.accentInkOnWash)
                 .fixedSize()
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)

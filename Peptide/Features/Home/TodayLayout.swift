@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A block of the Today scroll the user can move or hide from the
-/// "Edit Today" sheet. Raw values are persisted on the profile, so they
+/// "Edit today" sheet. Raw values are persisted on the profile, so they
 /// are stable ids — rename a case freely, never its raw value. Case
 /// order is the default layout — the whole body first (recovery and
 /// sleep, food, movement), the day's checklist and habits next, and a
@@ -44,7 +44,7 @@ enum TodaySection: String, CaseIterable, Identifiable, Sendable {
         case .movement: String(localized: "Training")
         case .steps: String(localized: "Steps")
         case .overview: String(localized: "Overview")
-        case .momentum: String(localized: "Your goal")
+        case .momentum: String(localized: "Today's wins")
         case .explore: String(localized: "Explore")
         case .timeline: String(localized: "Your day")
         case .healthMonitor: String(localized: "Health monitor")
@@ -63,7 +63,7 @@ enum TodaySection: String, CaseIterable, Identifiable, Sendable {
         case .movement: "figure.run"
         case .steps: "figure.walk"
         case .overview: "square.grid.2x2"
-        case .momentum: "flag.checkered"
+        case .momentum: "star"
         case .explore: "text.magnifyingglass"
         case .timeline: "calendar.day.timeline.left"
         case .healthMonitor: "waveform.path.ecg"

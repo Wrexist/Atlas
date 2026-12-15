@@ -57,7 +57,7 @@ final class RestorePointServiceTests: XCTestCase {
         let (backup, _) = try BackupImportService.validate(BackupSnapshotService.read(point))
         SwiftDataRepository.shared.configureForTesting()
         let restored = DataStore(seedSampleData: false)
-        try BackupImportService.apply(backup, strategy: .replace, into: restored)
+        try await BackupImportService.apply(backup, strategy: .replace, into: restored)
 
         XCTAssertEqual(restored.profile.name, "Isac")
         XCTAssertEqual(restored.minimumDay.metDayKeys, ["20261201", "20261202"])

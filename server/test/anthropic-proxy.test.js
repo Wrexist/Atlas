@@ -532,3 +532,11 @@ test('test_mealScanPrefix_defersNotFoodAnswerToTheAppPrompt', async (t) => {
   assert.match(system, /follow the user message's instructions for that case/);
   assert.doesNotMatch(system, /notes field/);
 });
+
+test('test_mealScanPrompt_forbidsEmoji', async (t) => {
+  setEnv(t, BASE_ENV);
+  const upstream = stubUpstream(t);
+  const req = withContent('10.0.9.9', [image, { type: 'text', text: 'Estimate macros.' }]);
+  assert.equal((await callRoute(mealScan, req)).statusCode, 200);
+  assert.match(JSON.stringify(JSON.parse(upstream[0][1].body).system), /Never use emoji/);
+});

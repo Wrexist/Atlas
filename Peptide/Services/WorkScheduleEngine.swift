@@ -246,6 +246,53 @@ enum WorkScheduleEngine {
         return rounded < latest ? rounded : nil
     }
 
+    // MARK: - Short rest
+
+    /// Kept between coming home from a late shift and bed.
+    static let homeToBedMinutes = 30
+    /// Home later than this on tonight's clock (03:00) is a night shift:
+    /// its sleep comes in the morning, which no evening bedtime covers.
+    static let latestEveningHome = 27 * 60
+    /// The daily rest the Working Hours Act asks between two shifts.
+    static let minRestMinutes = 11 * 60
+
+    /// The earliest bed tonight's work leaves: home from today's shift
+    /// plus `homeToBedMinutes`, up to the quarter hour, on tonight's clock
+    /// (past 1440 after midnight). Nil without an evening shift.
+    static func earliestBedtime(after tonight: [Block]) -> Int? {
+        guard let home = tonight.map(\.end).filter({ $0 <= latestEveningHome }).max() else { return nil }
+        let bed = home + homeToBedMinutes
+        return (bed + 14) / 15 * 15
+    }
+
+    /// `bedtime`, moved later when tonight's work ends too close to it:
+    /// a bedtime while still at work can't be followed.
+    static func bedtime(_ bedtime: Int, after tonight: [Block]) -> Int {
+        max(bedtime, earliestBedtime(after: tonight) ?? bedtime)
+    }
+
+    /// Minutes off between the end of `today`'s shift and the start of
+    /// `tomorrow`'s; nil unless both are worked.
+    static func restMinutes(after today: WorkSchedule.Shift?, before tomorrow: WorkSchedule.Shift?) -> Int? {
+        guard let today, let tomorrow else { return nil }
+        return tomorrow.start + dayMinutes - today.endOnStartDay
+    }
+
+    /// Whether the two shifts leave less than `minRestMinutes` between them.
+    static func isShortRest(after today: WorkSchedule.Shift?, before tomorrow: WorkSchedule.Shift?) -> Bool {
+        restMinutes(after: today, before: tomorrow).map { $0 < minRestMinutes } ?? false
+    }
+
+    /// Tomorrow's wake on tonight's clock (past 1440), when tonight is a
+    /// short rest between `today`'s shift and `tomorrow`'s; nil otherwise,
+    /// and after a night shift, whose sleep comes in the morning.
+    static func shortRestWake(today: WorkSchedule.Shift?, tomorrow: WorkSchedule.Shift?, commute: Int, morning: Int) -> Int? {
+        guard let today, let tomorrow, today.endOnStartDay + commute <= latestEveningHome,
+              isShortRest(after: today, before: tomorrow)
+        else { return nil }
+        return tomorrow.start - commute - morning + dayMinutes
+    }
+
     // MARK: - Words
 
     /// "08:00–17:00" on the user's clock.

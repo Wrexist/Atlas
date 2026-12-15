@@ -239,3 +239,7 @@ test('test_schema_markerCarriesRequiredCensoredResultQualifier', () => {
   assert.deepEqual(marker.properties.value_qualifier.anyOf[0].enum, ['<', '>']);
   assert.match(buildLabScanRequest({ images: [JPEG] }).system, /sign in value_qualifier/);
 });
+
+test('test_labScanPrompt_forbidsEmoji', () => {
+  assert.match(buildLabScanRequest({ images: [JPEG] }).system, /Never use emoji/);
+});

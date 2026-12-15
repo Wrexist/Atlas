@@ -49,6 +49,7 @@ final class StreakEngineTests: XCTestCase {
     private func streak(
         _ entries: [ProtocolEntry],
         frozen: Set<String> = [],
+        paused: Set<String> = [],
         protocols: [PeptideProtocol]? = nil
     ) -> Int {
         StreakEngine.currentStreak(
@@ -58,6 +59,7 @@ final class StreakEngineTests: XCTestCase {
                 calendar: calendar
             ),
             frozenDayKeys: frozen,
+            pausedDayKeys: paused,
             today: today,
             calendar: calendar
         )
@@ -72,6 +74,38 @@ final class StreakEngineTests: XCTestCase {
 
     func test_currentStreak_noEntries_isZero() {
         XCTAssertEqual(streak([]), 0)
+    }
+
+    // MARK: - Paused days
+
+    private func pausedKeys(_ daysAgo: ClosedRange<Int>) -> Set<String> {
+        Set(daysAgo.map { DayKey.compact(day($0), calendar: calendar) })
+    }
+
+    func test_pausedDays_doNotBreakDoseStreak() {
+        // Doses scheduled but missed on days 1–3, all paused.
+        let entries = [entry(daysAgo: 0)]
+            + (1...3).map { entry(daysAgo: $0, completed: false) }
+            + (4...6).map { entry(daysAgo: $0) }
+        XCTAssertEqual(streak(entries), 1)
+        XCTAssertEqual(streak(entries, paused: pausedKeys(1...3)), 4)
+    }
+
+    func test_pausedEmptyDays_doNotCountTowardTheByeTolerance() {
+        let entries = [entry(daysAgo: 0)] + (5...6).map { entry(daysAgo: $0) }
+        XCTAssertEqual(streak(entries), 1)
+        XCTAssertEqual(streak(entries, paused: pausedKeys(1...4)), 3)
+    }
+
+    func test_pausedDays_bestStreakJoinsTheRunAcrossThem() {
+        let entries = (0...2).map { entry(daysAgo: $0) }
+            + (3...5).map { entry(daysAgo: $0, completed: false) }
+            + (6...8).map { entry(daysAgo: $0) }
+        let byDay = StreakEngine.activeEntriesByDay(entries: entries, protocols: [activeProtocol()], calendar: calendar)
+        XCTAssertEqual(
+            StreakEngine.bestStreak(entriesByDay: byDay, frozenDayKeys: [], pausedDayKeys: pausedKeys(3...5), today: today, calendar: calendar),
+            6
+        )
     }
 
     // MARK: - Gaps
@@ -147,6 +181,33 @@ final class StreakEngineTests: XCTestCase {
             StreakEngine.bestStreak(entriesByDay: byDay, frozenDayKeys: [], today: today, calendar: santiago),
             8
         )
+    }
+
+    func test_currentStreak_acrossDSTAtMidnight_countsEveryDay() {
+        // Santiago skips midnight on 6 September 2026: that day starts at 01:00.
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        let entries = (3...10).map { dayOfMonth in
+            ProtocolEntry(
+                id: UUID(),
+                protocolId: protocolID,
+                peptide: MockPeptides.bpc157,
+                date: santiago.date(from: DateComponents(year: 2026, month: 9, day: dayOfMonth, hour: 9))!,
+                dose: "250mcg",
+                notes: "",
+                completed: true
+            )
+        }
+        let byDay = StreakEngine.activeEntriesByDay(entries: entries, protocols: [activeProtocol()], calendar: santiago)
+
+        for dayOfMonth in [6, 10] {
+            let today = santiago.date(from: DateComponents(year: 2026, month: 9, day: dayOfMonth, hour: 12))!
+            XCTAssertEqual(
+                StreakEngine.currentStreak(entriesByDay: byDay, frozenDayKeys: [], today: today, calendar: santiago),
+                dayOfMonth - 2,
+                "today = \(dayOfMonth) September"
+            )
+        }
     }
 
     func test_currentStreak_moreThanAYearUnbroken_matchesBestStreak() {
@@ -248,5 +309,89 @@ final class StreakEngineTests: XCTestCase {
             insights.contains { $0.description.contains("\(engineStreak) days in a row") },
             "Insight copy should quote the engine's streak, got: \(insights.map(\.description))"
         )
+    }
+
+    // MARK: - Schedule awareness
+
+    private var utc: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+
+    /// Monday 14 Dec 2026, 12:00 UTC.
+    private var monday: Date {
+        utc.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 12))!
+    }
+
+    private func scheduledStreak(
+        protocol proto: PeptideProtocol,
+        loggedDaysAgo: [Int]
+    ) -> Int {
+        let entries = loggedDaysAgo.map { daysAgo in
+            ProtocolEntry(
+                id: UUID(),
+                protocolId: proto.id,
+                peptide: MockPeptides.bpc157,
+                date: utc.date(byAdding: .day, value: -daysAgo, to: monday)!,
+                dose: "250mcg",
+                notes: "",
+                completed: true
+            )
+        }
+        return StreakEngine.currentStreak(
+            entriesByDay: StreakEngine.activeEntriesByDay(entries: entries, protocols: [proto], calendar: utc),
+            frozenDayKeys: [],
+            isDoseDay: StreakEngine.doseDays(protocols: [proto], calendar: utc),
+            today: monday,
+            calendar: utc
+        )
+    }
+
+    func test_currentStreak_weeklyProtocol_noMisses_keepsStreak() {
+        let weekly = PeptideProtocol(
+            id: protocolID,
+            name: "Weekly",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 12,
+            startDate: utc.date(byAdding: .day, value: -28, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        XCTAssertEqual(scheduledStreak(protocol: weekly, loggedDaysAgo: [0, 7, 14, 21, 28]), 5)
+    }
+
+    func test_currentStreak_weeklyProtocol_missedScheduledWeeks_endsTheStreak() {
+        let weekly = PeptideProtocol(
+            id: protocolID,
+            name: "Weekly",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 3, 5], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 12,
+            startDate: utc.date(byAdding: .day, value: -28, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        // Fri, Wed and Mon before today were due and never opened.
+        XCTAssertEqual(scheduledStreak(protocol: weekly, loggedDaysAgo: [0, 10]), 1)
+    }
+
+    func test_currentStreak_throughPlannedWashout_keepsStreak() {
+        let cycling = PeptideProtocol(
+            id: protocolID,
+            name: "Cycling",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 2, 3, 4, 5, 6, 7], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 1,
+            washoutWeeks: 1,
+            startDate: utc.date(byAdding: .day, value: -20, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        XCTAssertEqual(scheduledStreak(protocol: cycling, loggedDaysAgo: Array(0...6) + Array(14...20)), 14)
     }
 }

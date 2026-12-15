@@ -119,6 +119,12 @@ extension MeasurementUnit {
         "\(weightValue(kilograms, fractionDigits: fractionDigits...fractionDigits)) \(weightSuffix)"
     }
 
+    /// A workout's total volume, rounded and grouped ("12 345 kg") so a
+    /// five-digit total reads at a glance. Single loads stay ungrouped.
+    func workoutVolumeLabel(_ kilograms: Double) -> String {
+        "\(weightForDisplay(kilograms).formatted(.number.precision(.fractionLength(0)))) \(weightSuffix)"
+    }
+
     // MARK: - Volume
 
     /// Water is persisted in fluid ounces, so these are its read/write
@@ -298,6 +304,12 @@ struct DailyChecklistGoals: Codable, Hashable, Sendable {
     var meals: [MealCategory]
 
     static let `default` = DailyChecklistGoals(waterFluidOunces: 100, meals: [.breakfast, .lunch, .dinner])
+
+    /// The default on the unit's own grid: 100 oz, or 3 L rather than
+    /// 2.96 L, so every screen shows the same metric goal.
+    static func defaultGoals(for unit: MeasurementUnit) -> DailyChecklistGoals {
+        DailyChecklistGoals(waterFluidOunces: snappedWater(Self.default.waterFluidOunces, for: unit), meals: Self.default.meals)
+    }
 
     /// The water goals the editor offers, as fluid ounces, by unit: half
     /// a litre or 16 oz up to 6 L / 200 oz.
@@ -536,6 +548,10 @@ struct UserProfile: Codable, Sendable {
     /// local `DayKey.compact` strings ("yyyyMMdd") so they match the
     /// engines' day keys in any time zone.
     var streakFreezeDays: Set<String>
+    /// Days the user marked "something's missing" in the diary (local
+    /// `DayKey.compact`). Their intake stays out of the expenditure
+    /// estimate and the weekly numbers (`UncountedDaysEngine`).
+    var incompleteDays: Set<String>
     /// Saved recipes — named combinations of one or more foods.
     /// Lets the user one-tap-log a composite meal ("breakfast
     /// bowl") that would otherwise require several separate
@@ -571,7 +587,7 @@ struct UserProfile: Codable, Sendable {
     /// `BiologyConfig.default` cleanly.
     var biologyConfig: BiologyConfig
     /// Today screen arrangement — section order and hidden sections
-    /// from the "Edit Today" sheet. Defaults so profiles decoded
+    /// from the "Edit today" sheet. Defaults so profiles decoded
     /// without this field land on `TodayLayout.default`.
     var todayLayout: TodayLayout
     /// Training preferences (days/week, equipment access, plate
@@ -599,6 +615,10 @@ struct UserProfile: Codable, Sendable {
     /// `habits` so a heavy log (years of daily entries) doesn't bloat
     /// the habit array's diffing cost.
     var habitEntries: [HabitEntry]
+    /// One-off and repeating reminders for the rest of life (change the
+    /// bed sheets, pay the bills). Not habits: no streaks, no score.
+    /// Travels in the habits column; older profiles decode to empty.
+    var lifeReminders: [LifeReminder]
     /// Cumulative lifetime "Atlas Score" — earned only from real logged
     /// behavior (see `MomentumEngine`). Ratcheted upward by
     /// `DataStore.accrueMomentumIfNeeded`; never decreases. CloudKit-
@@ -687,6 +707,7 @@ struct UserProfile: Codable, Sendable {
         labHistory: [LabValue] = [],
         lastKnownTimezoneIdentifier: String? = nil,
         streakFreezeDays: Set<String> = [],
+        incompleteDays: Set<String> = [],
         recipes: [Recipe] = [],
         protocolNotes: [ProtocolNote] = [],
         weeklySummaryEnabled: Bool = false,
@@ -699,6 +720,7 @@ struct UserProfile: Codable, Sendable {
         goalDateUpdatedAt: Date? = nil,
         habits: [Habit] = [],
         habitEntries: [HabitEntry] = [],
+        lifeReminders: [LifeReminder] = [],
         atlasScore: Int = 0,
         atlasLevel: Int = 1,
         momentumAwardedToday: Int = 0,
@@ -743,6 +765,7 @@ struct UserProfile: Codable, Sendable {
         self.labHistory = labHistory
         self.lastKnownTimezoneIdentifier = lastKnownTimezoneIdentifier
         self.streakFreezeDays = streakFreezeDays
+        self.incompleteDays = incompleteDays
         self.recipes = recipes
         self.protocolNotes = protocolNotes
         self.weeklySummaryEnabled = weeklySummaryEnabled
@@ -755,6 +778,7 @@ struct UserProfile: Codable, Sendable {
         self.goalDateUpdatedAt = goalDateUpdatedAt
         self.habits = habits
         self.habitEntries = habitEntries
+        self.lifeReminders = lifeReminders
         self.atlasScore = atlasScore
         self.atlasLevel = atlasLevel
         self.momentumAwardedToday = momentumAwardedToday
@@ -809,6 +833,9 @@ struct UserProfile: Codable, Sendable {
         streakFreezeDays = Set(
             try container.decodeIfPresent([String].self, forKey: .streakFreezeDays) ?? []
         )
+        incompleteDays = Set(
+            try container.decodeIfPresent([String].self, forKey: .incompleteDays) ?? []
+        )
         recipes = try container.decodeIfPresent([Recipe].self, forKey: .recipes) ?? []
         protocolNotes = try container.decodeIfPresent([ProtocolNote].self, forKey: .protocolNotes) ?? []
         weeklySummaryEnabled = try container.decodeIfPresent(Bool.self, forKey: .weeklySummaryEnabled) ?? false
@@ -821,6 +848,7 @@ struct UserProfile: Codable, Sendable {
         goalDateUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
+        lifeReminders = (try? container.decodeIfPresent([LifeReminder].self, forKey: .lifeReminders)) ?? []
         atlasScore = try container.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
         atlasLevel = try container.decodeIfPresent(Int.self, forKey: .atlasLevel) ?? 1
         momentumAwardedToday = try container.decodeIfPresent(Int.self, forKey: .momentumAwardedToday) ?? 0
@@ -830,16 +858,18 @@ struct UserProfile: Codable, Sendable {
         workoutTypeOverrides = try container.decodeIfPresent([String: String].self, forKey: .workoutTypeOverrides) ?? [:]
         customPeptides = try container.decodeIfPresent([Peptide].self, forKey: .customPeptides) ?? []
         adaptiveTargets = try container.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
-        minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
-        program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
-        dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        // A newer build may add a case these can't read: losing the one
+        // field beats failing a whole backup or restore point.
+        minimumDay = try? container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
+        program = try? container.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try? container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
         workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
         healthFacts = try? container.decodeIfPresent(HealthFacts.self, forKey: .healthFacts)
         routinePause = try? container.decodeIfPresent(RoutinePause.self, forKey: .routinePause)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {
-        checklistGoals ?? .default
+        checklistGoals ?? .defaultGoals(for: bodyMetrics.unit)
     }
 
     static var fresh: UserProfile {

@@ -2,14 +2,20 @@ import Foundation
 
 /// Whether today's workout should be a short, light one: after a shift
 /// that got the user home late, a short night, low recovery in Health
-/// (HRV, resting heart rate, overnight vitals), or a low-energy check-in.
-/// The one answer the Now card, the session builder and the workout's
-/// lowered loads all read, so they never disagree about the day. The day
-/// stays a training day, so a short session still keeps the streak and
-/// the minimum day.
+/// (HRV, resting heart rate, overnight vitals), or a mild sign in Health
+/// that a low check-in or a run of hard workouts backs up. How the user
+/// feels never lightens a day on its own. The one answer the Now card,
+/// the session builder and the workout's lowered loads all read, so they
+/// never disagree about the day. The day stays a training day, so a short
+/// session still keeps the streak and the minimum day.
 enum LighterDayEngine {
     enum Reason: Equatable, Sendable {
         case lateShift, shortSleep, lowRecovery, lowEnergy
+        /// At least two overnight signals up on the user's baseline
+        /// (`IllnessWatchEngine`), named in `Signal.allCases` order.
+        case illness([IllnessWatchEngine.Signal])
+        /// The same, two nights in a row: a rest or walk day.
+        case illnessRest([IllnessWatchEngine.Signal])
     }
 
     /// Home after this, commute included, was a late shift.
@@ -17,34 +23,61 @@ enum LighterDayEngine {
     /// Less sleep than this was a short night. Readiness's threshold, so
     /// the night that lowers the loads also shortens the session.
     static let shortSleepMinutes = Int(ReadinessEngine.shortSleepHours * 60)
-    /// A check-in energy at or below this, on its 1-5 scale, is low.
-    static let lowEnergy = 2
     /// The session length offered on a lighter day.
     static let sessionMinutes = 30
 
     /// `yesterday` is the shift worked the day before; a night shift
-    /// ends this morning, so it always counts. `asleepMinutes` is the
+    /// ends this morning, so it always counts. One that leaves under
+    /// 11 h before `today`'s shift counts too, home before 22:00 or not
+    /// (see `WorkScheduleEngine.isShortRest`). `asleepMinutes` is the
     /// night that ended today; zero means Health had no asleep data.
-    /// `readiness` is today's assessment from Health; only a low one counts.
+    /// `readiness` is today's assessment from Health; a low one counts
+    /// alone, a mild sign only with at least one signal from `feel`.
+    /// `afterNightShift` (see `isAfterNightShift`) takes a low HRV alone
+    /// off that list: the shift itself lowers it. Signals rising together
+    /// overnight (`readiness.illness`) come straight after a late shift,
+    /// which already moved the night they would be read from.
     static func reason(
         yesterday: WorkSchedule.Shift?,
+        today: WorkSchedule.Shift? = nil,
         commuteMinutes: Int,
         asleepMinutes: Int?,
-        energy: Int?,
-        readiness: ReadinessEngine.Assessment = .unknown
+        feel: ReadinessEngine.Feel = .none,
+        readiness: ReadinessEngine.Assessment = .unknown,
+        afterNightShift: Bool = false
     ) -> Reason? {
-        if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute {
+        if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute
+            || WorkScheduleEngine.isShortRest(after: yesterday, before: today) {
             return .lateShift
+        }
+        if let watch = IllnessWatchEngine.watch(readiness.illness, afterNightShift: afterNightShift) {
+            return watch.twoNights ? .illnessRest(watch.signals) : .illness(watch.signals)
         }
         if let asleep = asleepMinutes, asleep > 0, asleep < shortSleepMinutes {
             return .shortSleep
         }
-        if readiness.level == .low {
+        if readiness.level == .low, !(afterNightShift && isHRVAlone(readiness)) {
             return readiness.reason == .shortSleep ? .shortSleep : .lowRecovery
         }
-        if let energy, energy <= lowEnergy {
-            return .lowEnergy
+        if readiness.mildSignal == true, ReadinessEngine.subjectiveSignals(feel) > 0 {
+            return feel.isLowEnergy ? .lowEnergy : .lowRecovery
         }
         return nil
+    }
+
+    /// Whether a night shift ended the morning before: the next readings
+    /// still carry it. One that ended this morning needs no check here: it
+    /// gets home past `lateHomeMinute`, so `reason` returns `.lateShift`
+    /// before it reads readiness.
+    static func isAfterNightShift(dayBefore: WorkSchedule.Shift?) -> Bool {
+        dayBefore?.isOvernight ?? false
+    }
+
+    /// A low HRV with no resting heart rate rise of 5 bpm to back it up.
+    /// No resting heart rate reading counts as HRV alone too: nothing
+    /// backs the low HRV up. A short night already made the day lighter
+    /// before this is asked.
+    private static func isHRVAlone(_ readiness: ReadinessEngine.Assessment) -> Bool {
+        readiness.reason == .hrvBelowBaseline && readiness.restingHeartRateRose != true
     }
 }

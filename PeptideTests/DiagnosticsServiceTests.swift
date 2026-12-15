@@ -26,6 +26,32 @@ final class DiagnosticsServiceTests: XCTestCase {
         try await super.tearDown()
     }
 
+    // MARK: - Upload retry
+
+    func test_awaitingUpload_unsentRecentDiagnosticsOnly() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        service.ingest(payloadJSON: Data("old".utf8), kind: .diagnostic,
+                       receivedAt: now.addingTimeInterval(-8 * 24 * 3600), awaitsUpload: true)
+        service.ingest(payloadJSON: Data("metric".utf8), kind: .metric, receivedAt: now)
+        service.ingest(payloadJSON: Data("sent".utf8), kind: .diagnostic, receivedAt: now)
+        service.ingest(payloadJSON: Data("unsent".utf8), kind: .diagnostic,
+                       receivedAt: now.addingTimeInterval(-3600), awaitsUpload: true)
+
+        let due = DiagnosticsService.awaitingUpload(service.records, now: now)
+
+        XCTAssertEqual(due.map(\.payloadJSON), [Data("unsent".utf8)])
+    }
+
+    func test_awaitsUpload_survivesReload() async {
+        service.ingest(payloadJSON: Data("unsent".utf8), kind: .diagnostic, receivedAt: Date(), awaitsUpload: true)
+        await service.settled()
+
+        let reloaded = DiagnosticsService(persistenceURL: tempURL)
+        await reloaded.settled()
+
+        XCTAssertEqual(reloaded.records.first?.awaitsUpload, true)
+    }
+
     // MARK: - Ingest + bound
 
     func test_ingest_addsRecordToTop() {

@@ -120,7 +120,7 @@ final class BackupImportServiceTests: XCTestCase {
         XCTAssertEqual(preview.workoutSessionsCount, 0)
     }
 
-    func test_dryRun_doesNotMutate() throws {
+    func test_dryRun_doesNotMutate() async throws {
         let dataStore = makeDataStore()
         let initialCount = dataStore.protocols.count
 
@@ -132,7 +132,7 @@ final class BackupImportServiceTests: XCTestCase {
             profile: makeProfile(named: "From Backup")
         )
 
-        let preview = try BackupImportService.apply(
+        let preview = try await BackupImportService.apply(
             backup, strategy: .dryRun, into: dataStore
         )
         XCTAssertEqual(preview.protocolsCount, 2,
@@ -141,7 +141,7 @@ final class BackupImportServiceTests: XCTestCase {
                        "DryRun must not write anything to the live store")
     }
 
-    func test_replace_wipesAndRestores() throws {
+    func test_replace_wipesAndRestores() async throws {
         let dataStore = makeDataStore()
         let preExisting = makeProtocol(named: "Existing")
         dataStore.addProtocol(preExisting)
@@ -154,7 +154,7 @@ final class BackupImportServiceTests: XCTestCase {
             entries: [],
             profile: makeProfile(named: "Backup user")
         )
-        _ = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(dataStore.protocols.count, 2)
         XCTAssertFalse(
@@ -164,7 +164,7 @@ final class BackupImportServiceTests: XCTestCase {
         XCTAssertEqual(dataStore.profile.name, "Backup user")
     }
 
-    func test_replace_forcesWorkoutMigrationMarker() throws {
+    func test_replace_forcesWorkoutMigrationMarker() async throws {
         let dataStore = makeDataStore()
         // Simulate a pre-Plan-C backup: marker false, history non-empty.
         var backupProfile = makeProfile(named: "Pre-PlanC")
@@ -179,7 +179,7 @@ final class BackupImportServiceTests: XCTestCase {
             entries: [],
             profile: backupProfile
         )
-        _ = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertTrue(dataStore.profile.workoutLegacyMigrationCompleted,
                       "Replace must force the migration marker so the next launch doesn't re-migrate")
@@ -187,7 +187,7 @@ final class BackupImportServiceTests: XCTestCase {
                       "Legacy array must be cleared on the restored profile")
     }
 
-    func test_replace_withRemindersOff_cancelsDoseRemindersScheduledBefore() throws {
+    func test_replace_withRemindersOff_cancelsDoseRemindersScheduledBefore() async throws {
         let dataStore = makeDataStore()
         let notifications = NotificationService.shared
         defer { notifications.cancelAll() }
@@ -207,13 +207,13 @@ final class BackupImportServiceTests: XCTestCase {
         backupProfile.doseRemindersEnabled = false
         let backup = AppBackup(exportDate: Date(), version: "1.0", protocols: [], entries: [], profile: backupProfile)
 
-        _ = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(notifications.requestedCount, 0)
         XCTAssertEqual(notifications.scheduledCount, 0)
     }
 
-    func test_replace_keepsThisDevicesHealthConnectionAndBiometricLock() throws {
+    func test_replace_keepsThisDevicesHealthConnectionAndBiometricLock() async throws {
         let dataStore = makeDataStore()
         dataStore.profile.healthConnected = false
         dataStore.profile.biometricLockEnabled = false
@@ -228,14 +228,14 @@ final class BackupImportServiceTests: XCTestCase {
             profile: backupProfile
         )
 
-        _ = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(dataStore.profile.name, "Other phone")
         XCTAssertFalse(dataStore.profile.healthConnected)
         XCTAssertFalse(dataStore.profile.biometricLockEnabled)
     }
 
-    func test_merge_keepsExistingOnConflict() throws {
+    func test_merge_keepsExistingOnConflict() async throws {
         let dataStore = makeDataStore()
         let shared = makeProtocol(named: "Original")
         dataStore.addProtocol(shared)
@@ -268,7 +268,7 @@ final class BackupImportServiceTests: XCTestCase {
             entries: [],
             profile: dataStore.profile
         )
-        _ = try BackupImportService.apply(backup, strategy: .merge, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .merge, into: dataStore)
 
         XCTAssertEqual(dataStore.protocols.count, 2,
                        "Merge should add the unique backup proto without removing the existing one")
@@ -279,7 +279,7 @@ final class BackupImportServiceTests: XCTestCase {
         )
     }
 
-    func test_merge_intoEmptyProfile_restoresHabitsNotesAndDailyConsumption() throws {
+    func test_merge_intoEmptyProfile_restoresHabitsNotesAndDailyConsumption() async throws {
         let dataStore = makeDataStore()
         let day = Calendar.current.startOfDay(for: Date())
         let key = LifestyleDataLogic.consumptionKey(for: day)
@@ -315,7 +315,7 @@ final class BackupImportServiceTests: XCTestCase {
             profile: backupProfile
         )
 
-        _ = try BackupImportService.apply(backup, strategy: .merge, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .merge, into: dataStore)
 
         let restored = dataStore.profile
         XCTAssertEqual(restored.habits.map(\.id), [habit.id])
@@ -326,7 +326,7 @@ final class BackupImportServiceTests: XCTestCase {
         XCTAssertNotNil(restored.weeklySummaries["2026-01-05"])
     }
 
-    func test_replace_whenSnapshotSucceeds_reportsSafetyCopy() throws {
+    func test_replace_whenSnapshotSucceeds_reportsSafetyCopy() async throws {
         let dataStore = makeDataStore()
         let backup = AppBackup(
             exportDate: Date(),
@@ -336,12 +336,12 @@ final class BackupImportServiceTests: XCTestCase {
             profile: makeProfile(named: "Backup user")
         )
 
-        let realized = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        let realized = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertTrue(realized.safetyCopySaved)
     }
 
-    func test_replace_whenSnapshotFails_reportsNoSafetyCopy() throws {
+    func test_replace_whenSnapshotFails_reportsNoSafetyCopy() async throws {
         let dataStore = makeDataStore()
         // A regular file where the snapshot directory should be makes
         // every snapshot write fail.
@@ -361,13 +361,13 @@ final class BackupImportServiceTests: XCTestCase {
             profile: makeProfile(named: "Backup user")
         )
 
-        let realized = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        let realized = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertFalse(realized.safetyCopySaved)
         XCTAssertEqual(dataStore.protocols.map(\.name), ["Backup A"])
     }
 
-    func test_replace_writesSafetyCopyThatListsAndRestoresPriorState() throws {
+    func test_replace_writesSafetyCopyThatListsAndRestoresPriorState() async throws {
         BackupSnapshotService.deleteAll()
         let dataStore = makeDataStore()
         dataStore.profile.name = "Before restore"
@@ -379,14 +379,14 @@ final class BackupImportServiceTests: XCTestCase {
             profile: makeProfile(named: "Backup user")
         )
 
-        try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         let snapshot = try XCTUnwrap(BackupSnapshotService.availableSnapshots().first)
         let restored = try BackupImportService.validate(BackupSnapshotService.read(snapshot))
         XCTAssertEqual(restored.preview.profileName, "Before restore")
     }
 
-    func test_replace_whenCommitFails_throwsInsteadOfReportingSuccess() {
+    func test_replace_whenCommitFails_throwsInsteadOfReportingSuccess() async {
         let dataStore = makeDataStore()
         let repo = SwiftDataRepository.shared
         defer { repo.forceCommitFailureForTesting = false }
@@ -399,13 +399,16 @@ final class BackupImportServiceTests: XCTestCase {
         )
 
         repo.forceCommitFailureForTesting = true
-        XCTAssertThrowsError(try BackupImportService.apply(backup, strategy: .replace, into: dataStore))
+        do {
+            try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+            XCTFail("Expected the apply to throw")
+        } catch {}
         XCTAssertEqual(dataStore.lastError, DataStore.saveFailureMessage)
     }
 
     // MARK: - Fasting history (C239)
 
-    func test_exportThenReplace_restoresFastingHistory() throws {
+    func test_exportThenReplace_restoresFastingHistory() async throws {
         let dataStore = makeDataStore()
         let start = Date(timeIntervalSince1970: 1_790_000_000)
         let fast = FastSession(
@@ -422,13 +425,13 @@ final class BackupImportServiceTests: XCTestCase {
         ))
         let (backup, _) = try BackupImportService.validate(data)
 
-        try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(SwiftDataRepository.shared.loadFasts().map(\.id), [fast.id])
         XCTAssertEqual(FastingStore.shared.ended.map(\.id), [fast.id])
     }
 
-    func test_replace_withBackupPredatingFasts_leavesLiveFastsAlone() throws {
+    func test_replace_withBackupPredatingFasts_leavesLiveFastsAlone() async throws {
         let dataStore = makeDataStore()
         let live = FastSession(startedAt: Date(timeIntervalSince1970: 1_790_000_000), targetHours: 16, plan: .sixteen)
         SwiftDataRepository.shared.upsertFast(live)
@@ -440,12 +443,12 @@ final class BackupImportServiceTests: XCTestCase {
             profile: makeProfile(named: "Old backup")
         )
 
-        try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(SwiftDataRepository.shared.loadFasts().map(\.id), [live.id])
     }
 
-    func test_replace_withCarriedFasts_dropsUncarriedLiveFast() throws {
+    func test_replace_withCarriedFasts_dropsUncarriedLiveFast() async throws {
         let dataStore = makeDataStore()
         let start = Date(timeIntervalSince1970: 1_790_000_000)
         let carried = FastSession(
@@ -464,7 +467,7 @@ final class BackupImportServiceTests: XCTestCase {
         ))
         let (backup, _) = try BackupImportService.validate(data)
 
-        try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertEqual(SwiftDataRepository.shared.loadFasts().map(\.id), [carried.id])
         XCTAssertNil(FastingStore.shared.active)

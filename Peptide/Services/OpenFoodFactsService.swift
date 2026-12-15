@@ -41,6 +41,7 @@ final class OpenFoodFactsService: Sendable {
         "brands",
         "image_front_url",
         "image_front_small_url",
+        "image_url",
         "serving_size",
         "serving_quantity",
         "product_quantity",
@@ -198,7 +199,7 @@ final class OpenFoodFactsService: Sendable {
                 // test ever decoupled the singleton lifecycle.
                 Task.detached {
                     do {
-                        try await self.refreshInBackground(barcode: normalized)
+                        try await self.refreshInBackground(barcode: normalized, cached: cached)
                     } catch {
                         // Background refresh failures used to disappear
                         // silently. Surface them to Console.app so a
@@ -466,9 +467,16 @@ final class OpenFoodFactsService: Sendable {
         "ml": 1, "cl": 10, "dl": 100, "l": 1000,
     ]
 
-    private func refreshInBackground(barcode: String) async throws {
+    private func refreshInBackground(barcode: String, cached: ScannedProduct) async throws {
         let fresh = try await fetchFromNetwork(barcode: barcode)
-        await cache.write(fresh)
+        await cache.write(Self.refreshed(fresh, over: cached))
+    }
+
+    /// The record a background refresh files: the fresh one, keeping a
+    /// name Atlas AI gave the cached copy while the database still has
+    /// none, or "Recently scanned" flips back to "Unknown product".
+    static func refreshed(_ fresh: ScannedProduct, over cached: ScannedProduct) -> ScannedProduct {
+        SmartFoodLogic.record(fresh, namedAs: cached) ?? fresh
     }
 
     // MARK: - Internals
@@ -662,6 +670,9 @@ private extension OpenFoodFactsService {
         /// out of; the 200 px one is the fallback for older records.
         let imageFrontURL: String?
         let imageFrontSmallURL: String?
+        /// The product's main photo, set on some records that never had
+        /// a front picture chosen for their language.
+        let imageURL: String?
         let servingSize: String?
         let servingQuantity: FlexibleDouble?
         let productQuantity: FlexibleDouble?
@@ -686,6 +697,7 @@ private extension OpenFoodFactsService {
             case brands             = "brands"
             case imageFrontURL      = "image_front_url"
             case imageFrontSmallURL = "image_front_small_url"
+            case imageURL           = "image_url"
             case servingSize        = "serving_size"
             case servingQuantity    = "serving_quantity"
             case productQuantity    = "product_quantity"
@@ -752,7 +764,8 @@ private extension OpenFoodFactsService {
                 brand: brands?.trimmingCharacters(in: .whitespacesAndNewlines)
                     .nilIfEmpty,
                 imageURL: imageFrontURL.flatMap(OpenFoodFactsService.safeImageURL(from:))
-                    ?? imageFrontSmallURL.flatMap(OpenFoodFactsService.safeImageURL(from:)),
+                    ?? imageFrontSmallURL.flatMap(OpenFoodFactsService.safeImageURL(from:))
+                    ?? imageURL.flatMap(OpenFoodFactsService.safeImageURL(from:)),
                 servingSizeText: servingSize?.trimmingCharacters(in: .whitespacesAndNewlines)
                     .nilIfEmpty,
                 // OFF occasionally serializes 0 for unknown weights —
@@ -770,7 +783,8 @@ private extension OpenFoodFactsService {
                 isDrink: OpenFoodFactsService.isDrink(
                     categories: categoriesTags ?? [], quantity: quantity, caloriesPer100: calories
                 ),
-                nameMissing: productTitle == nil
+                nameMissing: productTitle == nil,
+                categories: categoriesTags
             )
         }
     }

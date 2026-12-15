@@ -29,6 +29,14 @@ enum HabitsService {
         /// Boolean habits return 0 or 1; countable habits return
         /// `todayValue / targetValue` clamped to 1.
         let todayProgress: Double
+        /// Let go with "Not today": handled, so it isn't due, and the
+        /// streak runs through it.
+        let isSkippedToday: Bool
+        /// Done today as the 2-minute version.
+        let isShortToday: Bool
+        /// The day before was due and missed, without a skip, pause or
+        /// freeze. Weekly habits never miss a single day.
+        let missedYesterday: Bool
     }
 
     static func summary(
@@ -61,6 +69,10 @@ enum HabitsService {
         let isCompletedToday = todayValue >= target
         let progress = min(1.0, Double(todayValue) / Double(target))
         let completed = completedDays(habit: habit, entries: habitEntries, calendar: calendar)
+        // A skipped day is neutral for this habit only, as a paused one is.
+        let skipped = skippedDayKeys(for: habit, entries: entries, calendar: calendar)
+        let excused = pausedDayKeys.union(skipped)
+        let isSkippedToday = !isCompletedToday && skipped.contains(StreakFreezeService.dayKey(for: today, calendar: calendar))
 
         let streaks: (current: Int, best: Int)
         let isDueToday: Bool
@@ -68,7 +80,7 @@ enum HabitsService {
             streaks = weeklyStreaks(
                 target: weeklyTarget,
                 completedDays: completed,
-                pausedDayKeys: pausedDayKeys,
+                pausedDayKeys: excused,
                 on: today,
                 allowsMissingWeek: allowsMissingDay,
                 calendar: calendar
@@ -77,13 +89,13 @@ enum HabitsService {
             // more, so it no longer holds the daily ring open. A day it
             // was ticked still counts as due-and-done.
             let doneThisWeek = completedCount(in: today, completedDays: completed, calendar: calendar)
-            isDueToday = isCompletedToday || doneThisWeek < weeklyTarget
+            isDueToday = !isSkippedToday && (isCompletedToday || doneThisWeek < weeklyTarget)
         } else {
             let current = currentStreak(
                 for: habit,
                 completedDays: completed,
                 frozenDayKeys: frozenDayKeys,
-                pausedDayKeys: pausedDayKeys,
+                pausedDayKeys: excused,
                 on: today,
                 allowsMissingDay: allowsMissingDay,
                 calendar: calendar
@@ -92,10 +104,10 @@ enum HabitsService {
             // but not the completion-to-completion walk.
             let best = bestStreak(
                 for: habit, completedDays: completed, frozenDayKeys: frozenDayKeys,
-                pausedDayKeys: pausedDayKeys, calendar: calendar
+                pausedDayKeys: excused, calendar: calendar
             )
             streaks = (current, max(best, current))
-            isDueToday = habit.schedule.isDue(on: today, calendar: calendar)
+            isDueToday = !isSkippedToday && habit.schedule.isDue(on: today, calendar: calendar)
         }
 
         return Summary(
@@ -107,7 +119,46 @@ enum HabitsService {
             isCompletedToday: isCompletedToday,
             todayValue: todayValue,
             todayTarget: target,
-            todayProgress: progress
+            todayProgress: progress,
+            isSkippedToday: isSkippedToday,
+            isShortToday: isCompletedToday && todayEntry?.isShort == true,
+            missedYesterday: missedDayBefore(
+                today, habit: habit, completedDays: completed,
+                frozenDayKeys: frozenDayKeys, excusedDayKeys: excused, calendar: calendar
+            )
+        )
+    }
+
+    /// True when the day before `today` was due and missed with nothing
+    /// covering it.
+    private static func missedDayBefore(
+        _ today: Date,
+        habit: Habit,
+        completedDays: Set<Date>,
+        frozenDayKeys: Set<String>,
+        excusedDayKeys: Set<String>,
+        calendar: Calendar
+    ) -> Bool {
+        guard !habit.schedule.countsStreakInWeeks,
+              let previous = calendar.date(byAdding: .day, value: -1, to: today)
+        else { return false }
+        let yesterday = calendar.startOfDay(for: previous)
+        guard yesterday >= calendar.startOfDay(for: habit.createdAt),
+              habit.schedule.isDue(on: yesterday, calendar: calendar),
+              !completedDays.contains(yesterday)
+        else { return false }
+        let key = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
+        return !frozenDayKeys.contains(key) && !excusedDayKeys.contains(key)
+    }
+
+    /// The days this habit was let go with "Not today", as day keys. A
+    /// sync duplicate logged done that day still wins: the streak walks
+    /// check completions first.
+    static func skippedDayKeys(for habit: Habit, entries: [HabitEntry], calendar: Calendar = .current) -> Set<String> {
+        Set(
+            entries
+                .filter { $0.habitId == habit.id && $0.isSkipped && $0.value <= 0 }
+                .map { StreakFreezeService.dayKey(for: $0.date, calendar: calendar) }
         )
     }
 
@@ -191,6 +242,8 @@ enum HabitsService {
                     && isComplete($0, habit: habit)
             }
             if doneYesterday { return false }
+            // Let go on purpose: nothing to save.
+            if skippedDayKeys(for: habit, entries: entries, calendar: calendar).contains(yesterdayKey) { return false }
             // The streak as it stood at the end of the day before
             // yesterday. That day is finished, so a miss on it breaks the
             // run and a freeze on yesterday alone couldn't save it.
@@ -221,6 +274,8 @@ enum HabitsService {
         case frozen
         case partial(Double)   // 0…1 fraction toward target
         case completed
+        /// Done as the 2-minute version: counts as completed.
+        case short
     }
 
     /// Returns an ordered list of (date, status) tuples covering the
@@ -231,6 +286,7 @@ enum HabitsService {
         for habit: Habit,
         entries: [HabitEntry],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         endDate: Date = Date(),
         dayCount: Int,
         calendar: Calendar = .current
@@ -241,6 +297,7 @@ enum HabitsService {
             by: { calendar.startOfDay(for: $0.date) }
         )
         let created = calendar.startOfDay(for: habit.createdAt)
+        let excused = pausedDayKeys.union(skippedDayKeys(for: habit, entries: entries, calendar: calendar))
 
         return (0..<dayCount).reversed().compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: end) else { return nil }
@@ -252,16 +309,18 @@ enum HabitsService {
             let entry = entriesById[day]?.max { $0.value < $1.value }
             let value = entry?.value ?? 0
             let target = entry.map { entryTarget($0, habit: habit) } ?? 1
+            let dayKey = StreakFreezeService.dayKey(for: day, calendar: calendar)
             let status: HeatmapStatus
             if value >= target {
-                status = .completed
+                status = entry?.isShort == true ? .short : .completed
             } else if value > 0 {
                 status = .partial(min(1.0, Double(value) / Double(target)))
-            } else if !isDue || habit.schedule.countsStreakInWeeks {
-                // A times-per-week habit is never owed on a given day, so
-                // an un-ticked day is an off day, not a missed one.
+            } else if !isDue || habit.schedule.countsStreakInWeeks || excused.contains(dayKey) {
+                // A times-per-week habit is never owed on a given day, and
+                // a routine pause or a "Not today" owes nothing, so an
+                // un-ticked day is an off day, not a missed one.
                 status = .notDue
-            } else if frozenDayKeys.contains(StreakFreezeService.dayKey(for: day, calendar: calendar)) {
+            } else if frozenDayKeys.contains(dayKey) {
                 status = .frozen
             } else {
                 status = .due
@@ -551,12 +610,16 @@ enum HabitsService {
     ///
     /// `pendingDay` is a day still in progress: its due habits count once
     /// done but aren't missed yet, so a morning doesn't drag the rate down.
+    /// Streak-freeze and routine-pause days are treated the same way, so
+    /// the rate forgives the days the streak does.
     static func completionRate(
         habits: [Habit],
         entries: [HabitEntry],
         days: Int,
         endingOn endDate: Date = Date(),
         pendingDay: Date? = nil,
+        frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar = .current
     ) -> Double? {
         guard days > 0 else { return nil }
@@ -569,8 +632,10 @@ enum HabitsService {
         // Pre-index the best entry per (habit, day) so the window scan
         // doesn't re-filter the entries array for every cell.
         var bestEntry: [ConsistencyKey: HabitEntry] = [:]
-        for entry in entries where entry.value > 0 {
+        var skipped: Set<ConsistencyKey> = []
+        for entry in entries {
             let key = ConsistencyKey(habitId: entry.habitId, day: calendar.startOfDay(for: entry.date))
+            if entry.isSkipped { skipped.insert(key) }
             if entry.value > (bestEntry[key]?.value ?? 0) { bestEntry[key] = entry }
         }
 
@@ -579,11 +644,15 @@ enum HabitsService {
         var done = 0
         for offset in 0..<days {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: end) else { continue }
-            let isPending = pendingDay.map { calendar.isDate(day, inSameDayAs: $0) } ?? false
+            let dayKey = StreakFreezeService.dayKey(for: day, calendar: calendar)
+            let isExcused = (pendingDay.map { calendar.isDate(day, inSameDayAs: $0) } ?? false)
+                || frozenDayKeys.contains(dayKey)
+                || pausedDayKeys.contains(dayKey)
             for habit in scheduled where habit.schedule.isDue(on: day, calendar: calendar) {
-                let isDone = bestEntry[ConsistencyKey(habitId: habit.id, day: day)]
-                    .map { isComplete($0, habit: habit) } ?? false
-                if isPending && !isDone { continue }
+                let key = ConsistencyKey(habitId: habit.id, day: day)
+                let isDone = bestEntry[key].map { isComplete($0, habit: habit) } ?? false
+                // A "Not today" leaves the day out for that habit alone.
+                if (isExcused || skipped.contains(key)) && !isDone { continue }
                 // Days before the habit existed aren't misses; a backfilled
                 // completion on one still counts, matching the heatmap.
                 if day < calendar.startOfDay(for: habit.createdAt) && !isDone { continue }

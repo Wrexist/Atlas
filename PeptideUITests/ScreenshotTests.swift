@@ -102,6 +102,62 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The barcode amount wheel on a scanned Greek yoghurt: tap the
+    /// amount to open it, scroll it, halves with −/+, then packages and
+    /// grams with the wheel still open, and a hold to open it again.
+    func test_capturePortionWheel() {
+        let variants: [(name: String, appearance: String, args: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["meals": "Måltider", "log": "Logga mat", "scan": "Skanna streckkod",
+              "serving": "Portion", "package": "Förpackning", "grams": "Gram"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["meals": "Meals", "log": "Log food", "scan": "Scan barcode",
+              "serving": "Serving", "package": "Package", "grams": "Grams"]),
+        ]
+        for variant in variants {
+            let label = { (key: String) in variant.labels[key] ?? key }
+            launch(appearance: variant.appearance, extraArguments: ["--barcode-food-fixture"] + variant.args)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let mealsTab = app.tabBars.buttons[label("meals")]
+            XCTAssertTrue(mealsTab.waitForExistence(timeout: 10))
+            mealsTab.tap()
+            let logFood = app.buttons[label("log")].firstMatch
+            XCTAssertTrue(logFood.waitForExistence(timeout: 10))
+            logFood.tap()
+            let scanBarcode = app.buttons[label("scan")].firstMatch
+            XCTAssertTrue(scanBarcode.waitForExistence(timeout: 5))
+            scanBarcode.tap()
+            XCTAssertTrue(app.staticTexts["Grekisk yoghurt 10 %"].waitForExistence(timeout: 10))
+
+            app.buttons[label("serving")].firstMatch.tap()
+            let amount = app.descendants(matching: .any)["portion-amount"].firstMatch
+            XCTAssertTrue(amount.waitForExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-01-closed")
+            amount.tap()
+            let wheel = app.descendants(matching: .any)["portion-wheel"].firstMatch
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-02-open")
+            app.buttons[label("package")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-03-package")
+            app.buttons["portion-more"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "wheel-\(variant.name)-04-package-half")
+            app.buttons[label("grams")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-05-grams")
+            amount.tap()
+            XCTAssertTrue(wheel.waitForNonExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-06-grams-closed")
+            amount.press(forDuration: 0.6)
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-07-hold")
+        }
+    }
+
     func test_captureTableScan() {
         captureTableScan(appearance: "dark")
     }
@@ -410,6 +466,423 @@ final class ScreenshotTests: XCTestCase {
         captureAllTabs(prefix: "xxxl")
     }
 
+    /// Today's plan on the Now card, then its Why sheet, in light, dark
+    /// and the largest text size. `--day-plan-fixture` makes today a
+    /// training day with no routine to start, so the card plans the day.
+    func test_captureDayPlan() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // The row combines its texts into one label: "Next, Train chest, At 17:00".
+            let row = app.buttons
+                .matching(NSPredicate(format: "label CONTAINS 'Train ' OR label CONTAINS 'Easy cardio'"))
+                .firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
+            reveal(row)
+            capture(named: "dayplan-today-\(run.name)")
+            row.tap()
+            XCTAssertTrue(app.buttons["Build the session"].firstMatch.waitForExistence(timeout: 5))
+            capture(named: "dayplan-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The Now card's done row naming tomorrow's routine, then the "Why?"
+    /// sheet under a lighter-day row, in light, dark and the largest text
+    /// size. `--day-done-fixture` leaves nothing today with Legs tomorrow;
+    /// `--why-fixture` leaves only the lighter day's workout, at noon.
+    func test_captureWhyAndTomorrow() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-done-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Likely tomorrow: Legs.'")).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 10), "No tomorrow line in the Now card's done row")
+            reveal(done)
+            capture(named: "now-done-tomorrow-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // The label backs up the identifier, which a parent's
+            // identifier would override.
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "why-lighter-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "why-lighter-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The rest or walk row after two nights of higher resting heart
+    /// rate and wrist temperature, and the Why sheet its tap opens, in
+    /// light, dark and the largest text size. `--illness-rest-fixture`
+    /// leaves only that row, at noon.
+    func test_captureIllnessRest() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-rest-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No rest or walk row on the Now card")
+            reveal(row)
+            capture(named: "illness-rest-row-\(run.name)")
+            row.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The row's tap didn't open the Why sheet")
+            capture(named: "illness-rest-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The "Why?" sheet under a lighter-day row after resting heart rate
+    /// and wrist temperature rose together overnight, in light, dark and the
+    /// largest text size. `--illness-fixture` leaves only that workout, at
+    /// noon.
+    func test_captureIllnessWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "illness-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "illness-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The "Why?" sheet under a lighter-day row with the welcome line of
+    /// the first weeks back, in light, dark and the largest text size.
+    /// `--welcome-back-fixture` reads as 18 days off.
+    func test_captureWelcomeBackWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture", "--welcome-back-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            why.tap()
+            let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Welcome back after 18 days'")).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "No welcome line in the Why sheet")
+            reveal(line)
+            capture(named: "welcome-back-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The session builder's first exercise with its saved machine
+    /// setting under it, reached from Today's plan, in light, dark and the
+    /// largest text size. `--builder-note-fixture` gives the first built
+    /// exercise a note; the simulator's chest must not be resting.
+    func test_captureBuilderNote() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture", "--builder-note-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Train '")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
+            reveal(row)
+            row.tap()
+            let build = app.buttons["Build the session"].firstMatch
+            XCTAssertTrue(build.waitForExistence(timeout: 5))
+            build.tap()
+            let create = app.buttons["Create workout"].firstMatch
+            XCTAssertTrue(create.waitForExistence(timeout: 15), "The builder opened without chest picked")
+            create.tap()
+            // The card reads as one element; the note is its value.
+            let card = app.buttons.matching(NSPredicate(format: "value CONTAINS 'Seat 4'")).firstMatch
+            reveal(card)
+            capture(named: "builder-note-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The everyday package, in light, dark and the largest text size: a
+    /// dive day's rest or walk row and its Why, the plan's Why with "Not
+    /// today" and the short version, the Now card's welcome-back line, and
+    /// Close the day asking whether everything was logged.
+    /// `--dive-fixture` leaves only the dive's row, `--missed-days-fixture`
+    /// three missed days, and `--close-day-fixture` only the close row at
+    /// 21:00 with the question asked.
+    func test_captureEverydayPackage() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--dive-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let dive = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
+            XCTAssertTrue(dive.waitForExistence(timeout: 10), "No rest or walk row on the dive day's Now card")
+            // Clear of the header and the tab bar, not just hittable, so
+            // the row's "You dived today" shows at the largest size too.
+            scrollOnScreen(dive)
+            XCTAssertTrue(dive.label.contains("You dived today"), "The dive row's detail doesn't say why")
+            capture(named: "everyday-dive-row-\(run.name)")
+            dive.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The dive row's tap didn't open the Why sheet")
+            let diveLine = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'You dived today.'")).firstMatch
+            reveal(diveLine)
+            capture(named: "everyday-dive-why-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Train '")).firstMatch
+            XCTAssertTrue(plan.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
+            reveal(plan)
+            plan.tap()
+            let notToday = app.buttons["Not today"].firstMatch
+            XCTAssertTrue(notToday.waitForExistence(timeout: 5), "No Not today in the plan's Why sheet")
+            reveal(notToday)
+            reveal(app.buttons["Short, 20 min"].firstMatch)
+            capture(named: "everyday-plan-why-choices-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--day-done-fixture", "--missed-days-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let welcome = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Count the last 3 days as paused?'")).firstMatch
+            XCTAssertTrue(welcome.waitForExistence(timeout: 10), "No welcome-back line on the Now card")
+            // Its last row, above the tab bar, so the whole line shows.
+            scrollOnScreen(app.buttons["welcome-back-dismiss"].firstMatch)
+            capture(named: "everyday-welcome-back-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Close the day'")).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let loggedAll = app.buttons["close-day-logged-all"].firstMatch
+            XCTAssertTrue(loggedAll.waitForExistence(timeout: 5), "Close the day didn't ask whether everything was logged")
+            reveal(loggedAll)
+            capture(named: "everyday-close-day-question-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// Today's wins with two wins the user added and the evening's Close
+    /// the day, then the close opening on those wins in one line and "One
+    /// good thing today" with a win picked, in English and Swedish.
+    /// `--wins-fixture` seeds the wins, pins the card at 21:00 and
+    /// asks for the one good thing whatever the weekday.
+    func test_captureTodayWins() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("wins-card", named: "today-wins-\(run.name)")
+            let close = app.buttons["wins-close-day"].firstMatch
+            reveal(close)
+            close.tap()
+            let wins = app.descendants(matching: .any)["close-day-wins"].firstMatch
+            XCTAssertTrue(wins.waitForExistence(timeout: 5), "The close didn't open on today's wins")
+            capture(named: "today-wins-close-\(run.name)")
+            // A win picked as the good thing, so the capture shows the
+            // filled field and the selected chip.
+            let suggestion = app.buttons["close-day-good-thing-suggestion"].firstMatch
+            XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "No suggestion chip under the good-thing field")
+            reveal(suggestion)
+            suggestion.tap()
+            XCTAssertTrue(suggestion.isSelected, "The tapped suggestion didn't show as picked")
+            capture(named: "today-wins-good-thing-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// Rest and recovery: the close after a late shift, last night's note
+    /// on the morning's Now card, the minimum day's own part, leftover
+    /// boxes after a serving, the next blood test and the Away kit.
+    func test_captureRestPackage() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture", "--late-shift-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Close the day'")).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let shortRest = app.staticTexts["close-day-short-rest"].firstMatch
+            XCTAssertTrue(shortRest.waitForExistence(timeout: 5), "No short-rest line between tonight's late shift and tomorrow's early one")
+            reveal(shortRest)
+            capture(named: "restpack-close-day-short-rest-\(run.name)")
+            // The field's footnote, so its header and the field show above it.
+            reveal(app.staticTexts["It's the first thing in Now tomorrow morning."].firstMatch)
+            capture(named: "restpack-close-day-carry-over-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--carry-over-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // `DayPlanFixture.carryOverNote`, at the fixture's pinned 08:00.
+            let note = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Call the dentist'")).firstMatch
+            XCTAssertTrue(note.waitForExistence(timeout: 10), "No carry-over row on the morning's Now card")
+            scrollOnScreen(note)
+            XCTAssertTrue(note.label.contains("From last night"), "The carry-over row's detail doesn't say where it came from")
+            capture(named: "restpack-carry-over-row-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let minimum = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Minimum day'")).firstMatch
+            XCTAssertTrue(minimum.waitForExistence(timeout: 10), "No Minimum day tile on Today")
+            reveal(minimum)
+            minimum.tap()
+            let ownPart = app.staticTexts["Your own part"].firstMatch
+            XCTAssertTrue(ownPart.waitForExistence(timeout: 5), "No own part row with the demo's active protocols")
+            reveal(ownPart)
+            capture(named: "restpack-minimum-day-own-part-\(run.name)")
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your own part'")).firstMatch
+            if picker.waitForExistence(timeout: 3) {
+                picker.tap()
+                if app.buttons["Your medicine"].firstMatch.waitForExistence(timeout: 3) {
+                    capture(named: "restpack-minimum-day-own-part-menu-\(run.name)")
+                }
+            }
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            openRecipe(named: "Meatballs in cream sauce with potatoes")
+            let log = app.buttons["Log 1 serving"].firstMatch
+            XCTAssertTrue(log.waitForExistence(timeout: 5), "No Log 1 serving on the recipe")
+            log.tap()
+            // Four servings cooked, one eaten.
+            let offer = app.staticTexts["Save 3 as boxes?"].firstMatch
+            XCTAssertTrue(offer.waitForExistence(timeout: 5), "Logging a serving didn't offer the leftovers as boxes")
+            capture(named: "restpack-leftover-boxes-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let biology = app.tabBars.buttons["Biology"]
+            XCTAssertTrue(biology.waitForExistence(timeout: 10))
+            biology.tap()
+            app.dismissOverlaysIfNeeded()
+            let labs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Labs'")).firstMatch
+            // A fast swipe flings past the row at AX sizes; slow swipes
+            // move about half a screen each.
+            XCTAssertTrue(labs.waitForExistence(timeout: 10))
+            let window = app.windows.firstMatch.frame
+            for _ in 0..<15 where labs.frame.maxY > window.maxY - 120 {
+                app.swipeUp(velocity: .slow)
+            }
+            labs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let nextTest = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next blood test'")).firstMatch
+            // Light and dark prove the line; at AX sizes the Labs row can
+            // sit under the tab bar, so capture whatever the tap reached.
+            if run.arguments.isEmpty {
+                XCTAssertTrue(nextTest.waitForExistence(timeout: 10), "No next blood test line under the demo's lab draws")
+                reveal(nextTest)
+            } else if nextTest.waitForExistence(timeout: 10) {
+                reveal(nextTest)
+            }
+            capture(named: "restpack-labs-next-test-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["-equipmentProfile.location.v1", "gym"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let plan = app.buttons["Plan a workout"].firstMatch
+            // Slow swipes: a fast one can fling past the button at AX sizes.
+            for _ in 0..<14 where !(plan.exists && plan.isHittable) {
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(plan.isHittable)
+            plan.tap()
+            XCTAssertTrue(app.navigationBars["Plan a workout"].waitForExistence(timeout: 10))
+            if run.arguments.isEmpty {
+                let away = app.buttons["Away"].firstMatch
+                reveal(away)
+                capture(named: "restpack-kit-gym-\(run.name)")
+                away.tap()
+                XCTAssertTrue(away.isSelected, "Away didn't become the session builder's place")
+            } else {
+                // At AX sizes the place is a menu showing only the current one.
+                let place = app.buttons["Where you train"].firstMatch
+                reveal(place)
+                capture(named: "restpack-kit-gym-\(run.name)")
+                place.tap()
+                let away = app.buttons["Away"].firstMatch
+                XCTAssertTrue(away.waitForExistence(timeout: 5))
+                away.tap()
+                XCTAssertTrue(place.waitForExistence(timeout: 5))
+            }
+            capture(named: "restpack-kit-away-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A fresh install's first screen. The saved-page key is pinned to 0
     /// so a page left over from another run cannot resume onboarding
     /// mid-flow.
@@ -513,6 +986,69 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The bar | dumbbells switch on the workout card: bench press on the
+    /// bar, one tap to dumbbell bench, one tap back.
+    func test_captureKitToggle() {
+        let runs: [(name: String, appearance: String, extra: [String], words: [String: String])] = [
+            ("en-light", "light", [], [
+                "Train": "Train", "Empty workout": "Empty workout", "Add exercise": "Add exercise",
+                "Add (1)": "Add (1)", "Add set": "Add set",
+                "search": "Barbell Bench Press", "bench": "Barbell Bench Press (Medium Grip)",
+            ]),
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], [
+                "Train": "Träning", "Empty workout": "Tomt pass", "Add exercise": "Lägg till övning",
+                "Add (1)": "Lägg till (1)", "Add set": "Lägg till set",
+                "search": "Bänkpress med skivstång", "bench": "Bänkpress med skivstång (medelbrett grepp)",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons[run.words["Train"]!]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let start = app.buttons[run.words["Empty workout"]!]
+            reveal(start)
+            start.tap()
+            let add = app.buttons[run.words["Add exercise"]!].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText(run.words["search"]!)
+            let exercise = app.staticTexts[run.words["bench"]!].firstMatch
+            XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+            exercise.tap()
+            let commit = app.buttons[run.words["Add (1)"]!]
+            XCTAssertTrue(commit.waitForExistence(timeout: 5))
+            commit.tap()
+            let addSet = app.buttons[run.words["Add set"]!]
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            for _ in 0..<2 { reveal(addSet); addSet.tap() }
+            replaceField("workout-weight-1", with: "60")
+            replaceField("workout-reps-1", with: "8")
+            let toggle = app.buttons["workout-kit-toggle"]
+            reveal(toggle)
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "kit-\(run.name)-01-bar")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "kit-\(run.name)-02-dumbbells")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "kit-\(run.name)-03-back")
+            // The discard helper finds its buttons by English label, so the
+            // English run goes first and cleans up; the Swedish one, last,
+            // just ends.
+            if run.extra.isEmpty { discardActiveWorkout() }
+            app.terminate()
+        }
+    }
+
     /// The set picker on a plate-loaded bar: wheels, a plate step up from
     /// 60 kg, and the keyboard fallback.
     func test_captureSetPicker() {
@@ -565,6 +1101,180 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+
+    /// A timed hold in the live workout: a tuck front lever (a static
+    /// exercise, so it opens as a 20 s hold), the idle row, the get-ready
+    /// count, the count-up running, the logged hold, the seconds wheel and
+    /// the "Hurt a joint" flag. Light, dark and the largest accessibility text size.
+    /// Calisthenics on Train: the invite card, the three intro pages, the
+    /// card after the intro, and every ladder in the skills sheet.
+    func test_captureCalisthenics() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            turnOffCalisthenicsIfOn()
+
+            let invite = app.buttons["calisthenics-invite"]
+            reveal(invite)
+            capture(named: "cali-\(run.name)-01-invite")
+            invite.tap()
+            let next = app.buttons["calisthenics-intro-next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-02-goals")
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "cali-\(run.name)-03-levels")
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "cali-\(run.name)-04-layout")
+            next.tap()
+
+            let card = app.buttons["calisthenics-card"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            reveal(card)
+            capture(named: "cali-\(run.name)-05-card")
+            card.tap()
+            let start = app.buttons["calisthenics-skills-start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "cali-\(run.name)-06-skills")
+            app.swipeUp()
+            capture(named: "cali-\(run.name)-07-strength")
+            start.tap()
+            let addSet = app.buttons["Add set"].firstMatch
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-08-workout")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
+    /// A calisthenics-only user's row on the Now card, naming the step
+    /// the session opens with, and its "Why?", in light, dark and the
+    /// largest text size.
+    func test_captureCalisthenicsDayPlan() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--calisthenics-day-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuck Front Lever'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No calisthenics row on the Now card")
+            reveal(row)
+            capture(named: "cali-now-row-\(run.name)")
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the calisthenics row")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "cali-now-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// A previous run's intro may have stuck: turn it off from the sheet's
+    /// options so the invite card shows.
+    private func turnOffCalisthenicsIfOn() {
+        let card = app.buttons["calisthenics-card"]
+        guard card.waitForExistence(timeout: 3) else { return }
+        reveal(card)
+        card.tap()
+        let options = app.buttons["Options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let off = app.buttons["Turn off calisthenics"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        off.tap()
+    }
+
+    func test_captureHoldLogging() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let start = app.buttons["Empty workout"]
+            reveal(start)
+            start.tap()
+            let add = app.buttons["Add exercise"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Tuck Front Lever")
+            let exercise = app.staticTexts["Tuck Front Lever"].firstMatch
+            XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+            exercise.tap()
+            let commit = app.buttons["Add (1)"]
+            XCTAssertTrue(commit.waitForExistence(timeout: 5))
+            commit.tap()
+            let addSet = app.buttons["Add set"]
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            reveal(addSet)
+            addSet.tap()
+
+            let hold = app.buttons["workout-hold-1"]
+            reveal(hold)
+            capture(named: "hold-\(run.name)-01-idle")
+
+            hold.tap()
+            Thread.sleep(forTimeInterval: 2.5)
+            capture(named: "hold-\(run.name)-02-get-ready")
+            // Past the five-second get-ready count and into the hold.
+            Thread.sleep(forTimeInterval: 6)
+            capture(named: "hold-\(run.name)-02-running")
+            reveal(hold)
+            hold.tap()
+            let first = app.buttons["workout-complete-1"]
+            XCTAssertEqual(first.label, "Set 1 complete")
+            capture(named: "hold-\(run.name)-03-logged")
+
+            let seconds = app.buttons["workout-seconds-2"]
+            reveal(seconds)
+            seconds.tap()
+            let done = app.buttons["set-picker-done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            capture(named: "hold-\(run.name)-04-wheel")
+            done.tap()
+
+            let options = app.buttons["Options for set 1"]
+            scrollOnScreen(options)
+            options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let hurt = app.descendants(matching: .any)["Hurt a joint"].firstMatch
+            XCTAssertTrue(hurt.waitForExistence(timeout: 5))
+            hurt.tap()
+            XCTAssertEqual(options.value as? String, "Joint pain marked")
+            capture(named: "hold-\(run.name)-05-pain")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
 
     /// The live muscle progress card under the set panel: two lifts, the
     /// first one two sets in, so the map, percentage and bars all show.
@@ -902,6 +1612,273 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Today's "At a glance" trio: Swedish dark and light, English, and
+    /// the largest text size. The first frame is grabbed as soon as the
+    /// card exists, mid count-up, so the motion can be checked too.
+    func test_captureAtAGlance() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let trio = app.descendants(matching: .any)["hero-trio"].firstMatch
+            if trio.waitForExistence(timeout: 15) {
+                attach(trio.screenshot(), named: "glance-\(run.name)-00-motion")
+            }
+            app.dismissOverlaysIfNeeded()
+            // The card sits low on Today; bring it clear of the tab bar.
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if findByScrolling(ring) {
+                drag(by: app.windows.firstMatch.frame.midY - trio.frame.midY)
+            }
+            capture(named: "glance-\(run.name)-01-today")
+            if trio.exists {
+                attach(trio.screenshot(), named: "glance-\(run.name)-02-card")
+            }
+            app.terminate()
+        }
+    }
+
+    /// The morning sleep sheet: mid-charge, settled, and scrolled to the
+    /// night card, in Swedish light/dark, English and at AX XXXL.
+    func test_captureMorningSleep() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let fixture = ["--morning-sleep-fixture"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish + fixture),
+            ("sv-light", "light", swedish + fixture),
+            ("en-dark", "dark", fixture),
+            ("sv-xxxl", "dark", swedish + fixture + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let sheet = app.descendants(matching: .any)["morning-sleep"].firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 20), "morning sleep sheet never appeared")
+            Thread.sleep(forTimeInterval: 0.9)
+            attach(app.screenshot(), named: "morning-\(run.name)-00-charging")
+            Thread.sleep(forTimeInterval: 2.5)
+            attach(app.screenshot(), named: "morning-\(run.name)-01-top")
+            sheet.swipeUp()
+            capture(named: "morning-\(run.name)-02-night")
+            sheet.swipeUp()
+            capture(named: "morning-\(run.name)-03-end")
+            // Close it and open the live Energy ring underneath.
+            app.buttons["morning-sleep-close"].firstMatch.tap()
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if ring.waitForExistence(timeout: 10), findByScrolling(ring) {
+                ring.tap()
+                let energy = app.descendants(matching: .any)["energy-day"].firstMatch
+                if energy.waitForExistence(timeout: 10) {
+                    capture(named: "morning-\(run.name)-04-energy")
+                    app.swipeUp()
+                    capture(named: "morning-\(run.name)-05-energy-factors")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// The Energy and Sleep sheets from Today's rings: charts first, the
+    /// why at the foot with "Read more" opened, in Swedish light/dark,
+    /// English and at AX XXXL.
+    func test_captureEnergySleepSheets() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            for ring in ["recovery", "sleep"] {
+                launch(appearance: run.appearance, extraArguments: run.arguments)
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+                app.dismissOverlaysIfNeeded()
+                let button = app.buttons["hero-ring-\(ring)"].firstMatch
+                XCTAssertTrue(button.waitForExistence(timeout: 15))
+                if findByScrolling(button) { button.tap() }
+                Thread.sleep(forTimeInterval: 1.5)
+                captureScrolled(prefix: "sheets-\(run.name)-\(ring)", maxPages: 6)
+                let more = app.buttons["hero-explainer-more"].firstMatch
+                if more.waitForExistence(timeout: 3) {
+                    more.tap()
+                    Thread.sleep(forTimeInterval: 0.8)
+                    app.swipeUp()
+                    capture(named: "sheets-\(run.name)-\(ring)-more")
+                }
+                app.terminate()
+            }
+        }
+    }
+
+    /// Batch A of the glance refresh: Today's Daily goals and Atlas Score,
+    /// the Meals macro card, and Profile's level card, each brought
+    /// mid-screen and captured as a card.
+    func test_captureRingHeroes() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], meals: String, profile: String)] = [
+            ("sv-dark", "dark", swedish, "Måltider", "Öppna profil"),
+            ("sv-light", "light", swedish, "Måltider", "Öppna profil"),
+            ("en-dark", "dark", [], "Meals", "Open profile"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let hero = app.descendants(matching: .any)["today-hero"].firstMatch
+            if hero.waitForExistence(timeout: 15) {
+                attach(hero.screenshot(), named: "rings-\(run.name)-00-motion")
+            }
+            app.dismissOverlaysIfNeeded()
+            captureCard("today-hero", named: "rings-\(run.name)-01-goals")
+            captureCard("atlas-score", named: "rings-\(run.name)-02-score")
+
+            let meals = app.tabBars.buttons[run.meals]
+            if meals.waitForExistence(timeout: 5) {
+                meals.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("macro-summary", named: "rings-\(run.name)-03-macros")
+            }
+
+            let profile = app.buttons[run.profile].firstMatch
+            if profile.waitForExistence(timeout: 5) {
+                profile.tap()
+                captureCard("profile-level", named: "rings-\(run.name)-04-level")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Batch B of the glance refresh: Biology's age dial, sleep ring and
+    /// movement rings.
+    func test_captureBiologyRings() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], biology: String)] = [
+            ("sv-dark", "dark", swedish, "Biologi"),
+            ("sv-light", "light", swedish, "Biologi"),
+            ("en-dark", "dark", [], "Biology"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("bio-age-hero", named: "bio-\(run.name)-01-age")
+                captureCard("sleep-rhythm", named: "bio-\(run.name)-02-sleep")
+                captureCard("movement-card", named: "bio-\(run.name)-03-movement")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Batch C of the glance refresh: bars and lines. Train's week, the
+    /// biomarker sparklines, last night's vitals and Today's doses.
+    func test_captureBarsAndLines() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], train: String, biology: String)] = [
+            ("sv-dark", "dark", swedish, "Träning", "Biologi"),
+            ("sv-light", "light", swedish, "Träning", "Biologi"),
+            ("en-dark", "dark", [], "Train", "Biology"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("daily-plan", named: "bars-\(run.name)-01-doses")
+
+            let train = app.tabBars.buttons[run.train]
+            if train.waitForExistence(timeout: 10) {
+                train.tap()
+                app.dismissOverlaysIfNeeded()
+                discardLeftoverWorkout()
+                captureCard("train-weekly-goal", named: "bars-\(run.name)-02-week")
+            }
+
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("nightly-vitals", named: "bars-\(run.name)-03-vitals")
+                captureCard("biomarker-tile", named: "bars-\(run.name)-04-biomarker")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Batch D of the glance refresh: the marked section headers on Today
+    /// and Meals, the lighter protein amber and training-load history bars
+    /// (checked in the sv-light run), and Profile's header on the glance
+    /// surface.
+    func test_captureConsistency() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], meals: String, biology: String, profile: String)] = [
+            ("sv-dark", "dark", swedish, "Måltider", "Biologi", "Öppna profil"),
+            ("sv-light", "light", swedish, "Måltider", "Biologi", "Öppna profil"),
+            ("en-dark", "dark", [], "Meals", "Biology", "Open profile"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("daily-plan", named: "cons-\(run.name)-01-today-headers")
+
+            let meals = app.tabBars.buttons[run.meals]
+            if meals.waitForExistence(timeout: 10) {
+                meals.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("macro-summary", named: "cons-\(run.name)-02-meals-protein")
+                captureCard("meals-diary", named: "cons-\(run.name)-03-meals-headers")
+            }
+
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("training-load", named: "cons-\(run.name)-04-training-load")
+            }
+
+            let profile = app.buttons[run.profile].firstMatch
+            if profile.waitForExistence(timeout: 5) {
+                profile.tap()
+                captureCard("profile-header", named: "cons-\(run.name)-05-profile-header")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Scrolls a card mid-screen, then attaches the screen and the card.
+    private func captureCard(_ identifier: String, named name: String) {
+        let card = app.descendants(matching: .any)[identifier].firstMatch
+        guard findByScrolling(card) else { return }
+        let window = app.windows.firstMatch.frame
+        // A card taller than most of the screen goes to the top instead,
+        // under the navigation bar, so its head isn't cut off.
+        let target = card.frame.height > window.height * 0.6
+            ? window.minY + window.height * 0.15 + card.frame.height / 2
+            : window.midY
+        drag(by: target - card.frame.midY)
+        Thread.sleep(forTimeInterval: 1.5)
+        capture(named: "\(name)-screen")
+        attach(card.screenshot(), named: "\(name)-card")
+    }
+
     /// Today's Recovery sheet with an overnight vital outside its range.
     func test_captureRecoveryStrain() {
         for appearance in ["dark", "light"] {
@@ -914,6 +1891,399 @@ final class ScreenshotTests: XCTestCase {
             ring.tap()
             Thread.sleep(forTimeInterval: 1.0)
             captureScrolled(prefix: "strain-\(appearance)", maxPages: 3)
+            app.terminate()
+        }
+    }
+
+    /// The habit editor on one page: an existing habit's record and its
+    /// read-back, each section in turn, the exact-time wheel, the per-week
+    /// count, the goal counter and the look choices; then a new habit.
+    func test_captureHabitEditor() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "edit": "Redigera vana", "new": "Ny vana", "add": "Lägg till",
+              "perWeek": "Per vecka", "goal": "Räkna mot ett antal", "look": "Utseende", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
+              "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
+              "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
+            // The suggestion card above the rows can push the first one down.
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
+            capture(named: "habit-editor-\(run.name)-00-list")
+
+            floss.tap()
+            XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
+            capture(named: "habit-editor-\(run.name)-01-top")
+            // The fixture reminds half an hour before bed, so its offsets show.
+            app.swipeUp()
+            capture(named: "habit-editor-\(run.name)-02-schedule-reminder")
+
+            let perWeek = app.buttons[label("perWeek")].firstMatch
+            reveal(perWeek)
+            perWeek.tap()
+            capture(named: "habit-editor-\(run.name)-03-per-week")
+
+            let goal = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label("goal"))).firstMatch
+            reveal(goal)
+            goal.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-editor-\(run.name)-04-goal")
+
+            // The open time wheel fills the middle at XXXL and eats a
+            // centred swipe, so scroll from the sheet's side margin.
+            let look = app.staticTexts[label("look")].firstMatch
+            XCTAssertTrue(look.waitForExistence(timeout: 10))
+            for _ in 0..<12 where !look.isHittable { marginSwipeUp() }
+            XCTAssertTrue(look.isHittable, "Couldn't scroll to the Look section")
+            marginSwipeUp()
+            capture(named: "habit-editor-\(run.name)-05-look")
+            marginSwipeUp()
+            capture(named: "habit-editor-\(run.name)-06-bottom")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newHabit = app.buttons[label("new")].firstMatch
+            XCTAssertTrue(newHabit.waitForExistence(timeout: 5), "The add menu didn't open")
+            newHabit.tap()
+            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "New habit didn't open the editor")
+            app.typeText("Brush teeth")
+            capture(named: "habit-editor-\(run.name)-07-new")
+            app.terminate()
+        }
+    }
+
+    /// Reminders tied to the day: the list row naming "Before bed", the
+    /// editor's anchor chips with their offsets and the "Tonight about"
+    /// line, then after waking and after work (the fixture has work hours).
+    func test_captureHabitAnchors() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "edit": "Redigera vana", "beforeBed": "Påminn mig före läggdags",
+              "afterWake": "Påminn mig när du vaknat", "afterWork": "Påminn mig efter jobbet",
+              "offset": "45 min före läggdags", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
+            // The suggestion card above the rows can push the first one down.
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
+            capture(named: "habit-anchors-\(run.name)-00-list")
+
+            floss.tap()
+            XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
+            let beforeBed = app.buttons[label("beforeBed")].firstMatch
+            revealByMargin(beforeBed)
+            XCTAssertTrue(beforeBed.exists, "The anchor chips didn't show")
+            capture(named: "habit-anchors-\(run.name)-01-before-bed")
+
+            let offset = app.buttons[label("offset")].firstMatch
+            revealByMargin(offset)
+            offset.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-02-offset")
+
+            let afterWake = app.buttons[label("afterWake")].firstMatch
+            revealByMargin(afterWake)
+            afterWake.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-03-after-waking")
+
+            let afterWork = app.buttons[label("afterWork")].firstMatch
+            revealByMargin(afterWork)
+            afterWork.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-04-after-work")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+            app.terminate()
+        }
+    }
+
+    /// The one reminder suggestion above the habit rows: the fixture's
+    /// Stretch is done shortly before bed, so the card offers a before-bed
+    /// reminder; Yes takes it, the card leaves and the row names it.
+    func test_captureHabitSuggestion() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "beforeBed": "Före läggdags"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let card = app.descendants(matching: .any)["habit-suggestion"].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "The fixture's suggestion didn't show")
+            capture(named: "habit-suggestion-\(run.name)-00-card")
+
+            let yes = app.buttons["habit-suggestion-yes"].firstMatch
+            reveal(yes)
+            yes.tap()
+            XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Yes didn't take the suggestion")
+            let stretch = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Stretch' AND label CONTAINS %@", label("beforeBed")
+            )).firstMatch
+            scrollToTop()
+            XCTAssertTrue(findByScrolling(stretch), "Stretch's row didn't name its new reminder")
+            capture(named: "habit-suggestion-\(run.name)-01-taken")
+            app.terminate()
+        }
+    }
+
+    /// Forgiving streaks: the list with Floss let go yesterday and water
+    /// done as the 2-minute version, a row's menu with the 2-minute
+    /// version and "Not today", the row let go, and Close the day asking
+    /// about the habits still open. Stretch is only due on weekdays, so a
+    /// weekend run opens Floss's menu, whose "Not today" is used up.
+    func test_captureHabitForgiving() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "short": "2-minutersversion", "notToday": "Inte idag"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+        ]
+        let isWeekend = Calendar.current.isDateInWeekend(Date())
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let name = isWeekend ? "Floss before bed" : "Stretch"
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(findByScrolling(row), "The fixture's habits didn't load")
+            capture(named: "habit-forgiving-\(run.name)-00-list")
+
+            row.press(forDuration: 1.0)
+            let short = app.buttons[label("short")].firstMatch
+            XCTAssertTrue(short.waitForExistence(timeout: 5), "The row's menu has no 2-minute version")
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-forgiving-\(run.name)-01-menu")
+            let notToday = app.buttons[label("notToday")].firstMatch
+            if !isWeekend {
+                XCTAssertTrue(notToday.exists, "The row's menu has no Not today")
+                notToday.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "habit-forgiving-\(run.name)-02-let-go")
+            } else {
+                // Close the menu without picking an item.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture", "--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Close the day' OR label CONTAINS 'Avsluta dagen'"
+            )).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let habits = app.descendants(matching: .any)["close-day-habits"].firstMatch
+            XCTAssertTrue(habits.waitForExistence(timeout: 5), "Close the day didn't list the habits still open")
+            reveal(app.buttons["close-day-habit-done"].firstMatch)
+            capture(named: "habit-forgiving-\(run.name)-03-close-day")
+            app.terminate()
+        }
+    }
+
+    /// Reminders under the habits: the list with its section, the add
+    /// menu, a new reminder with each repeat, and an existing one.
+    func test_captureLifeReminders() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "add": "Lägg till", "newReminder": "Ny påminnelse", "editReminder": "Redigera påminnelse",
+              "interval": "Intervall", "monthly": "Månadsvis", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let bills = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pay bills'")).firstMatch
+            XCTAssertTrue(findByScrolling(bills), "The fixture's reminders didn't load")
+            capture(named: "life-reminders-\(run.name)-00-list")
+
+            scrollToTop()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newReminder = app.buttons[label("newReminder")].firstMatch
+            XCTAssertTrue(newReminder.waitForExistence(timeout: 5), "The add menu didn't open")
+            capture(named: "life-reminders-\(run.name)-01-menu")
+            newReminder.tap()
+            XCTAssertTrue(app.navigationBars[label("newReminder")].waitForExistence(timeout: 5), "New reminder didn't open the editor")
+            // Return puts the keyboard away so the When and Repeat
+            // sections are in view, not hidden behind it.
+            app.typeText("Water the plants\n")
+            capture(named: "life-reminders-\(run.name)-02-new")
+
+            let interval = app.buttons[label("interval")].firstMatch
+            reveal(interval)
+            interval.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "life-reminders-\(run.name)-03-interval")
+
+            let monthly = app.buttons[label("monthly")].firstMatch
+            reveal(monthly)
+            monthly.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-04-monthly")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let sheets = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Change bed sheets'")).firstMatch
+            XCTAssertTrue(findByScrolling(sheets))
+            sheets.tap()
+            XCTAssertTrue(app.navigationBars[label("editReminder")].waitForExistence(timeout: 5), "Tapping a reminder didn't open its editor")
+            capture(named: "life-reminders-\(run.name)-05-edit")
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-06-edit-bottom")
+            app.terminate()
+        }
+    }
+
+    /// The template library: the add menu's first item, the gallery's top
+    /// with its 3-to-5 line, Floss opened in the editor with Before bed
+    /// chosen, the Home group (the fixture's bed sheets show as added), and
+    /// the empty Habits tab's featured templates.
+    func test_captureHabitTemplates() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "add": "Lägg till", "fromTemplates": "Från mallar", "templates": "Mallar",
+              "new": "Ny vana", "beforeBed": "Påminn mig före läggdags", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "add": "Add", "fromTemplates": "From templates", "templates": "Templates",
+              "new": "New habit", "beforeBed": "Remind me before bed", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "add": "Add", "fromTemplates": "From templates", "templates": "Templates",
+              "new": "New habit", "beforeBed": "Remind me before bed", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let fromTemplates = app.buttons[label("fromTemplates")].firstMatch
+            XCTAssertTrue(fromTemplates.waitForExistence(timeout: 5), "The add menu has no From templates")
+            capture(named: "habit-templates-\(run.name)-00-menu")
+
+            fromTemplates.tap()
+            XCTAssertTrue(app.navigationBars[label("templates")].waitForExistence(timeout: 5), "From templates didn't open the library")
+            capture(named: "habit-templates-\(run.name)-01-gallery")
+
+            // Evening comes before Home, so Floss is opened on the way
+            // down; coming back up leaves tiles under the title bar.
+            // The grid is lazy: at large text Floss doesn't exist until
+            // scrolled to, and a frame read mid-scroll can be a neighbour's.
+            let floss = app.buttons["template-floss"].firstMatch
+            // Tap it where scrolling found it: a drag inside the sheet
+            // left its reported frame behind and the tap missed.
+            XCTAssertTrue(findByScrolling(floss), "The gallery has no Floss")
+            floss.tap()
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
+            let beforeBed = app.buttons[label("beforeBed")].firstMatch
+            revealByMargin(beforeBed)
+            // The chip's selected trait doesn't always reach XCUI, so the
+            // shot is the check that Before bed is chosen.
+            capture(named: "habit-templates-\(run.name)-02-floss")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let home = app.descendants(matching: .any)["template-group-home"].firstMatch
+            reveal(home)
+            let sheets = app.buttons["template-bed-sheets"].firstMatch
+            reveal(sheets)
+            // Lift the group's heading to the top so the shot shows Home.
+            // From the side margin: a drag that starts on a tile opens it.
+            if home.frame.minY > height * 0.35 {
+                let window = app.windows.firstMatch
+                let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(
+                    CGVector(dx: 0, dy: -(home.frame.minY - height * 0.18))
+                ), withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            capture(named: "habit-templates-\(run.name)-03-home")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let emptyTab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(emptyTab.waitForExistence(timeout: 10))
+            emptyTab.tap()
+            let seeAll = app.buttons["see-all-templates"].firstMatch
+            XCTAssertTrue(findByScrolling(seeAll), "The empty Habits tab didn't list templates")
+            capture(named: "habit-templates-\(run.name)-04-empty")
             app.terminate()
         }
     }
@@ -1103,6 +2473,93 @@ final class ScreenshotTests: XCTestCase {
     /// the step layout: the list untouched, then with step 1 ticked, then
     /// cooking mode on a step with a timer (idle and running) and on a
     /// later step.
+    /// The seasonings under a recipe's ingredients (needed ones, then the
+    /// optional extras), the method line that lists them, and cooking mode
+    /// with an optional one on its step.
+    func test_captureRecipeSeasonings() {
+        let variants: [(name: String, appearance: String, args: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["meals": "Måltider", "title": "Lax med rostade rotfrukter", "seasonings": "Kryddor",
+              "method": "Gör så här", "cook": "Laga steg för steg", "next": "Nästa steg"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["meals": "Meals", "title": "Salmon with roasted root vegetables", "seasonings": "Seasonings",
+              "method": "Method", "cook": "Cook step by step", "next": "Next step"]),
+        ]
+        for variant in variants {
+            let label = { (key: String) in variant.labels[key] ?? key }
+            launch(appearance: variant.appearance,
+                   extraArguments: variant.args + ["--recipe-fixture", "prep-salmon-root-vegetables"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons[label("meals")]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            XCTAssertTrue(app.staticTexts[label("title")].firstMatch.waitForExistence(timeout: 10))
+
+            let seasonings = app.staticTexts[label("seasonings")].firstMatch
+            XCTAssertTrue(findByScrolling(seasonings))
+            let top = app.windows.firstMatch.frame.minY + 160
+            drag(by: top - seasonings.frame.minY)
+            capture(named: "seasonings-\(variant.name)-00-list")
+
+            let method = app.staticTexts[label("method")].firstMatch
+            XCTAssertTrue(findByScrolling(method))
+            drag(by: app.windows.firstMatch.frame.minY + 120 - method.frame.minY)
+            capture(named: "seasonings-\(variant.name)-01-method")
+
+            let cook = app.buttons[label("cook")].firstMatch
+            XCTAssertTrue(findByScrolling(cook))
+            let midline = app.windows.firstMatch.frame.midY
+            if cook.frame.midY > midline { drag(by: midline - cook.frame.midY) }
+            cook.tap()
+            capture(named: "seasonings-\(variant.name)-02-cook-step1")
+            let next = app.buttons[label("next")].firstMatch
+            if next.waitForExistence(timeout: 3) {
+                next.tap()
+                next.tap()
+                capture(named: "seasonings-\(variant.name)-03-cook-step3")
+            }
+            app.terminate()
+        }
+    }
+
+    /// The three dishes rewritten after they tasted flat, in Swedish:
+    /// ingredients with seasonings, then the method.
+    func test_captureRewrittenRecipes() {
+        let dishes = [
+            ("prep-pork-tenderloin-gorgonzola-potatoes", "Fläskfilé med gorgonzolasås och potatis"),
+            ("prep-bacon-wrapped-cheese-chicken-potatoes", "Baconlindad ostfylld kycklingfilé med gräddsås och potatis"),
+            ("prep-cod-shrimp-brown-butter-potatoes", "Torskrygg med räkor, brynt smör och potatis"),
+        ]
+        for (index, dish) in dishes.enumerated() {
+            launch(appearance: "dark",
+                   extraArguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE", "--recipe-fixture", dish.0])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons["Måltider"]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            XCTAssertTrue(app.staticTexts[dish.1].firstMatch.waitForExistence(timeout: 10))
+            let top = app.windows.firstMatch.frame.minY + 120
+            // The card header is one combined element: "Ingredienser, Du
+            // har 0 av 15 ingredienser".
+            let ingredients = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH 'Ingredienser,'")).firstMatch
+            XCTAssertTrue(findByScrolling(ingredients) || findByScrollingBack(ingredients))
+            drag(by: top - ingredients.frame.minY)
+            capture(named: "rewritten-\(index)-00-ingredients")
+            let method = app.staticTexts["Gör så här"].firstMatch
+            XCTAssertTrue(findByScrolling(method))
+            drag(by: top - method.frame.minY)
+            capture(named: "rewritten-\(index)-01-method")
+            drag(by: -500)
+            capture(named: "rewritten-\(index)-02-method-end")
+            app.terminate()
+        }
+    }
+
     func test_captureRecipeSteps() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"])
@@ -1257,6 +2714,136 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The routine list from `--routines-fixture` (full body, push, pull,
+    /// legs, shoulders, abs): each card's body figure lights the muscles
+    /// its exercises work, in Swedish dark, English light and the largest
+    /// accessibility size.
+    func test_captureRoutineFigures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--routines-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            let routines = app.buttons.matching(NSPredicate(format: "label IN %@", ["Routines", "Rutiner"])).firstMatch
+            // At accessibility sizes the section pills become a menu.
+            if !routines.waitForExistence(timeout: 5) {
+                let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Section")).firstMatch
+                XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+                menu.tap()
+            }
+            XCTAssertTrue(routines.waitForExistence(timeout: 5))
+            routines.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "routine-figures-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-figures-\(variant.name)-02-more")
+            app.terminate()
+        }
+    }
+
+    /// The calisthenics figures: every ladder strip (the front lever playing
+    /// its unlock first), then every step's top and bottom, in Swedish dark,
+    /// English light and the largest text size.
+    func test_captureSkillFigures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--skill-figures-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let gallery = app.descendants(matching: .any)["skill-figures-gallery"].firstMatch
+            XCTAssertTrue(gallery.waitForExistence(timeout: 15), app.debugDescription)
+            // Mid-unlock: the ring has filled and the figure is moving into
+            // the new step.
+            captureNow(named: "skill-figures-\(variant.name)-00-unlocking", after: 1.4)
+            capture(named: "skill-figures-\(variant.name)-01-top")
+            for page in 2...12 {
+                app.swipeUp()
+                capture(named: String(format: "skill-figures-%@-%02d", variant.name, page))
+            }
+            app.terminate()
+        }
+    }
+
+    /// Swapping in a saved routine: a part swipe on the "Axlar" fixture's
+    /// military press shows Swap beside Delete, Swap opens the next-best
+    /// list with the bar | dumbbells toggle, the toggle puts the dumbbell
+    /// press in the slot, and the toast's Undo puts the bar press back.
+    func test_captureRoutineSwap() {
+        let variants: [(name: String, appearance: String, arguments: [String], words: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["press": "Stående militärpress", "Swap": "Byt", "Undo": "Ångra"]),
+            ("en-light", "light", [], ["press": "Standing Military Press", "Swap": "Swap", "Undo": "Undo"]),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["press": "Standing Military Press", "Swap": "Swap", "Undo": "Undo"]),
+        ]
+        for (number, variant) in variants.enumerated() {
+            launch(appearance: variant.appearance, extraArguments: ["--routines-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            let routines = app.buttons.matching(NSPredicate(format: "label IN %@", ["Routines", "Rutiner"])).firstMatch
+            if !routines.waitForExistence(timeout: 5) {
+                let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Section")).firstMatch
+                XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+                menu.tap()
+            }
+            XCTAssertTrue(routines.waitForExistence(timeout: 5))
+            routines.tap()
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Axlar,'")).firstMatch
+            XCTAssertTrue(findByScrolling(card))
+            card.tap()
+            let press = app.staticTexts[variant.words["press"]!].firstMatch
+            XCTAssertTrue(press.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-swap-\(variant.name)-01-routine")
+            // A slow part swipe: a fast full swipe would run Delete.
+            let window = app.windows.firstMatch.frame
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let from = origin.withOffset(CGVector(dx: window.width * 0.85, dy: press.frame.midY))
+            let to = origin.withOffset(CGVector(dx: window.width * 0.45, dy: press.frame.midY))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            let swap = app.buttons[variant.words["Swap"]!].firstMatch
+            XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "routine-swap-\(variant.name)-02-swipe")
+            swap.tap()
+            let toggle = app.buttons["workout-kit-toggle"].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-swap-\(variant.name)-03-sheet")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "routine-swap-\(variant.name)-04-swapped")
+            // The toast's Undo puts the bar press back, which also leaves
+            // the saved routine as the next run expects it. The last run
+            // has no next one, and at accessibility sizes the slower
+            // capture can outlast the toast.
+            guard number < variants.count - 1 else { app.terminate(); continue }
+            let undo = app.buttons[variant.words["Undo"]!].firstMatch
+            XCTAssertTrue(undo.waitForExistence(timeout: 3), app.debugDescription)
+            undo.tap()
+            XCTAssertTrue(press.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "routine-swap-\(variant.name)-05-undone")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.
@@ -1282,6 +2869,272 @@ final class ScreenshotTests: XCTestCase {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1)
             capture(named: "meals-diary-\(variant.name)-03-streak")
+            app.terminate()
+        }
+    }
+
+    /// The diary's pictures from `--food-pictures-fixture`: a meal scanned
+    /// from a photo shows that photo, McFlurry and a cheeseburger meal
+    /// their own food, an unknown food a neutral glyph; Swedish dark,
+    /// English light and the largest accessibility size.
+    func test_captureFoodPictures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments + ["--food-pictures-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 2)
+            capture(named: "food-pictures-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "food-pictures-\(variant.name)-02-diary")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "food-pictures-\(variant.name)-03-more")
+            app.terminate()
+        }
+    }
+
+    /// Every edit sheet from `-editorGallery <id>`, top and scrolled. One
+    /// test per variant, so each fits a Screenshots run's time budget.
+    func test_captureEditorSheetsSwedishDark() {
+        captureEditorSheets(variant: "sv-dark", appearance: "dark",
+                            arguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"])
+    }
+
+    func test_captureEditorSheetsEnglishLight() {
+        captureEditorSheets(variant: "en-light", appearance: "light", arguments: [])
+    }
+
+    func test_captureEditorSheetsLargestText() {
+        captureEditorSheets(variant: "xxxl-dark", appearance: "dark",
+                            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    private func captureEditorSheets(variant: String, appearance: String, arguments: [String]) {
+        let ids = [
+            "custom-food", "edit-nutrition", "food-portion", "meal-description",
+            "recipe-editor", "recipe-component", "replace-food", "fridge-item",
+            "workout-saved", "custom-exercise", "journal-note", "journal-history",
+            "lab-entry", "lab-scan", "protocol-note", "edit-today",
+            "edit-biomarkers", "weigh-ins",
+        ]
+        for id in ids {
+            launch(appearance: appearance, extraArguments: ["-editorGallery", id] + arguments)
+            continueAfterFailure = true
+            _ = app.wait(for: .runningForeground, timeout: 15)
+            let sheet = app.descendants(matching: .any)["editor-gallery-\(id)"].firstMatch
+            if !sheet.waitForExistence(timeout: 8) {
+                app.dismissOverlaysIfNeeded()
+                _ = sheet.waitForExistence(timeout: 5)
+            }
+            capture(named: "editor-\(id)-\(variant)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            attach(app.screenshot(), named: "editor-\(id)-\(variant)-02-scrolled")
+            app.terminate()
+        }
+    }
+
+    /// "Edit meal" on a three-food dinner from `--meal-editor-fixture`:
+    /// the food rows, then one food weighed up and one removed, then the
+    /// Add food search, in Swedish dark, English light and at the largest
+    /// accessibility size.
+    func test_captureMealEditor() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--meal-editor-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let add = app.buttons["meal-food-add"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Meal editor did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meal-editor-\(variant.name)-01-top")
+            XCTAssertTrue(findByScrolling(add), "Add food not found")
+            capture(named: "meal-editor-\(variant.name)-02-foods")
+            let more = app.buttons.matching(identifier: "meal-food-more").firstMatch
+            if more.exists && more.isHittable {
+                more.tap()
+                more.tap()
+            }
+            let removes = app.buttons.matching(identifier: "meal-food-remove")
+            if removes.count > 2 {
+                let last = removes.element(boundBy: 2)
+                if last.isHittable { last.tap() }
+            }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meal-editor-\(variant.name)-03-edited")
+            if add.isHittable {
+                add.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "meal-editor-\(variant.name)-04-add")
+                // Smart search: an amount plus a Swedish word finds the
+                // seeded "Chicken rice bowl" lunch and adds 200 g of it.
+                let field = app.searchFields.firstMatch
+                if field.waitForExistence(timeout: 5) {
+                    field.tap()
+                    field.typeText(variant.name.hasPrefix("sv") ? "200 g kyckling" : "200g chiken")
+                    Thread.sleep(forTimeInterval: 2.5)
+                    let hit = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Chicken rice bowl")).firstMatch
+                    if hit.waitForExistence(timeout: 5) && hit.isHittable { hit.tap() }
+                    Thread.sleep(forTimeInterval: 1)
+                    capture(named: "meal-editor-\(variant.name)-05-smart-search")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// Logging food in words: "Type or dictate" in Log food, the words sheet with its Dictate row, and
+    /// "Add food by text or voice" on a scan review with its sheet, in
+    /// Swedish dark, English light and at the largest accessibility size.
+    func test_captureTypeOrDictate() {
+        let variants: [(name: String, appearance: String, arguments: [String], sv: Bool)] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], true),
+            ("en-light", "light", [], false),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], false),
+        ]
+        for variant in variants {
+            func label(_ en: String, _ sv: String) -> String { variant.sv ? sv : en }
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let logFood = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logFood), "Log food not found")
+            logFood.tap()
+            let words = app.buttons[label("Type or dictate", "Skriv eller diktera")].firstMatch
+            XCTAssertTrue(words.waitForExistence(timeout: 5), "Type or dictate missing from Log food")
+            capture(named: "words-\(variant.name)-02-menu")
+            words.tap()
+            // The one-time AI sharing consent comes first on a fresh install.
+            let allow = app.buttons[label("Allow", "Tillåt")].firstMatch
+            if allow.waitForExistence(timeout: 3) { allow.tap() }
+            let field = app.descendants(matching: .any)["meal-description-field"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "Words sheet did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-03-sheet")
+            // Focus on appear can be lost when the consent sheet closes first.
+            field.tap()
+            field.typeText(label("Double cheeseburger medium meal with a Fanta", "Dubbel cheeseburgare mellanmeny med Fanta"))
+            Thread.sleep(forTimeInterval: 0.5)
+            capture(named: "words-\(variant.name)-04-typed")
+            app.terminate()
+
+            launch(appearance: variant.appearance, extraArguments: ["--food-review-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let mealsAgain = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(mealsAgain.waitForExistence(timeout: 10))
+            mealsAgain.tap()
+            let logAgain = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logAgain))
+            logAgain.tap()
+            let scan = app.buttons[label("Scan meal photo", "Skanna måltidsfoto")].firstMatch
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            scan.tap()
+            let resume = app.buttons[label("Resume review", "Fortsätt granskningen")].firstMatch
+            XCTAssertTrue(resume.waitForExistence(timeout: 10))
+            resume.tap()
+            let add = app.buttons["meal-scan-add-words"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Add food by text or voice missing from the review")
+            for _ in 0..<5 where !add.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-05-review-add")
+            add.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["meal-description-dictate"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-06-add-sheet")
+            app.terminate()
+        }
+    }
+
+    /// Barcodes after a meal photo, from `--package-scan-fixture`: the
+    /// review's "Scan package barcodes" row, the package found and matched
+    /// to the scan's yoghurt, the plate with it ticked, and the review row
+    /// "From the package" with the scan's grams kept, in Swedish dark,
+    /// English light and at the largest accessibility size.
+    func test_capturePackageScan() {
+        let variants: [(name: String, appearance: String, arguments: [String], sv: Bool)] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], true),
+            ("en-light", "light", [], false),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], false),
+        ]
+        for variant in variants {
+            func label(_ en: String, _ sv: String) -> String { variant.sv ? sv : en }
+            launch(appearance: variant.appearance,
+                   extraArguments: ["--food-review-fixture", "--package-scan-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let logFood = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logFood), "Log food not found")
+            logFood.tap()
+            let scan = app.buttons[label("Scan meal photo", "Skanna måltidsfoto")].firstMatch
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            scan.tap()
+            let resume = app.buttons[label("Resume review", "Fortsätt granskningen")].firstMatch
+            XCTAssertTrue(resume.waitForExistence(timeout: 10))
+            resume.tap()
+            let packages = app.buttons["meal-scan-packages"].firstMatch
+            XCTAssertTrue(packages.waitForExistence(timeout: 10), "Scan package barcodes missing from the review")
+            for _ in 0..<6 where !packages.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-01-review-row")
+            packages.tap()
+            let digits = app.descendants(matching: .any)["package-scan-digits"].firstMatch
+            XCTAssertTrue(digits.waitForExistence(timeout: 10), "Package scan sheet did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-02-sheet")
+            digits.tap()
+            digits.typeText("7300000000011")
+            app.buttons["package-scan-look-up"].firstMatch.tap()
+            let use = app.buttons["package-scan-use"].firstMatch
+            XCTAssertTrue(use.waitForExistence(timeout: 10), "Package was not found")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-03-found")
+            use.tap()
+            XCTAssertTrue(app.staticTexts[label("From the package", "Från förpackningen")].firstMatch
+                .waitForExistence(timeout: 5), "The plate did not mark the yoghurt as from the package")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-04-plate")
+            // The granola is at home: one tap instead of a scan.
+            let fridgeRow = app.buttons["package-scan-fridge"].firstMatch
+            XCTAssertTrue(fridgeRow.waitForExistence(timeout: 5), "Fridge products missing from the package sheet")
+            for _ in 0..<4 where !fridgeRow.isHittable { app.swipeUp() }
+            capture(named: "packages-\(variant.name)-04b-fridge")
+            fridgeRow.tap()
+            XCTAssertTrue(use.waitForExistence(timeout: 5), "Fridge product did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-04c-fridge-found")
+            use.tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.swipeUp()
+            capture(named: "packages-\(variant.name)-04d-plate-two")
+            app.buttons["package-scan-done"].firstMatch.tap()
+            let packaged = app.staticTexts["Grekisk yoghurt 10 %"].firstMatch
+            Thread.sleep(forTimeInterval: 1)
+            for _ in 0..<6 where !(packaged.exists && packaged.isHittable) { app.swipeDown() }
+            capture(named: "packages-\(variant.name)-05-review-matched")
             app.terminate()
         }
     }
@@ -1328,6 +3181,32 @@ final class ScreenshotTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1.5)
                 capture(named: "shopping-\(variant.name)-04-finish")
             }
+            app.terminate()
+        }
+    }
+
+    /// The weekly fiber line under the Meals tab's diary, in
+    /// Swedish dark, English light and the largest text size.
+    /// `--fiber-line-fixture` reads the last week as 17 g a day.
+    func test_captureFiberLine() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--fiber-line-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let line = app.staticTexts
+                .matching(NSPredicate(format: "label CONTAINS '17 g a day' OR label CONTAINS '17 g/dag'"))
+                .firstMatch
+            XCTAssertTrue(findByScrolling(line), "No weekly fiber line under the diary")
+            capture(named: "fiber-line-\(variant.name)")
             app.terminate()
         }
     }
@@ -1585,6 +3464,14 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
+    private func findByScrollingBack(_ element: XCUIElement) -> Bool {
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            app.swipeDown()
         }
         return element.exists && element.isHittable
     }
@@ -1865,6 +3752,37 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Scrolls a sheet up by dragging in its left margin, clear of
+    /// wheels and other controls that would take a centred swipe.
+    /// `reveal` for sheets with an open time wheel: scrolls from the
+    /// side margin so the wheel never takes the swipe.
+    private func revealByMargin(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for dy in [(0.75, 0.3), (0.3, 0.75)] {
+            for _ in 0..<8 where !element.isHittable {
+                let window = app.windows.firstMatch
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.0))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.1)))
+            }
+        }
+        XCTAssertTrue(element.isHittable)
+        // Then lift it into the upper half, so what opens under it (offset
+        // pills, the tonight line) is in the shot and not under Save.
+        let height = app.windows.firstMatch.frame.height
+        for _ in 0..<6 where element.frame.midY > height * 0.4 {
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)))
+        }
+    }
+
+    private func marginSwipeUp() {
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
     private func reveal(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         // Search downward first, then back up for rows that keyboard
@@ -2082,7 +4000,11 @@ final class ScreenshotTests: XCTestCase {
     private func capture(named name: String) {
         // Let the screen settle past its appear animation before grabbing.
         Thread.sleep(forTimeInterval: 1.0)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attach(app.screenshot(), named: name)
+    }
+
+    private func attach(_ screenshot: XCUIScreenshot, named name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

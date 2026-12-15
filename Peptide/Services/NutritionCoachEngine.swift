@@ -8,7 +8,9 @@ enum NutritionCoachEngine {
 
     struct Summary: Equatable, Sendable {
         let days: Int
-        /// Days in the window with any calories logged.
+        /// Days in the window logged in full: at least
+        /// `AdaptiveTDEEEngine.minLoggedDayKcal`, as the expenditure
+        /// estimate counts them.
         let loggedDays: Int
         let targets: NutritionTargets?
         let averageCalories: Int?
@@ -27,6 +29,15 @@ enum NutritionCoachEngine {
         var phase: DietPhase?
         /// Whether the saved targets move with the estimate.
         var targetsFollowEstimate = false
+        /// The window's fiber average a day, when low
+        /// (`MicronutrientEngine.lowWeeklyFiber`).
+        var lowFiberG: Double?
+        /// Window days left out: paused or marked incomplete
+        /// (`UncountedDaysEngine`).
+        var uncountedDays = 0
+        /// Window days with something logged but too little to be a full
+        /// day (a lone coffee), left out of the averages.
+        var partialLogDays = 0
     }
 
     static let weightWindowDays = 14
@@ -43,10 +54,13 @@ enum NutritionCoachEngine {
         // The `days` complete days before today. Today's log is still
         // partial, so a lunchtime breakfast would read as a full day and
         // pull the averages down (as AdaptiveTDEEEngine also avoids).
-        let window = (0..<max(days, 0)).compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
-        let logged = window
+        let fullWindow = (0..<max(days, 0)).compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
+        let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
+        let window = fullWindow.filter { !UncountedDaysEngine.contains(uncounted, $0, calendar: calendar) }
+        let consumed = window
             .map { LifestyleDataLogic.consumption(in: profile, for: $0, calendar: calendar) }
             .filter { $0.caloriesKcal > 0 }
+        let logged = consumed.filter { $0.caloriesKcal >= AdaptiveTDEEEngine.minLoggedDayKcal }
 
         func average(_ value: (DailyConsumption) -> Int) -> Int? {
             guard !logged.isEmpty else { return nil }
@@ -59,8 +73,10 @@ enum NutritionCoachEngine {
         } ?? 0
 
         let weightCutoff = calendar.date(byAdding: .day, value: -weightWindowDays, to: today) ?? today
+        let settling = UncountedDaysEngine.weighInDayKeys(of: profile, calendar: calendar)
         let weights = profile.weightHistory
             .filter { $0.date >= weightCutoff && $0.date <= now }
+            .filter { !UncountedDaysEngine.contains(settling, $0.date, calendar: calendar) }
             .sorted { $0.date < $1.date }
         let weightTrend: (change: Double, span: Int)? = {
             guard let first = weights.first, let last = weights.last, weights.count >= 2 else { return nil }
@@ -81,7 +97,12 @@ enum NutritionCoachEngine {
             weightSpanDays: weightTrend?.span,
             expenditure: expenditure,
             phase: profile.dietPhase,
-            targetsFollowEstimate: targetsFollowEstimate
+            targetsFollowEstimate: targetsFollowEstimate,
+            lowFiberG: MicronutrientEngine.lowWeeklyFiber(window.map {
+                LifestyleDataLogic.mealEntries(in: profile, for: $0, calendar: calendar)
+            }),
+            uncountedDays: fullWindow.count - window.count,
+            partialLogDays: consumed.count - logged.count
         )
     }
 
@@ -94,17 +115,26 @@ enum NutritionCoachEngine {
         } else {
             lines.append("Daily targets: not set.")
         }
-        lines.append("Days with food logged: \(summary.loggedDays) of \(summary.days).")
+        lines.append("Fully logged days: \(summary.loggedDays) of \(summary.days).")
+        if summary.partialLogDays > 0 {
+            lines.append("Days with only a partial log (under \(AdaptiveTDEEEngine.minLoggedDayKcal) kcal), left out of these numbers: \(summary.partialLogDays).")
+        }
+        if summary.uncountedDays > 0 {
+            lines.append("Days left out of these numbers (paused or marked incomplete by the user): \(summary.uncountedDays).")
+        }
         if let calories = summary.averageCalories,
            let protein = summary.averageProteinG,
            let carbs = summary.averageCarbsG,
            let fat = summary.averageFatG {
             lines.append("Average on logged days: \(calories) kcal, protein \(protein) g, carbs \(carbs) g, fat \(fat) g.")
         } else {
-            lines.append("Average intake: no meals logged this week.")
+            lines.append("Average intake: no fully logged days this week.")
         }
         if let targets = summary.targets, summary.loggedDays > 0 {
             lines.append("Protein target (\(targets.proteinG) g) reached on \(summary.proteinDaysHit) of \(summary.loggedDays) logged days.")
+        }
+        if let fiber = summary.lowFiberG {
+            lines.append("Fiber: \(Int(fiber.rounded())) g a day on fully logged days, under \(Int(MicronutrientEngine.lowFiberG)) g.")
         }
         if let phase = summary.phase {
             lines.append(phaseLine(phase))

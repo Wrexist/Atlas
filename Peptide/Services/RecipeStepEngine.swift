@@ -16,7 +16,10 @@ enum RecipeStepEngine {
 
     struct StepIngredient: Hashable, Sendable {
         let name: String
-        let grams: Int
+        /// "450 g", "1 tsk", "2 st".
+        let amount: String
+        /// An optional seasoning: adds something, not needed.
+        var isOptional = false
     }
 
     struct StepTimer: Hashable, Sendable {
@@ -35,13 +38,17 @@ enum RecipeStepEngine {
             let firstUses = ingredientIndices(in: text, names: names, swedish: swedish).filter { !gathered.contains($0) }
             gathered.formUnion(firstUses)
             let used = firstUses.map { position in
-                let ingredient = recipe.ingredients[position]
-                return StepIngredient(
-                    name: names[position],
-                    grams: RecipeLibraryEngine.displayGrams(RecipeLibraryEngine.grams(ingredient, servings: servings))
+                let grams = RecipeLibraryEngine.displayGrams(RecipeLibraryEngine.grams(recipe.ingredients[position], servings: servings))
+                return StepIngredient(name: names[position], amount: "\(grams) g")
+            }
+            let seasonings = recipe.seasonings.filter { $0.step == index }.map {
+                StepIngredient(
+                    name: $0.displayName(locale: locale),
+                    amount: RecipeLibraryEngine.seasoningAmount($0, servings: servings, locale: locale),
+                    isOptional: $0.optional
                 )
             }
-            return Step(id: index, text: text, ingredients: used, timers: timers(in: text))
+            return Step(id: index, text: text, ingredients: used + seasonings, timers: timers(in: text))
         }
     }
 

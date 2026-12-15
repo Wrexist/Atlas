@@ -289,11 +289,11 @@ struct BiomarkerDetailSheet: View {
         case .bodyTemperature:
             return String(localized: "Your body temperature. Spikes above your usual reading can signal poor recovery or illness.")
         case .bodyFat:
-            return String(localized: "Body fat percentage. Manual log; correlate with weight trend for body-comp context.")
+            return String(localized: "Body fat percentage, from Apple Health or your own log. Read it alongside your weight trend for body-composition context.")
         case .waist:
-            return String(localized: "Waist circumference. Often more sensitive than weight for body-comp shifts on a recomp protocol.")
+            return String(localized: "Waist circumference. Often shows body-composition changes sooner than weight does, such as after a training or diet change.")
         case .bloodPressure:
-            return String(localized: "Resting blood pressure. Manual log; helpful baseline before a new protocol.")
+            return String(localized: "Resting blood pressure, from Apple Health or your own log. A helpful baseline before a training or diet change.")
         case .latestLabPanel:
             return String(localized: "Most recent lab marker. Add results in Labs on the Biology tab to track over time.")
         }

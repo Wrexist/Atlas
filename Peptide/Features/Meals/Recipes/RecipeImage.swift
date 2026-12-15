@@ -33,7 +33,8 @@ struct RecipeImage: View {
             let match = FoodArtwork.match(ingredient.name)
             if match != .fallback { return match }
         }
-        return FoodArtwork.match(recipe.name)
+        let byName = FoodArtwork.match(recipe.name)
+        return byName.isNeutral ? .plate : byName
     }
 }
 

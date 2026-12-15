@@ -23,7 +23,7 @@ struct CycleProgressBar: View {
 
                 Spacer()
 
-                Text(protocol_.endDate.formatted(.dateTime.month(.abbreviated).day()))
+                Text(protocol_.currentCycleLastDay.formatted(.dateTime.month(.abbreviated).day()))
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
             }
@@ -36,7 +36,7 @@ struct CycleProgressBar: View {
 
     private var accessibilityValue: String {
         let start = protocol_.currentCycleStartDay.formatted(.dateTime.month(.wide).day())
-        let end = protocol_.endDate.formatted(.dateTime.month(.wide).day())
+        let end = protocol_.currentCycleLastDay.formatted(.dateTime.month(.wide).day())
         return String(localized: "\(Int(protocol_.cycleProgress * 100)) percent, \(start) to \(end)")
     }
 }

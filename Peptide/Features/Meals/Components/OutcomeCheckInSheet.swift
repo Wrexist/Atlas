@@ -28,6 +28,9 @@ struct OutcomeCheckInSheet: View {
     /// The values the sheet opened with, so a stray swipe can't throw
     /// away five ratings and a typed note.
     @State private var openedValues: [String] = []
+    /// The energy the sheet pre-filled without the user choosing it, so
+    /// saving it untouched can be told apart from a real rating.
+    @State private var carriedEnergy: Int?
 
     private var currentValues: [String] {
         [energy, sleepQuality, recovery, mood, focus].map(String.init) + [note]
@@ -136,10 +139,12 @@ struct OutcomeCheckInSheet: View {
             mood = initial.mood
             focus = initial.focus
             note = initial.note ?? ""
+            carriedEnergy = initial.energyCarriedOver == true ? initial.energy : nil
         } else if let previousEntry {
             // "Yesterday's values" pre-fill cuts the median time-to-
             // save in half — most users' day-to-day deltas are small.
             energy = previousEntry.energy
+            carriedEnergy = previousEntry.energy
             sleepQuality = previousEntry.sleepQuality
             recovery = previousEntry.recovery
             mood = previousEntry.mood
@@ -162,7 +167,8 @@ struct OutcomeCheckInSheet: View {
             mood: mood,
             focus: focus,
             note: trimmed.isEmpty ? nil : trimmed,
-            updatedAt: Date()
+            updatedAt: Date(),
+            energyCarriedOver: carriedEnergy == energy ? true : nil
         )
         onSave(entry)
     }
@@ -212,7 +218,7 @@ private struct OutcomeLevelRow: View {
         }
         .padding(.vertical, Spacing.sm)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(dimension.displayName))
+        .accessibilityLabel(Text(name))
         .accessibilityValue(Text("\(Self.word(for: value)), \(value) of 5"))
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -221,6 +227,14 @@ private struct OutcomeLevelRow: View {
             @unknown default: break
             }
         }
+    }
+
+    /// Energy asks about right now, the moment the energy ring is
+    /// checked against; the other rows rate the day.
+    private var name: String {
+        dimension == .energy
+            ? String(localized: "Energy right now", comment: "Daily check-in row: how energetic the user feels at this moment")
+            : dimension.displayName
     }
 
     private var label: some View {
@@ -234,7 +248,7 @@ private struct OutcomeLevelRow: View {
                 .frame(width: AppFont.scaledValue(34), height: AppFont.scaledValue(34))
                 .background(AppColor.surfaceSecondary, in: Circle())
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(dimension.displayName)
+                Text(name)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(1)

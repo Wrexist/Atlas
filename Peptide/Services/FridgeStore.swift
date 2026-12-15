@@ -19,6 +19,20 @@ final class FridgeStore {
         var daysAtNoon: Bool?
     }
 
+    /// What still decodes of a fridge.json that doesn't, item by item.
+    private struct SalvagedContents: Decodable {
+        var contents = Contents()
+
+        private enum CodingKeys: String, CodingKey { case products, items, daysAtNoon }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            contents.products = (try? container.decode(LossyArray<FridgeProduct>.self, forKey: .products))?.elements ?? []
+            contents.items = (try? container.decode(LossyArray<FridgeItem>.self, forKey: .items))?.elements ?? []
+            contents.daysAtNoon = try? container.decode(Bool.self, forKey: .daysAtNoon)
+        }
+    }
+
     private(set) var products: [FridgeProduct] = []
     private(set) var items: [FridgeItem] = []
 
@@ -32,21 +46,45 @@ final class FridgeStore {
     @ObservationIgnored private var photoWrites: [UUID: (token: UUID, task: Task<Void, Never>)] = [:]
     @ObservationIgnored private var reminderTask: Task<Void, Never>?
     @ObservationIgnored private var pantryKeysCache: (items: [FridgeItem], products: [FridgeProduct], day: Date, keys: Set<String>)?
+    @ObservationIgnored private let read: (URL) throws -> Data
+    /// False while fridge.json is on disk but couldn't be read: a launch in
+    /// the background before the first unlock. Nothing is saved and no
+    /// reminder is touched until it has been read, so the empty stand-in
+    /// never replaces the real fridge.
+    @ObservationIgnored private(set) var isLoaded = false
+    @ObservationIgnored private var unlockObserver: NSObjectProtocol?
 
-    init(directory: URL? = FridgeStore.defaultDirectory) {
+    init(directory: URL? = FridgeStore.defaultDirectory, read: @escaping (URL) throws -> Data = { try Data(contentsOf: $0) }) {
         self.directory = directory
-        let contents = load()
-        products = contents.products
-        items = contents.daysAtNoon == true ? contents.items : contents.items.map { item in
-            var item = item
-            item.expiresOn = item.expiresOn.map { FridgeEngine.migratedDay($0, calendar: .current) }
-            return item
+        self.read = read
+        loadFromDisk()
+        guard !isLoaded else { return }
+        unlockObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reloadIfUnreadable() }
         }
     }
 
     nonisolated static var defaultDirectory: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent("Fridge", isDirectory: true)
+    }
+
+    /// Reads fridge.json again when the last try couldn't, then rolls the
+    /// reminders forward from what is really in. Called on unlock, before
+    /// every change and on each reminder pass.
+    func reloadIfUnreadable() {
+        guard !isLoaded else { return }
+        loadFromDisk()
+        guard isLoaded else { return }
+        if let unlockObserver {
+            NotificationCenter.default.removeObserver(unlockObserver)
+            self.unlockObserver = nil
+        }
+        scheduleReminders()
     }
 
     // MARK: - Reading
@@ -144,6 +182,7 @@ final class FridgeStore {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> FridgeItem {
+        reloadIfUnreadable()
         let addition = Addition(product: product, photo: photo, count: count, place: place, expiresOn: expiresOn)
         let item = insert(addition, now: now, calendar: calendar)
         changed()
@@ -153,6 +192,7 @@ final class FridgeStore {
     /// Puts a whole scan in with one write to disk and one reminder pass.
     func add(_ additions: [Addition], now: Date = .now, calendar: Calendar = .current) {
         guard !additions.isEmpty else { return }
+        reloadIfUnreadable()
         for addition in additions {
             insert(addition, now: now, calendar: calendar)
         }
@@ -169,6 +209,7 @@ final class FridgeStore {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> FridgeProduct {
+        reloadIfUnreadable()
         let saved = save(product, photo: photo, place: place, expiresOn: nil, now: now, calendar: calendar)
         changed()
         return saved
@@ -261,6 +302,7 @@ final class FridgeStore {
     // MARK: - Changing
 
     func update(_ item: FridgeItem, calendar: Calendar = .current) {
+        reloadIfUnreadable()
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         var item = item
         item.expiresOn = item.expiresOn.map { FridgeEngine.storedDay($0, calendar: calendar) }
@@ -269,6 +311,7 @@ final class FridgeStore {
     }
 
     func update(_ product: FridgeProduct, photo: UIImage? = nil) {
+        reloadIfUnreadable()
         guard let index = products.firstIndex(where: { $0.id == product.id }) else { return }
         var product = product
         if let photo, writePhoto(photo, for: product.id) { product.hasPhoto = true }
@@ -280,6 +323,7 @@ final class FridgeStore {
     /// Eaten or cooked: one fewer, and the row goes with the last one. An
     /// opened package is the one that goes, so the rest are whole again.
     func useOne(_ itemID: UUID) {
+        reloadIfUnreadable()
         guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
         if items[index].count > 1 {
             items[index].count -= 1
@@ -300,6 +344,7 @@ final class FridgeStore {
         calendar: Calendar = .current
     ) -> [FridgeItem] {
         guard calendar.isDate(day, inSameDayAs: now) else { return [] }
+        reloadIfUnreadable()
         let changes = FridgeDeductEngine.changes(
             for: needs, items: items, products: productsByID, now: now, calendar: calendar
         )
@@ -311,6 +356,7 @@ final class FridgeStore {
     /// the rest keep what is left. Undo is `putBack` of the befores.
     func apply(_ changes: [FridgeDeductEngine.Change]) {
         guard !changes.isEmpty else { return }
+        reloadIfUnreadable()
         for change in changes {
             guard let index = items.firstIndex(where: { $0.id == change.before.id }) else { continue }
             if let after = change.after {
@@ -329,6 +375,7 @@ final class FridgeStore {
 
     /// Several rows at once, as "Throw out all" does, in one save.
     func remove(_ itemIDs: [UUID]) {
+        reloadIfUnreadable()
         let targets = Set(itemIDs)
         items.removeAll { targets.contains($0.id) }
         changed()
@@ -338,6 +385,7 @@ final class FridgeStore {
     /// and use-by included, in one save. A row that is still there (one of
     /// several used) is replaced; a gone one comes back.
     func putBack(_ restored: [FridgeItem]) {
+        reloadIfUnreadable()
         for item in restored where products.contains(where: { $0.id == item.productID }) {
             if let index = items.firstIndex(where: { $0.id == item.id }) {
                 items[index] = item
@@ -350,6 +398,7 @@ final class FridgeStore {
 
     /// Forgets a saved product, along with anything of it still in.
     func forget(_ productID: UUID) {
+        reloadIfUnreadable()
         items.removeAll { $0.productID == productID }
         products.removeAll { $0.id == productID }
         photoWrites.removeValue(forKey: productID)?.task.cancel()
@@ -362,6 +411,7 @@ final class FridgeStore {
     /// PNG isn't on this device shows without one, as `photo(for:)`
     /// already handles a missing file.
     func restore(products restored: [FridgeProduct], items restoredItems: [FridgeItem]) {
+        reloadIfUnreadable()
         products = restored
         items = restoredItems
         changed()
@@ -376,6 +426,7 @@ final class FridgeStore {
         photoWrites = [:]
         reminderTask?.cancel()
         if let directory { try? FileManager.default.removeItem(at: directory) }
+        isLoaded = true
         FridgeReminderScheduler.cancel()
     }
 
@@ -390,6 +441,7 @@ final class FridgeStore {
     /// every change and whenever the app comes forward or leaves, since the
     /// one pending reminder covers only the soonest day.
     func reconcileReminders() async {
+        reloadIfUnreadable()
         await scheduleReminders().value
     }
 
@@ -411,9 +463,10 @@ final class FridgeStore {
         previous?.cancel()
         let items = items
         let products = productsByID
+        let isLoaded = isLoaded
         let task = Task {
             await previous?.value
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, isLoaded else { return }
             await FridgeReminderScheduler.reconcile(items: items, products: products)
         }
         reminderTask = task
@@ -428,21 +481,59 @@ final class FridgeStore {
         "product-\(productID.uuidString).png"
     }
 
-    private func load() -> Contents {
-        guard let url = contentsURL, let data = try? Data(contentsOf: url) else { return Contents() }
+    private func loadFromDisk() {
+        guard let contents = load() else { return }
+        products = contents.products
+        items = contents.daysAtNoon == true ? contents.items : contents.items.map { item in
+            var item = item
+            item.expiresOn = item.expiresOn.map { FridgeEngine.migratedDay($0, calendar: .current) }
+            return item
+        }
+        isLoaded = true
+    }
+
+    /// Nil when the file is there but can't be read yet, so the caller
+    /// never takes it for an empty fridge.
+    private func load() -> Contents? {
+        guard let url = contentsURL, FileManager.default.fileExists(atPath: url.path) else { return Contents() }
+        let data: Data
+        do {
+            data = try read(url)
+        } catch {
+            AppLog.persistence.error("Fridge not readable yet: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        // Files saved before the protection change keep the locked-device
+        // class until their next rewrite.
+        try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
         do {
             return try JSONDecoder().decode(Contents.self, from: data)
         } catch {
             AppLog.persistence.error("Fridge unreadable: \(error.localizedDescription, privacy: .public)")
-            return Contents()
+            return salvage(data)
         }
     }
 
+    /// Keeps the file that wouldn't decode beside it, since the next save
+    /// replaces it, and goes on with every product and item that still do.
+    private func salvage(_ data: Data) -> Contents {
+        if let url = directory?.appendingPathComponent("fridge.corrupt.json") {
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        return (try? JSONDecoder().decode(SalvagedContents.self, from: data))?.contents ?? Contents()
+    }
+
+    /// Readable after the first unlock, so the widget refresh and day
+    /// rollover that run in the background while the phone is locked see
+    /// the real fridge.
     private func persist() {
-        guard let url = contentsURL, ensureDirectory() else { return }
+        guard isLoaded, let url = contentsURL, ensureDirectory() else { return }
         do {
             try JSONEncoder().encode(Contents(products: products, items: items, daysAtNoon: true))
-                .write(to: url, options: [.atomic, .completeFileProtection])
+                .write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
             AppLog.persistence.error("Fridge not saved: \(error.localizedDescription, privacy: .public)")
         }

@@ -268,6 +268,28 @@ final class WeeklySummaryEngineTests: XCTestCase {
         )
         XCTAssertEqual(agg2?.nutrition?.avgCalories, 2100)
         XCTAssertEqual(agg2?.nutrition?.mealLoggingDays, 2)
+        XCTAssertNil(agg2?.nutrition?.uncountedDays)
+
+        // A day marked incomplete leaves the average and is counted apart.
+        let day2 = calendar.date(byAdding: .day, value: 2, to: weekMonday)!
+        profile.dailyConsumption[consumptionKey(for: day2)] = DailyConsumption(
+            date: calendar.startOfDay(for: day2),
+            caloriesKcal: 600, proteinG: 30, carbsG: 60, fatG: 20, waterOz: 16
+        )
+        profile.incompleteDays = [DayKey.compact(day2, calendar: calendar)]
+        let agg3 = WeeklySummaryEngine.build(
+            profile: profile, protocols: [], entries: entries, referenceDate: day2
+        )
+        XCTAssertEqual(agg3?.nutrition?.avgCalories, 2100)
+        XCTAssertEqual(agg3?.nutrition?.mealLoggingDays, 2)
+        XCTAssertEqual(agg3?.nutrition?.uncountedDays, 1)
+
+        // A day still ahead isn't counted as uncounted yet (a pause stores
+        // its coming days too).
+        let agg4 = WeeklySummaryEngine.build(
+            profile: profile, protocols: [], entries: entries, referenceDate: weekMonday
+        )
+        XCTAssertNil(agg4?.nutrition?.uncountedDays)
     }
 
     // MARK: - Biometrics
@@ -414,6 +436,20 @@ final class WeeklySummaryEngineTests: XCTestCase {
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3, hrvDelta: nil)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
         XCTAssertEqual(headline, "HRV down 4 ms versus last week")
+    }
+
+    func test_changeHeadline_lastWeekFraming_streakNamesLastWeek() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 5)
+        let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3)
+        let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous, framing: .lastWeek)
+        XCTAssertEqual(headline, "Last week your dose streak grew by 2 days")
+    }
+
+    func test_changeHeadline_lastWeekFraming_hrvDownNamesTheWeekBefore() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 3, hrvDelta: -4)
+        let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3, hrvDelta: nil)
+        let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous, framing: .lastWeek)
+        XCTAssertEqual(headline, "Last week, HRV was down 4 ms on the week before")
     }
 
     func test_changeHeadline_belowNoiseFloorOnEveryMetric_returnsNil() {

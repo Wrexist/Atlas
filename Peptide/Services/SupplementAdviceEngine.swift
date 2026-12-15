@@ -146,7 +146,7 @@ enum SupplementAdviceEngine {
         if let fiber = signals.averageFiberG, fiber < 20 {
             found.append(Advice(
                 catalogID: "psyllium",
-                reason: String(localized: "About \(Int(fiber.rounded())) g fibre a day in your log; 25–35 g is recommended. More vegetables and whole grains come first."),
+                reason: String(localized: "About \(Int(fiber.rounded())) g fiber a day in your log; 25–35 g is recommended. More vegetables and whole grains come first."),
                 score: 55
             ))
         }

@@ -116,6 +116,42 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         XCTAssertEqual(result?.kcal, 2_500)
     }
 
+    // MARK: - Uncounted days
+
+    private func keys(_ offsets: some Sequence<Int>) -> Set<String> {
+        Set(offsets.map { DayKey.compact(day($0), calendar: calendar) })
+    }
+
+    func test_incompleteDays_leaveIntakeAverage() {
+        let full = intake(-28 ... -6, kcal: 2_500) + intake(-2 ... -1, kcal: 2_500)
+        let partial = intake(-5 ... -3, kcal: 1_200)
+        let result = AdaptiveTDEEEngine.estimate(
+            weights: weights(fullWindowWeighIns) { _ in 80 },
+            intake: full + partial,
+            formulaTDEE: nil,
+            asOf: now,
+            uncountedIntakeDays: keys(-5 ... -3),
+            calendar: calendar
+        )
+        XCTAssertEqual(result?.intakeDays, 25)
+        XCTAssertEqual(result?.kcal, 2_500)
+    }
+
+    func test_weighInsAfterPause_leaveTrend() {
+        let steady = weights(-28 ... -3) { _ in 80 }
+        let watery = weights(-2 ... 0) { _ in 82 }
+        let result = AdaptiveTDEEEngine.estimate(
+            weights: steady + watery,
+            intake: intake(fullWindowIntake, kcal: 2_500),
+            formulaTDEE: nil,
+            asOf: now,
+            uncountedWeighInDays: keys(-2 ... 0),
+            calendar: calendar
+        )
+        XCTAssertEqual(result?.weightChangeKgPerWeek ?? .nan, 0, accuracy: 0.001)
+        XCTAssertEqual(result?.kcal, 2_500)
+    }
+
     // MARK: - Energy balance
 
     func test_steadyWeight_expenditureEqualsIntake() {
@@ -310,6 +346,54 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         XCTAssertNil(undo.setting.unacknowledgedChange, "The note closes after Undo")
         XCTAssertFalse(AdaptiveTDEEEngine.mayUpdateAutomatically(undo.setting, now: now, calendar: calendar),
                        "An undone change must not come straight back the same day")
+    }
+
+    func test_undoingLastChange_sameEstimateNextDay_isNotProposedAgain() throws {
+        let undo = try XCTUnwrap(changed(on: day(-1), from: 2_000).undoingLastChange())
+
+        XCTAssertEqual(undo.setting.lastAutomaticChange?.declinedCalories, 2_100)
+        XCTAssertTrue(AdaptiveTDEEEngine.mayUpdateAutomatically(undo.setting, now: now, calendar: calendar))
+        XCTAssertFalse(AdaptiveTDEEEngine.shouldFollow(
+            current: undo.targets,
+            followed: undo.setting.followedTargets,
+            next: targets(2_110),
+            declinedCalories: undo.setting.lastAutomaticChange?.declinedCalories
+        ), "The undone target must not come back the next day")
+    }
+
+    func test_shouldFollow_estimateMovedPastDeclinedTarget_isTrue() {
+        XCTAssertTrue(AdaptiveTDEEEngine.shouldFollow(
+            current: targets(2_000), followed: targets(2_000), next: targets(2_200), declinedCalories: 2_100
+        ))
+        XCTAssertTrue(AdaptiveTDEEEngine.shouldFollow(
+            current: targets(2_000), followed: targets(2_000), next: targets(1_900), declinedCalories: 2_100
+        ))
+    }
+
+    func test_saving_untouchedFollowedTargetsWhileRecommendationDrifted_keepsFollowing() {
+        let setting = changed(on: day(-1), from: 2_000)
+
+        let saved = setting.saving(targets(2_100), over: targets(2_100), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertEqual(saved.followedTargets, targets(2_100))
+        XCTAssertEqual(saved.lastAutomaticChange, setting.lastAutomaticChange)
+    }
+
+    func test_saving_editedTargets_stopsFollowing() {
+        let setting = changed(on: day(-1), from: 2_000)
+
+        let saved = setting.saving(targets(1_900), over: targets(2_100), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertNil(saved.followedTargets)
+        XCTAssertNil(saved.lastAutomaticChange)
+    }
+
+    func test_saving_appliedRecommendation_followsIt() {
+        let setting = AdaptiveTargetsSetting(isEnabled: true, followedTargets: nil)
+
+        let saved = setting.saving(targets(2_120), over: targets(1_900), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertEqual(saved.followedTargets, targets(2_120))
     }
 
     func test_acknowledgingLastChange_closesNoteKeepsTargets() {

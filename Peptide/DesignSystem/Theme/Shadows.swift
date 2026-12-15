@@ -26,15 +26,6 @@ enum AppShadow {
     /// offset along the arc by the caller.
     static let ringTip = Shadow(color: ink(light: 0.08, dark: 0.35), radius: 2, x: 0, y: 0)
 
-    /// An accent hero card's lift: a tinted drop, so the card reads as a
-    /// lit object over the page rather than a sticker on it.
-    static var heroLift: Shadow {
-        Shadow(
-            color: .adaptive(light: AppColor.accentFill.opacity(0.2), dark: AppColor.accentFill.opacity(0.4)),
-            radius: 24, x: 0, y: 12
-        )
-    }
-
     private static func ink(light: Double, dark: Double) -> Color {
         .adaptive(light: .black.opacity(light), dark: .black.opacity(dark))
     }

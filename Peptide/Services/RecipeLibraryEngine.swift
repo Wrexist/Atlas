@@ -365,6 +365,45 @@ enum RecipeLibraryEngine {
         grams < 100 ? Int(grams.rounded()) : Int((grams / 5).rounded()) * 5
     }
 
+    /// A seasoning's measure for the servings cooked, the way a recipe
+    /// prints it: "1½ tsk", "2 krm", "½ tsp", "a pinch", "2 st".
+    static func seasoningAmount(_ seasoning: LibraryRecipe.Seasoning, servings: Int, locale: Locale) -> String {
+        let total = seasoning.amount * Double(max(1, servings))
+        let swedish = LibraryRecipe.isSwedish(locale)
+        switch seasoning.unit {
+        case .piece:
+            let count = max(1, Int(total.rounded(.up)))
+            return swedish ? "\(count) st" : "\(count)"
+        case .ml:
+            return swedish ? swedishSpoons(total) : englishSpoons(total)
+        }
+    }
+
+    /// Kryddmått, tesked and matsked, to the nearest half; 2,5 ml reads
+    /// as the familiar "½ tsk".
+    private static func swedishSpoons(_ millilitres: Double) -> String {
+        if millilitres >= 15 { return "\(spoonCount(millilitres / 15, step: 0.5)) msk" }
+        if millilitres >= 5 { return "\(spoonCount(millilitres / 5, step: 0.5)) tsk" }
+        if abs(millilitres - 2.5) < 0.3 { return "½ tsk" }
+        return "\(spoonCount(max(0.5, millilitres), step: 0.5)) krm"
+    }
+
+    /// Tablespoons and teaspoons to the nearest quarter; under ¼ tsp is a pinch.
+    private static func englishSpoons(_ millilitres: Double) -> String {
+        if millilitres >= 15 { return "\(spoonCount(millilitres / 15, step: 0.5)) tbsp" }
+        if millilitres < 0.9 { return "a pinch" }
+        return "\(spoonCount(max(0.25, millilitres / 5), step: 0.25)) tsp"
+    }
+
+    /// "1½", "¾", "2": whole part plus a vulgar fraction.
+    static func spoonCount(_ value: Double, step: Double) -> String {
+        let rounded = max(step, (value / step).rounded() * step)
+        let whole = Int(rounded)
+        let fraction = rounded - Double(whole)
+        let glyph = [0.25: "¼", 0.5: "½", 0.75: "¾"].first { abs($0.key - fraction) < 0.01 }?.value ?? ""
+        return whole == 0 ? glyph : "\(whole)\(glyph)"
+    }
+
     // MARK: - Logging
 
     /// The toast after a serving is logged, saying what left the fridge.

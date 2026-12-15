@@ -54,6 +54,18 @@ final class SessionBuilderEngineTests: XCTestCase {
                       "\(Engine.lengthenedFavourites.subtracting(shortlist))")
     }
 
+    func test_lengthenedFavourites_allExistInTheDataset() {
+        XCTAssertTrue(Engine.lengthenedFavourites.allSatisfy { byID[$0] != nil },
+                      "\(Engine.lengthenedFavourites.filter { byID[$0] == nil })")
+    }
+
+    func test_build_armAndHamstringDays_includeALengthenedLift() {
+        for focus in [Engine.Target.triceps, .biceps, .hamstrings] {
+            let ids = build(focus: focus, companions: [], minutes: 45).exercises.map(\.exerciseID)
+            XCTAssertFalse(Set(ids).isDisjoint(with: Engine.lengthenedFavourites), "\(focus): \(ids)")
+        }
+    }
+
     // MARK: - Companions
 
     func test_companions_restingMuscleIsNeverSuggested() {
@@ -132,6 +144,19 @@ final class SessionBuilderEngineTests: XCTestCase {
         let start = lowerBack.firstIndex(of: .backExtension)
         XCTAssertTrue(lowerBack[(start ?? lowerBack.count)...].allSatisfy(trunk.contains), "\(lowerBack)")
         XCTAssertNotNil(start, "lower back focus should include back extensions")
+    }
+
+    func test_build_lowerBackFocus_shortSession_keepsFocusVolume() {
+        for minutes in [30, 20] {
+            let routine = build(focus: .lowerBack, companions: [.hamstrings, .glutes], minutes: minutes)
+            let focusSets = routine.exercises.filter { pattern(of: $0.exerciseID) == .backExtension }
+                .map(\.targetSets).reduce(0, +)
+            let companionSets = routine.exercises.filter { pattern(of: $0.exerciseID) != .backExtension }
+                .map(\.targetSets)
+            XCTAssertGreaterThan(focusSets, 0, "\(minutes) min: \(routine.exercises.map(\.exerciseID))")
+            XCTAssertTrue(companionSets.allSatisfy { $0 <= focusSets },
+                          "\(minutes) min: focus \(focusSets), companions \(companionSets)")
+        }
     }
 
     func test_build_neverAddsASmallMuscleToFillTime() {
@@ -265,11 +290,64 @@ final class SessionBuilderEngineTests: XCTestCase {
         }
     }
 
+    func test_build_shortVersion_fitsItsTwentyMinutes() {
+        let routine = build(focus: .chest, companions: [.triceps], minutes: Engine.shortVersionMinutes)
+        XCTAssertFalse(routine.exercises.isEmpty)
+        XCTAssertLessThanOrEqual(ProgramGeneratorEngine.plannedSeconds(for: routine), Engine.shortVersionMinutes * 60)
+    }
+
     func test_build_noExerciseGetsMoreThanFiveSets() {
         for focus in Engine.Target.allCases {
             let routine = build(focus: focus, companions: [], minutes: 75)
             XCTAssertTrue(routine.exercises.allSatisfy { $0.targetSets <= Engine.maxSetsPerExercise }, "\(focus)")
         }
+    }
+
+    func test_chestFourteenRemaining_sessionCapsAtTen() {
+        var session = request(focus: .chest, companions: [], minutes: 90)
+        session.experience = .expert
+        session.states[.chest] = state(fraction: 1, weeklySets: 2)
+        let plan = Engine.build(session, catalog: catalog)
+        let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+        XCTAssertLessThanOrEqual(effective[.chest] ?? 0, Engine.maxEffectiveSetsPerSession)
+        XCTAssertGreaterThanOrEqual(effective[.chest] ?? 0, 8, "The focus still gets a full session")
+        XCTAssertFalse(plan.others.isEmpty, "The time past the cap goes to other muscles")
+    }
+
+    func test_build_everyMuscleStaysWithinTenEffectiveSets() {
+        for focus in Engine.Target.allCases {
+            var session = request(focus: focus, companions: [], minutes: 90)
+            session.experience = .expert
+            let plan = Engine.build(session, catalog: catalog)
+            let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+            for (target, sets) in effective {
+                XCTAssertLessThanOrEqual(sets, Engine.maxEffectiveSetsPerSession, "\(focus): \(target)")
+            }
+        }
+    }
+
+    func test_build_pickedCompanions_startWithinTenEffectiveSets() {
+        for focus in Engine.Target.allCases {
+            var session = request(focus: focus, companions: focus.companions, minutes: 90)
+            session.experience = .expert
+            let plan = Engine.build(session, catalog: catalog)
+            XCTAssertFalse(plan.routine.exercises.isEmpty, "\(focus): the focus stays in")
+            XCTAssertTrue(plan.routine.exercises.allSatisfy { $0.targetSets >= 1 }, "\(focus)")
+            let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+            for (target, sets) in effective {
+                XCTAssertLessThanOrEqual(sets, Engine.maxEffectiveSetsPerSession, "\(focus): \(target)")
+            }
+        }
+    }
+
+    func test_effectiveSets_supportingWorkCountsHalf() throws {
+        let bench = try XCTUnwrap(catalog.first { Engine.targets(of: $0) == [.chest] && Engine.supportingTargets(of: $0).contains(.triceps) })
+        let routine = Routine(name: "Test", exercises: [
+            RoutineExercise(exerciseID: bench.id, index: 0, targetSets: 4, targetReps: 8),
+        ])
+        let effective = Engine.effectiveSets(routine, owners: [:], exercises: byID)
+        XCTAssertEqual(effective[.chest], 4)
+        XCTAssertEqual(effective[.triceps], 2)
     }
 
     func test_build_restingMuscleIsNeverAddedToFill() {
@@ -342,6 +420,42 @@ final class SessionBuilderEngineTests: XCTestCase {
         XCTAssertEqual(reopened.location, .home)
         XCTAssertEqual(reopened.current, home)
         XCTAssertEqual(reopened.profile(for: .gym), .standard(for: .gym))
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func test_equipmentProfileStore_savedBeforeAway_decodesAndAwayStartsWithBands() throws {
+        let suite = "EquipmentProfileStoreAwayTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        // Two places, in the array form a Swift dictionary with enum keys
+        // is encoded as, from before `.away` existed.
+        let saved = #"["home",{"kinds":["kettlebell"],"accessories":[],"machines":[]}]"#
+        defaults.set(Data(saved.utf8), forKey: "equipmentProfile.profiles.v1")
+        defaults.set("home", forKey: "equipmentProfile.location.v1")
+
+        let store = EquipmentProfileStore(defaults: defaults)
+
+        XCTAssertEqual(store.location, .home)
+        XCTAssertEqual(store.current.kinds, [.kettlebell])
+        XCTAssertEqual(store.profile(for: .away), .standard(for: .away))
+        XCTAssertEqual(store.profile(for: .away).kinds, [.band])
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func test_equipmentProfileStore_awayKit_isKeptApartFromHome() throws {
+        let suite = "EquipmentProfileStoreAwayEditTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let store = EquipmentProfileStore(defaults: defaults)
+        var away = store.profile(for: .away)
+        away.kinds.insert(.dumbbell)
+        store.set(away, for: .away)
+        store.select(.away)
+
+        let reopened = EquipmentProfileStore(defaults: defaults)
+        XCTAssertEqual(reopened.location, .away)
+        XCTAssertEqual(reopened.current.kinds, [.band, .dumbbell])
+        XCTAssertEqual(reopened.profile(for: .home), .standard(for: .home))
         defaults.removePersistentDomain(forName: suite)
     }
 

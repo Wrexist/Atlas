@@ -44,6 +44,24 @@ final class NotificationDelegateTests: XCTestCase {
         XCTAssertEqual(Set(due.map(\.id)), [bpc.id, tb.id])
     }
 
+    func test_entriesDue_doseTimeShiftedSinceDelivery_isEmptyAndSlotNotLogged() {
+        let now = calendar.date(bySettingHour: 8, minute: 5, second: 0, of: Date())!
+        let shifted = entry(MockPeptides.bpc157, at: date(daysAgo: 0, hour: 7, minute: 30, from: now))
+
+        let due = NotificationDelegate.entriesDue(in: [shifted], protocolId: protocolId, hour: 8, minute: 0, now: now)
+        let logged = NotificationDelegate.isSlotLogged(in: [shifted], protocolId: protocolId, hour: 8, minute: 0, now: now)
+
+        XCTAssertTrue(due.isEmpty)
+        XCTAssertFalse(logged, "nothing matched, so the user must be told the dose wasn't logged")
+    }
+
+    func test_isSlotLogged_doseAlreadyTaken_isTrue() {
+        let now = calendar.date(bySettingHour: 8, minute: 5, second: 0, of: Date())!
+        let taken = entry(MockPeptides.bpc157, at: date(daysAgo: 0, hour: 8, minute: 0, from: now), completed: true)
+
+        XCTAssertTrue(NotificationDelegate.isSlotLogged(in: [taken], protocolId: protocolId, hour: 8, minute: 0, now: now))
+    }
+
     func test_entriesDue_todaysSlotStillAhead_returnsYesterdaysDose() {
         let now = calendar.date(bySettingHour: 20, minute: 30, second: 0, of: Date())!
         let yesterday = entry(MockPeptides.bpc157, at: date(daysAgo: 1, hour: 20, minute: 45, from: now))
@@ -110,6 +128,30 @@ final class NotificationDelegateTests: XCTestCase {
     func test_prepBoxCategory_offersEatAPrepBox() {
         let category = DailyReminderScheduler.categories.first { $0.identifier == PrepBoxReminderScheduler.categoryID }
         XCTAssertEqual(category?.actions.map(\.identifier), [DailyReminderScheduler.eatBoxAction])
+    }
+
+    func test_everydayCategories_keepTheirActionsFirst_andFitFourActions() {
+        let categories = DailyReminderScheduler.categories
+        XCTAssertTrue(categories.allSatisfy { $0.actions.count <= 4 })
+        let meal = categories.first { $0.identifier == DailyReminderScheduler.mealRepeatCategoryID }
+        XCTAssertEqual(
+            meal?.actions.map(\.identifier),
+            [DailyReminderScheduler.repeatMealAction, DailyReminderScheduler.scanMealAction, LaterReminderEngine.Choice.inAnHour.rawValue]
+        )
+        let afterWork = categories.first {
+            $0.identifier == DailyReminderScheduler.mealRepeatCategoryID + DailyReminderScheduler.afterWorkCategorySuffix
+        }
+        XCTAssertEqual(afterWork?.actions.last?.identifier, LaterReminderEngine.Choice.afterWork.rawValue)
+    }
+
+    func test_mealRepeatBoxCategory_hasNoRoomForAfterWork() {
+        let ids = DailyReminderScheduler.categories.map(\.identifier)
+        XCTAssertFalse(ids.contains(DailyReminderScheduler.mealRepeatBoxCategoryID + DailyReminderScheduler.afterWorkCategorySuffix))
+        let trigger = ReminderTriggerEngine.Trigger(key: "w2", components: DateComponents(hour: 12), repeats: false, nextFireDate: Date())
+        XCTAssertEqual(
+            DailyReminderScheduler.category(DailyReminderScheduler.mealRepeatBoxCategoryID, for: trigger, work: nil, calendar: calendar),
+            DailyReminderScheduler.mealRepeatBoxCategoryID
+        )
     }
 
     func test_standaloneReminderCategories_eachOfferTheirAction() {

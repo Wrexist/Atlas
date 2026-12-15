@@ -186,7 +186,7 @@ enum LabReportEngine {
             "LDL", "LDL cholesterol", "LDL-C", "Cholesterol, LDL", "LDL cholesterol, calculated", "LDL chol calc (NIH)",
             "LDL-kolesterol", "LDL-Cholesterin",
         ],
-        .triglycerides: ["Triglycerides", "Triglyceride", "Triglycerider", "Triglyzeride"],
+        .triglycerides: ["Triglycerides", "Triglyceride", "Triglycerider", "Triglycerid", "Triglyzeride"],
         .alt: ["ALT", "ALAT", "ALT (SGPT)", "SGPT", "Alanine aminotransferase", "Alanine transaminase", "GPT"],
         .ast: ["AST", "ASAT", "AST (SGOT)", "SGOT", "Aspartate aminotransferase", "Aspartate transaminase", "GOT"],
         .creatinine: ["Creatinine", "Kreatinin", "Creatinine, serum"],

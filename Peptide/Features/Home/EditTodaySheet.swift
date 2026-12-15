@@ -28,37 +28,38 @@ struct EditTodaySheet: View {
                     .onMove { source, destination in
                         layout.move(fromOffsets: source, toOffset: destination)
                     }
+                    .editorListRow()
                 } header: {
-                    Text("Sections")
-                        .font(AppFont.scaled(11, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(AppColor.textSecondary)
+                    EditorSectionHeader(title: Text("Sections"))
+                        .textCase(nil)
                 } footer: {
-                    Text("Drag to reorder. Switch a section off to hide it from Today.")
-                        .font(AppFont.scaled(11))
-                        .foregroundStyle(AppColor.textSecondary)
+                    EditorFootnote(text: Text("Drag to reorder. Switch a section off to hide it from Today."))
                 }
 
                 Section {
-                    Toggle("Shrink finished sections on Today", isOn: $shrinksDoneSections)
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textPrimary)
-                        .tint(AppColor.accentPrimary)
+                    Toggle(isOn: $shrinksDoneSections) {
+                        Text("Shrink finished sections on Today")
+                            .font(AppFont.body)
+                            .foregroundStyle(AppColor.textPrimary)
+                    }
+                    .editorListRow()
                 } footer: {
-                    Text("A finished section shows as one line. Tap it to see all of it again.")
-                        .font(AppFont.scaled(11))
-                        .foregroundStyle(AppColor.textSecondary)
+                    EditorFootnote(text: Text("A finished section shows as one line. Tap it to see all of it again."))
                 }
 
                 Section {
-                    Button("Reset to default", role: .destructive, action: reset)
-                        .disabled(layout == .default)
+                    Button(role: .destructive, action: reset) {
+                        Text("Reset to default")
+                            .font(AppFont.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .disabled(layout == .default)
+                    .editorListRow()
                 }
             }
-            .listStyle(.insetGrouped)
-            .glassFormStyle()
+            .editorListStyle()
             .environment(\.editMode, $editMode)
-            .navigationTitle("Edit Today")
+            .navigationTitle("Edit today")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -71,18 +72,11 @@ struct EditTodaySheet: View {
 
     private func row(_ section: TodaySection) -> some View {
         HStack(spacing: Spacing.md) {
-            ZStack {
-                Circle()
-                    .fill(AppColor.surfaceElevated)
-                Image(systemName: section.systemImage)
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.accentLight)
-            }
-            .frame(width: 32, height: 32)
+            IconTile(section.systemImage, size: 32)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(section.displayName)
-                    .font(AppFont.subheadline)
+                    .font(AppFont.body)
                     .foregroundStyle(AppColor.textPrimary)
                 if let note = note(section) {
                     Text(note)
@@ -97,7 +91,6 @@ struct EditTodaySheet: View {
             Toggle(section.displayName, isOn: visibilityBinding(for: section))
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .tint(AppColor.accentPrimary)
         }
         .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .combine)

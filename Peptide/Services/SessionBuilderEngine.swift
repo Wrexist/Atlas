@@ -11,7 +11,7 @@ import Foundation
 enum SessionBuilderEngine {
 
     /// A trainable muscle as the user thinks of it; groups the map's heads.
-    enum Target: String, CaseIterable, Sendable {
+    enum Target: String, CaseIterable, Codable, Sendable {
         case chest, back, shoulders, rearDelts, biceps, triceps
         case quads, hamstrings, glutes, calves, abs
         case traps, lowerBack, forearms, adductors, obliques
@@ -232,15 +232,19 @@ enum SessionBuilderEngine {
     }
 
     /// "Pick for me": the most recovered muscle furthest from its weekly
-    /// target. Nil only when every muscle should rest.
-    static func smartFocus(states: [Target: State], experience: Exercise.Level) -> Target? {
+    /// target, out of `candidates`. Nil only when every one should rest.
+    static func smartFocus(
+        states: [Target: State],
+        experience: Exercise.Level,
+        among candidates: [Target] = Target.allCases
+    ) -> Target? {
         let target = MuscleVolumeTargets.weeklySets(for: experience).lowerBound
         func score(_ candidate: Target) -> Double {
             guard let state = states[candidate] else { return 1 }
             let gap = MuscleVolumeTargets.remainingSets(done: state.weeklySets, experience: experience) / target
             return 0.5 * state.recovery.fraction + 0.5 * gap
         }
-        return Target.allCases
+        return candidates
             .filter { states[$0]?.recovery.status != .rest }
             .max { score($0) < score($1) }
     }
@@ -277,6 +281,17 @@ enum SessionBuilderEngine {
     static let minSetsPerExercise = 3
     /// Most sets one exercise gets before volume moves to another.
     static let maxSetsPerExercise = 5
+    /// Most effective sets one muscle takes in a session, its own sets
+    /// counting 1 and supporting sets 0.5. Past about 11 fractional sets per
+    /// session more gave no detectable growth (Remmert, Pelland et al. 2025,
+    /// Bayesian meta-regression, preprint), so the builder stops at 10 and
+    /// spends the time on other muscles. The rest stays in the week's
+    /// remaining sets for another day.
+    static let maxEffectiveSetsPerSession = 10.0
+
+    /// "Short version" from the plan's Why: a session for a day with
+    /// only a few minutes, where some sets beat none.
+    static let shortVersionMinutes = 20
 
     static func build(_ request: Request, catalog: [Exercise]) -> Plan {
         let pool = Pool(profile: request.equipment, experience: request.experience, catalog: catalog)
@@ -289,7 +304,9 @@ enum SessionBuilderEngine {
         var targets = [request.focus] + request.companions
         var sets = Dictionary(uniqueKeysWithValues: targets.map { ($0, plannedSets(for: $0, in: request)) })
         var extras = fillCandidates(for: request).filter { !targets.contains($0) }
-        var assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        var assembled = trimmedToCap(targets: targets, sets: &sets, request: request, pool: pool)
+        // Muscles a further set would take past `maxEffectiveSetsPerSession`.
+        var full: Set<Target> = []
 
         // Grow the picked muscles to a full session's volume first, then
         // bring in the next-best companion, until nothing more fits.
@@ -297,7 +314,8 @@ enum SessionBuilderEngine {
             var grown = sets
             var grownTargets = targets
             let joining: Bool
-            if let target = targets.first(where: { (sets[$0] ?? 0) < ceiling(for: $0, in: request, pool: pool) }) {
+            let growing = targets.first { !full.contains($0) && (sets[$0] ?? 0) < ceiling(for: $0, in: request, pool: pool) }
+            if let target = growing {
                 grown[target, default: 0] += 1
                 joining = false
             } else if !extras.isEmpty {
@@ -312,6 +330,10 @@ enum SessionBuilderEngine {
                 break
             }
             let candidate = assemble(targets: grownTargets, sets: grown, request: request, pool: pool)
+            guard !overfills(candidate, comparedWith: assembled, pool: pool) else {
+                if let growing { full.insert(growing) }
+                continue
+            }
             guard ProgramGeneratorEngine.plannedSeconds(for: candidate.routine) <= budget else {
                 // A muscle too big for what's left may be followed by one
                 // that fits; a set too many means the session is full.
@@ -320,7 +342,7 @@ enum SessionBuilderEngine {
             (sets, targets, assembled) = (grown, grownTargets, candidate)
         }
 
-        var routine = fitted(assembled.routine, minutes: request.minutes)
+        var routine = fitted(assembled.routine, minutes: request.minutes, owners: assembled.owners, focus: request.focus)
         // Named after fitting, so a companion trimmed out of a short session
         // isn't promised in the subtitle.
         let kept = Set(routine.exercises.compactMap { assembled.owners[$0.id] })
@@ -328,6 +350,66 @@ enum SessionBuilderEngine {
         routine.subtitle = others.map(\.displayName).joined(separator: " · ")
         let added = others.filter { !request.companions.contains($0) }
         return Plan(routine: routine, others: Array(others), added: Array(added), schemeReps: assembled.schemeReps)
+    }
+
+    /// Effective sets per muscle in a session: sets of an exercise count 1
+    /// for the muscles it mainly trains (and the one it was picked for) and
+    /// 0.5 for those it supports, as the week's counts do.
+    static func effectiveSets(
+        _ routine: Routine, owners: [UUID: Target], exercises byID: [String: Exercise]
+    ) -> [Target: Double] {
+        var totals: [Target: Double] = [:]
+        for slot in routine.exercises {
+            guard let exercise = byID[slot.exerciseID] else { continue }
+            let primary = targets(of: exercise).union(owners[slot.id].map { [$0] } ?? [])
+            let supporting = supportingTargets(of: exercise).subtracting(primary)
+            let sets = Double(slot.targetSets)
+            for target in primary { totals[target, default: 0] += sets }
+            for target in supporting { totals[target, default: 0] += sets / 2 }
+        }
+        return totals
+    }
+
+    /// The muscles an exercise supports, as the user names them.
+    static func supportingTargets(of exercise: Exercise) -> Set<Target> {
+        Set(WeeklyMuscleHeatmap.stimulusHeads(for: exercise).secondary
+            .filter { $0.value >= 0.5 && !$0.key.isAccessoryHead }
+            .map { Target($0.key) })
+    }
+
+    /// Whether `candidate` takes a muscle past the session cap, or further
+    /// past it than `current` already was.
+    private static func overfills(_ candidate: Assembled, comparedWith current: Assembled, pool: Pool) -> Bool {
+        let before = effectiveSets(current.routine, owners: current.owners, exercises: pool.byID)
+        return effectiveSets(candidate.routine, owners: candidate.owners, exercises: pool.byID).contains { target, sets in
+            sets > max(maxEffectiveSetsPerSession, before[target] ?? 0)
+        }
+    }
+
+    /// The picked muscles assembled within `maxEffectiveSetsPerSession`:
+    /// while one is past it, a set comes off the picked muscle whose
+    /// exercises feed it most, as growing never could take one back. Each
+    /// keeps at least a set, so the focus and every pick stay in.
+    private static func trimmedToCap(
+        targets: [Target], sets: inout [Target: Int], request: Request, pool: Pool
+    ) -> Assembled {
+        var assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        while true {
+            let totals = effectiveSets(assembled.routine, owners: assembled.owners, exercises: pool.byID)
+            guard let over = Target.allCases.first(where: { (totals[$0] ?? 0) > maxEffectiveSetsPerSession }) else { break }
+            let current = assembled
+            func share(of owner: Target) -> Double {
+                var routine = current.routine
+                routine.exercises.removeAll { current.owners[$0.id] != owner }
+                return effectiveSets(routine, owners: current.owners, exercises: pool.byID)[over] ?? 0
+            }
+            guard let owner = targets.filter({ (sets[$0] ?? 0) > 1 && share(of: $0) > 0 })
+                .max(by: { share(of: $0) < share(of: $1) })
+            else { break }
+            sets[owner, default: 0] -= 1
+            assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        }
+        return assembled
     }
 
     /// Muscles that may join to fill the time: the focus's own companions
@@ -437,13 +519,19 @@ enum SessionBuilderEngine {
                          schemeReps: schemeReps)
     }
 
-    /// Hypertrophy favourites that load the muscle at long length or keep
-    /// it stable near failure. They lead their pattern when available.
+    /// Hypertrophy favourites that load the muscle hardest at long length
+    /// (overhead triceps work, incline and preacher curls, seated leg
+    /// curls, stiff-legged hinges, standing calf raises) or keep it stable
+    /// near failure. Training at long muscle lengths likely grows more
+    /// muscle (Maeo 2021, 2023; Pedrosa 2022; Kassiano 2023; Wolf 2025).
+    /// A tie-breaker: a lift the user already logs still comes first.
     static let lengthenedFavourites: Set<String> = [
         "Incline_Dumbbell_Press", "Dumbbell_Bench_Press", "Flat_Bench_Cable_Flyes", "Dumbbell_Flyes",
-        "Incline_Dumbbell_Flyes", "Cable_Seated_Lateral_Raise", "Incline_Dumbbell_Curl",
-        "Standing_Dumbbell_Triceps_Extension", "EZ-Bar_Skullcrusher", "Seated_Leg_Curl",
-        "Romanian_Deadlift", "Hack_Squat", "Split_Squat_with_Dumbbells", "Standing_Calf_Raises",
+        "Incline_Dumbbell_Flyes", "Incline_Cable_Flye", "Cable_Seated_Lateral_Raise", "Incline_Dumbbell_Curl",
+        "Preacher_Curl", "Standing_Dumbbell_Triceps_Extension", "Cable_Rope_Overhead_Triceps_Extension",
+        "EZ-Bar_Skullcrusher", "Seated_Leg_Curl", "Romanian_Deadlift", "Stiff-Legged_Dumbbell_Deadlift",
+        "Stiff-Legged_Barbell_Deadlift", "Smith_Machine_Stiff-Legged_Deadlift", "Hack_Squat",
+        "Split_Squat_with_Dumbbells", "Standing_Calf_Raises", "Standing_Barbell_Calf_Raise",
         "Seated_Cable_Rows", "Cable_Crunch",
     ]
 
@@ -550,32 +638,43 @@ enum SessionBuilderEngine {
         let rest: Int
     }
 
+    /// Rest under a minute costs a little growth, and past 90 s the extra
+    /// gain is unclear (Singer et al. 2024), so isolation work rests 90 s.
+    static let minimumRest = 90
+
     static func scheme(for pattern: MovementPattern, isFirst: Bool, isDeload: Bool) -> Scheme {
         let base: Scheme
         switch pattern {
         case _ where pattern.isCompound && isFirst: base = Scheme(reps: 8, rpe: 7.5, rest: 150)
         case _ where pattern.isCompound: base = Scheme(reps: 10, rpe: 8, rest: 120)
-        case .lateralDelt, .rearDelt, .calves, .core, .forearm, .oblique: base = Scheme(reps: 15, rpe: 9, rest: 60)
-        default: base = Scheme(reps: 12, rpe: 9, rest: 75)
+        case .lateralDelt, .rearDelt, .calves, .core, .forearm, .oblique: base = Scheme(reps: 15, rpe: 9, rest: minimumRest)
+        default: base = Scheme(reps: 12, rpe: 9, rest: minimumRest)
         }
         return isDeload ? Scheme(reps: base.reps, rpe: 6.5, rest: base.rest) : base
     }
 
     /// Trims sets from the back, then whole exercises, until the session
-    /// fits. A superset partner left alone becomes a straight set.
-    private static func fitted(_ routine: Routine, minutes: Int) -> Routine {
+    /// fits. Companions give way first at each step, so a focus sequenced
+    /// last (trunk work closes the session) keeps its volume. A superset
+    /// partner left alone becomes a straight set.
+    private static func fitted(_ routine: Routine, minutes: Int, owners: [UUID: Target], focus: Target) -> Routine {
         var routine = routine
         let budget = minutes * 60
+        func isCompanion(_ slot: RoutineExercise) -> Bool { owners[slot.id] != focus }
+        func trimmable(_ slot: RoutineExercise) -> Bool { slot.targetSets > ProgramGeneratorEngine.minimumSets }
         while ProgramGeneratorEngine.plannedSeconds(for: routine) > budget, routine.exercises.count > 1 {
-            if let index = routine.exercises.lastIndex(where: { $0.targetSets > ProgramGeneratorEngine.minimumSets }) {
+            if let index = routine.exercises.lastIndex(where: { isCompanion($0) && trimmable($0) })
+                ?? routine.exercises.lastIndex(where: trimmable) {
                 routine.exercises[index].targetSets -= 1
                 continue
             }
-            let dropped = routine.exercises.removeLast()
+            let index = routine.exercises.lastIndex(where: isCompanion) ?? routine.exercises.count - 1
+            let dropped = routine.exercises.remove(at: index)
             if let group = dropped.supersetGroup,
                let partner = routine.exercises.firstIndex(where: { $0.supersetGroup == group }) {
                 routine.exercises[partner].supersetGroup = nil
             }
+            for i in routine.exercises.indices { routine.exercises[i].index = i }
         }
         return routine
     }

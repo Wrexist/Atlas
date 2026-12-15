@@ -31,6 +31,13 @@ final class ExportService {
         return f
     }()
 
+    /// The entries a report counts: a dose still ahead today isn't
+    /// missed yet, as in the weekly recap, so a pending one later than
+    /// `now` is left out of the totals and the table.
+    nonisolated static func reportableEntries(_ entries: [ProtocolEntry], now: Date) -> [ProtocolEntry] {
+        entries.filter { $0.completed || $0.date <= now }
+    }
+
     /// Returns one row per month covered by `entries`, newest-first.
     /// Months with zero activity are suppressed. Used by the PDF
     /// monthly-summary block to give the reader a trend view that
@@ -354,7 +361,8 @@ final class ExportService {
     /// `nonisolated` so the export flow can render many protocols off the
     /// main thread; it reads only its value-type arguments.
     // swiftlint:disable:next function_body_length
-    nonisolated func exportPDF(protocols: [PeptideProtocol], entries: [ProtocolEntry], profile: UserProfile) throws -> Data {
+    nonisolated func exportPDF(protocols: [PeptideProtocol], entries: [ProtocolEntry], profile: UserProfile, now: Date = Date()) throws -> Data {
+        let entries = Self.reportableEntries(entries, now: now)
         let pageWidth: CGFloat = 612
         let pageHeight: CGFloat = 792
         let margin: CGFloat = 48

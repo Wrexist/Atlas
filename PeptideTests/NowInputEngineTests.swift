@@ -80,6 +80,53 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(result.workoutMinute, 18 * 60 + 30)
     }
 
+    // MARK: - Workout time
+
+    func test_learnedSevenAM_nowUsesSevenNotSeventeen() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 7 * 60)
+    }
+
+    func test_chosenTimeOfDay_outranksTheLearnedTime() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingTimeOfDay = .evening
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 17 * 60)
+        input.trainingTimeOfDay = .anytime
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 7 * 60, "anytime leaves it to the learned time")
+    }
+
+    func test_ownReminderTime_outranksTimeOfDayAndLearnedTime() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingTimeOfDay = .evening
+        input.reminders.slots[.workout] = DailyReminderSettings.Slot(isEnabled: false, hour: 6, minute: 15)
+        input.workoutReminderIsOwn = true
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 6 * 60 + 15)
+    }
+
+    func test_reminderMovedOrSwitchedOn_isTheUsersOwn() {
+        let training = TrainingPreferences(timeOfDay: .morning)
+        var reminders = DailyReminderSettings.defaults(training: training)
+        XCTAssertFalse(reminders.isOwn(.workout, training: training))
+        reminders.slots[.workout]?.isEnabled = true
+        XCTAssertTrue(reminders.isOwn(.workout, training: training), "Switched on at the starting time")
+        reminders.slots[.workout] = DailyReminderSettings.Slot(isEnabled: false, hour: 18, minute: 30)
+        XCTAssertTrue(reminders.isOwn(.workout, training: training), "Moved but left off")
+    }
+
+    func test_nothingChosenOrLearned_staysAtSeventeen() {
+        XCTAssertEqual(NowInputEngine.input(sources(checklist())).workoutMinute, 17 * 60)
+    }
+
+    func test_shiftOverlaps_timeMovedAfterShift() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingWork = [WorkScheduleEngine.Block(start: 5 * 60, end: 14 * 60, pause: nil)]
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 14 * 60 + WorkScheduleEngine.bufferMinutes)
+    }
+
     // MARK: - Checklist
 
     func test_checklist_passesMealsWeightAndTrainingThrough() {
@@ -95,6 +142,92 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertTrue(result.weighedIn)
         XCTAssertTrue(result.trainedToday)
         XCTAssertTrue(result.isTrainingDay)
+    }
+
+    func test_runOrRideToday_leavesTheLiftPromptStanding() {
+        var input = sources(checklist())
+        input.cardioToday = true
+        XCTAssertFalse(NowInputEngine.input(input).trainedToday)
+    }
+
+    func test_runOrRideToday_dropsACardioPlan() {
+        XCTAssertNil(NowInputEngine.plan(.easyCardio(minutes: 30), cardioToday: true))
+    }
+
+    func test_runOrRideToday_keepsALiftPlan() {
+        let plan = DayPlanEngine.Plan.lift(.quads, setsLeft: 6)
+        XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
+    }
+
+    func test_runOrRideToday_keepsACalisthenicsPlan() {
+        let plan = DayPlanEngine.Plan.calisthenics(DayPlanEngine.Skill(
+            ladder: .pull,
+            stepName: "Pull-up",
+            prescription: SkillLadderEngine.Prescription(sets: 3, perSet: 8, metric: .reps)
+        ))
+        XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
+    }
+
+    // MARK: - Dive day
+
+    private func workout(_ activity: CardioActivity, endingAt hour: Int, dayOffset: Int = 0) -> ImportedCardioWorkout {
+        let day = calendar.date(byAdding: .day, value: dayOffset, to: today) ?? today
+        let end = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+        return ImportedCardioWorkout(
+            id: UUID(),
+            activity: activity,
+            start: end.addingTimeInterval(-45 * 60),
+            end: end,
+            duration: 45 * 60,
+            distanceMeters: nil,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Depth"
+        )
+    }
+
+    private func at(_ hour: Int) -> Date {
+        calendar.date(bySettingHour: hour, minute: 0, second: 0, of: today) ?? today
+    }
+
+    func test_diveEndedToday_isDivedToday() {
+        XCTAssertTrue(NowInputEngine.divedToday([workout(.diving, endingAt: 10)], now: at(14), calendar: calendar))
+    }
+
+    func test_swimToday_isNotDivedToday() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.swimming, endingAt: 10)], now: at(14), calendar: calendar))
+    }
+
+    func test_diveYesterday_isNotDivedToday() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.diving, endingAt: 18, dayOffset: -1)], now: at(14), calendar: calendar))
+    }
+
+    func test_diveStillGoing_isNotDivedTodayYet() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.diving, endingAt: 16)], now: at(14), calendar: calendar))
+    }
+
+    func test_divedToday_turnsALiftIntoRestOrWalk() {
+        XCTAssertEqual(NowInputEngine.plan(.lift(.quads, setsLeft: 6), cardioToday: false, divedToday: true), .afterDive)
+    }
+
+    func test_divedToday_countsEasyCardioAsDone() {
+        XCTAssertEqual(NowInputEngine.plan(.easyCardio(minutes: 30), cardioToday: false, divedToday: true), .afterDive)
+    }
+
+    func test_divedToday_replacesTheRoutineAndLighterDay() {
+        var input = sources(checklist())
+        input.lighterDay = .shortSleep
+        input.divedToday = true
+        let result = NowInputEngine.input(input)
+        XCTAssertNil(result.nextRoutine)
+        XCTAssertNil(result.lighterDay)
+        XCTAssertEqual(result.dayPlan, .afterDive)
+    }
+
+    func test_divedOnARestDay_plansNothing() {
+        var input = sources(checklist(trainingDay: false))
+        input.divedToday = true
+        XCTAssertNil(NowInputEngine.input(input).dayPlan)
     }
 
     func test_noWeightToday_isNotWeighedIn() {
@@ -320,15 +453,17 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(result.breakfast, 8 * 60 + 30)
     }
 
-    func test_wake_isTheNightEndingToday() {
-        func night(endingOn day: Date, hour: Int) -> SleepScoreEngine.Night {
+    func test_nightEndingToday_isLastNightAsReadinessReadsIt() {
+        func segment(endingOn day: Date, hour: Int, hours: Double) -> SleepScoreEngine.Segment {
             let end = calendar.date(byAdding: .hour, value: hour, to: day) ?? day
-            return SleepScoreEngine.Night(start: end.addingTimeInterval(-8 * 3600), end: end, deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+            return SleepScoreEngine.Segment(stage: .core, start: end.addingTimeInterval(-hours * 3600), end: end, source: "watch")
         }
-        let nights = [night(endingOn: lastNight, hour: 7), night(endingOn: today, hour: 10)]
-        let wake = NowInputEngine.wake(on: today, nights: nights, calendar: calendar)
-        XCTAssertEqual(wake, calendar.date(byAdding: .hour, value: 10, to: today))
-        XCTAssertNil(NowInputEngine.wake(on: today, nights: Array(nights.prefix(1)), calendar: calendar))
+        let segments = [segment(endingOn: lastNight, hour: 7, hours: 8), segment(endingOn: today, hour: 7, hours: 7), segment(endingOn: today, hour: 14, hours: 1)]
+        let now = calendar.date(byAdding: .hour, value: 15, to: today) ?? today
+        let night = NowInputEngine.night(endingOn: today, segments: segments, now: now, calendar: calendar)
+        XCTAssertEqual(night, SleepScoreEngine.lastNight(from: segments, now: now))
+        XCTAssertEqual(night?.end, calendar.date(byAdding: .hour, value: 7, to: today), "the nap after waking is not the night")
+        XCTAssertNil(NowInputEngine.night(endingOn: today, segments: Array(segments.prefix(1)), now: now, calendar: calendar))
     }
 
     // MARK: - Lighter day
@@ -366,5 +501,23 @@ final class NowInputEngineTests: XCTestCase {
         input.todayShift = shift(7 * 60, 16 * 60)
         input.commuteMinutes = 20
         XCTAssertEqual(NowInputEngine.input(input).longShiftLeaveMinute, 6 * 60 + 40)
+    }
+
+    // MARK: - Evening close after a late shift
+
+    func test_closeDayMinute_noWorkOrDayShift_staysAtNine() {
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: []), NowActionEngine.closeDayMinute)
+        let day = WorkScheduleEngine.Block(start: 7 * 60 + 30, end: 17 * 60 + 30, pause: nil)
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: [day]), NowActionEngine.closeDayMinute)
+    }
+
+    func test_closeDayMinute_homeAt2215_isHalfAnHourLater() {
+        let evening = WorkScheduleEngine.Block(start: 13 * 60 + 45, end: 22 * 60 + 15, pause: nil)
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: [evening]), 22 * 60 + 45)
+    }
+
+    func test_closeDayMinute_shiftPastMidnight_isNotOfferedThisEvening() {
+        let evening = WorkScheduleEngine.Block(start: 16 * 60, end: 24 * 60 + 45, pause: nil)
+        XCTAssertGreaterThanOrEqual(NowInputEngine.closeDayMinute(after: [evening]), 24 * 60)
     }
 }

@@ -29,6 +29,9 @@ enum AppAnimation {
     static let shakeSettle = Animation.spring(response: 0.18, dampingFraction: 0.6)
     /// A chart line or path drawing itself in.
     static let draw = Animation.easeOut(duration: 1.2)
+    /// A ring filling up like a charge: quick out of the gate, then a long
+    /// settle into its value, so the last stretch reads as topping up.
+    static let charge = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 2.2)
     /// Slow backdrop cross-fades behind content (onboarding, tours).
     static let ambient = Animation.easeInOut(duration: 1.2)
     /// One top-to-bottom sweep of the muscle map's scan beam.
@@ -44,6 +47,11 @@ enum AppAnimation {
     /// "This is live / working": an opacity, scale or beam that swings back
     /// and forth. Slow enough to read as ambient rather than urgent.
     static let breathe = Animation.easeInOut(duration: 1.4)
+    /// One rep of a calisthenics figure (`SkillMotionFigure`), top to
+    /// bottom; autoreversed, so a full rep takes twice this.
+    static let skillRep = Animation.easeInOut(duration: 1.3)
+    /// A held skill's breath: a slow rise and settle.
+    static let skillHold = Animation.easeInOut(duration: 2.2)
     /// A status dot's ring expanding outward and fading, then restarting.
     static let ripple = Animation.easeOut(duration: 1.4)
     /// One skeleton shimmer sweep — the beat Health and the App Store use,

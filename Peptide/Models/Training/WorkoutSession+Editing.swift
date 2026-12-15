@@ -28,7 +28,6 @@ extension WorkoutSession {
             index: entry.sets.count + 1,
             weightKg: template?.weightKg ?? 0,
             reps: template?.reps ?? 8,
-            rpe: template?.rpe,
             completed: true,
             completedAt: finishedAt,
             measurement: template?.measurement

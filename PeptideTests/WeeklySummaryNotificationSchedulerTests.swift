@@ -71,7 +71,7 @@ final class WeeklySummaryNotificationSchedulerTests: XCTestCase {
         profile.weeklySummaries = [current.weekStart: current, previous.weekStart: previous]
         XCTAssertEqual(
             WeeklySummaryNotificationScheduler.notificationBody(for: profile),
-            "Dose adherence up 20 points from last week — tap for the full recap."
+            "Last week, dose adherence rose 20 points from the week before — tap for the full recap."
         )
     }
 
@@ -92,7 +92,7 @@ final class WeeklySummaryNotificationSchedulerTests: XCTestCase {
         // meaningful-change floor but report a different, wrong number.
         XCTAssertEqual(
             WeeklySummaryNotificationScheduler.notificationBody(for: profile),
-            "Dose adherence up 20 points from last week — tap for the full recap."
+            "Last week, dose adherence rose 20 points from the week before — tap for the full recap."
         )
     }
 
@@ -111,7 +111,7 @@ final class WeeklySummaryNotificationSchedulerTests: XCTestCase {
         let wednesday = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 1, day: 14, hour: 12)))
         XCTAssertEqual(
             WeeklySummaryNotificationScheduler.notificationBody(for: profile, now: wednesday),
-            "Dose adherence up 20 points from last week — tap for the full recap."
+            "Last week, dose adherence rose 20 points from the week before — tap for the full recap."
         )
     }
 

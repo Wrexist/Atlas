@@ -55,6 +55,20 @@ enum ExerciseAnatomyEngine {
         return map
     }
 
+    /// The heads a whole routine lights: a head is primary when any of its
+    /// exercises drives it, secondary when it only ever assists. So a push
+    /// day reads chest, shoulders and triceps, and a full-body day lights
+    /// the whole figure.
+    static func highlights(for exercises: [Exercise]) -> [AnatomicalMuscle: MuscleHighlight] {
+        var map: [AnatomicalMuscle: MuscleHighlight] = [:]
+        for exercise in exercises {
+            for (muscle, highlight) in highlights(for: exercise) where map[muscle] != .primary {
+                map[muscle] = highlight
+            }
+        }
+        return map
+    }
+
     /// The side of the body that carries most of the stimulus. Front wins a
     /// tie, and an empty map shows the front.
     static func preferredSide(for highlights: [AnatomicalMuscle: MuscleHighlight]) -> Side {
@@ -67,10 +81,25 @@ enum ExerciseAnatomyEngine {
         return back > front ? .back : .front
     }
 
+    /// The side a routine is drawn from: each exercise votes for its own
+    /// preferred side, weighted by its sets, so a shoulder day of presses
+    /// and raises shows the front even with rear-delt flyes in it. Front
+    /// wins a tie.
+    static func preferredSide(forRoutine exercises: [(exercise: Exercise, sets: Int)]) -> Side {
+        var front = 0
+        var back = 0
+        for (exercise, sets) in exercises {
+            if preferredSide(for: highlights(for: exercise)) == .back { back += sets } else { front += sets }
+        }
+        return back > front ? .back : .front
+    }
+
     /// User-facing names of the heads lit at one tier, deduplicated (three
     /// quad heads read "Quads" once) and in head order.
     static func names(in highlights: [AnatomicalMuscle: MuscleHighlight], tier: MuscleHighlight) -> [String] {
-        var seen = Set<String>()
+        // A head drawn on both sides (side delts) can be primary on one and
+        // secondary on the other; the primary list keeps it.
+        var seen = tier == .primary ? Set<String>() : Set(names(in: highlights, tier: .primary))
         return AnatomicalMuscle.allCases.compactMap { muscle in
             guard highlights[muscle] == tier, seen.insert(muscle.displayName).inserted else { return nil }
             return muscle.displayName

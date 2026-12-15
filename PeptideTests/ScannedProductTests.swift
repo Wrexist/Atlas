@@ -237,4 +237,50 @@ final class ScannedProductTests: XCTestCase {
         let decoded = try JSONDecoder().decode(ScannedProduct.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(decoded.isDrink)
     }
+
+    // MARK: - Portion math: package counts
+
+    func test_packageCount_scalesPackageWeight() {
+        XCTAssertEqual(cokeLike().grams(for: .packages(2)), 660)
+        XCTAssertEqual(cokeLike().loggable(for: .packages(0.5))?.calories, 69)
+    }
+
+    func test_ofPackages_one_isWholePackage() {
+        XCTAssertEqual(ScannedProduct.Portion.ofPackages(1), .wholePackage)
+        XCTAssertEqual(ScannedProduct.Portion.ofPackages(1.5), .packages(1.5))
+        XCTAssertEqual(ScannedProduct.Portion.wholePackage.packageCount, 1)
+        XCTAssertNil(ScannedProduct.Portion.servings(1).packageCount)
+    }
+
+    func test_packageCount_withoutPackageWeight_isNotLoggable() {
+        XCTAssertNil(bulkRiceLike().loggable(for: .packages(2)))
+    }
+
+    func test_startingPortion_rememberedPackageWithoutPackageWeight_fallsBackToDefault() {
+        // A My Foods copy: a serving, but no package weight.
+        let myFoodCopy = ScannedProduct(
+            barcode: "5449000000996",
+            name: "Coca-Cola",
+            brand: nil,
+            imageURL: nil,
+            servingSizeText: "1 package",
+            servingGrams: 330,
+            packageGrams: nil,
+            per100g: .init(calories: 42, proteinG: 0, carbsG: 10.6, fatG: 0, fiberG: 0, sugarsG: 10.6),
+            nutriScore: nil,
+            novaGroup: nil,
+            fetchedAt: Date(timeIntervalSince1970: 0)
+        )
+        XCTAssertEqual(myFoodCopy.startingPortion(remembered: .wholePackage), .servings(1))
+        XCTAssertNotNil(myFoodCopy.loggable(for: myFoodCopy.startingPortion(remembered: .wholePackage)))
+    }
+
+    func test_startingPortion_rememberedPortionTheProductCanWeigh_isKept() {
+        XCTAssertEqual(cokeLike().startingPortion(remembered: .grams(250)), .grams(250))
+        XCTAssertEqual(cokeLike().startingPortion(remembered: .wholePackage), .wholePackage)
+    }
+
+    func test_startingPortion_nothingRemembered_isDefault() {
+        XCTAssertEqual(bulkRiceLike().startingPortion(remembered: nil), .grams(100))
+    }
 }

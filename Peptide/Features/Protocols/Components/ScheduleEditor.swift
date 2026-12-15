@@ -376,6 +376,7 @@ struct StepperRow<Content: View>: View {
 /// for times-per-day, interval days, and cycle weeks so all three stay
 /// visually consistent.
 struct LiquidGlassStepper: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// What VoiceOver announces for the whole control; the value and the
     /// swipe-to-adjust action ride on the same element.
     let label: LocalizedStringKey
@@ -435,7 +436,7 @@ struct LiquidGlassStepper: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(AppFont.scaled(11, weight: .bold))
+                .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(isEnabled ? AppColor.textPrimary : AppColor.textTertiary)
                 .frame(width: 30, height: 30)
                 .glassControl(.circle)

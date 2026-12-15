@@ -33,7 +33,7 @@ struct CommunityStackCard: View {
                     }
                 }
 
-                Text(stack.description)
+                Text(stack.localizedDescription)
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .lineLimit(2)

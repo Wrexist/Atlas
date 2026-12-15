@@ -11,8 +11,10 @@ import SwiftUI
 /// and out-of-bounds inputs (e.g. `score > 1.0` from a stale
 /// value, or NaN from a 0/0 ratio) degrade cleanly.
 ///
-/// No accent halo under the arc: Craft R2 — emphasis comes from size,
-/// weight, contrast and space, never from a coloured glow.
+/// No accent halo under the arc by default: Craft R2 — emphasis comes
+/// from size, weight, contrast and space. The one exception is `glows`,
+/// which Today's "At a glance" trio opts into (Isac's design, 2026-12-11):
+/// a soft bloom in the arc's own colours, lit like the raised finish.
 ///
 /// Three optional behaviours stay defaulted-off so callers like
 /// `HeroMetricTrio` opt into the simple ring, while branded
@@ -45,10 +47,17 @@ struct MetricRing<Center: View>: View {
     /// Seconds to hold the appear sweep, so a row of rings fills one after
     /// another instead of all at once.
     let appearDelay: Double
+    /// Lays a soft bloom in the arc's own gradient under it. Only drawn
+    /// with `raised`, and only while there is an arc to bloom.
+    let glows: Bool
+    /// How the arc travels to its value. Rings default to the app's smooth
+    /// spring; a hero that fills like a charge passes `AppAnimation.charge`.
+    let fillAnimation: Animation
     /// Content centred inside the ring, typically the value and its label.
     @ViewBuilder let center: () -> Center
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var animatedProgress: Double = 0
     @State private var hasAppeared = false
     @State private var completionTrigger = 0
@@ -63,6 +72,8 @@ struct MetricRing<Center: View>: View {
         celebrateAtCompletion: Bool = false,
         raised: Bool = false,
         appearDelay: Double = 0,
+        glows: Bool = false,
+        fillAnimation: Animation = AppAnimation.springSmooth,
         @ViewBuilder center: @escaping () -> Center
     ) {
         self.progress = progress.unitClamped
@@ -74,6 +85,8 @@ struct MetricRing<Center: View>: View {
         self.celebrateAtCompletion = celebrateAtCompletion
         self.raised = raised
         self.appearDelay = appearDelay
+        self.glows = glows
+        self.fillAnimation = fillAnimation
         self.center = center
     }
 
@@ -142,10 +155,13 @@ struct MetricRing<Center: View>: View {
                 style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(-90))
-            .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: renderedProgress)
+            .animation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion), value: renderedProgress)
 
         if raised {
             ZStack {
+                if glows, renderedProgress > 0 {
+                    arc.ringGlow(strokeWidth: strokeWidth, colorScheme: colorScheme)
+                }
                 arc.appShadow(AppShadow.ringRaise)
                 RaisedRingFinish(
                     progress: renderedProgress,
@@ -153,7 +169,7 @@ struct MetricRing<Center: View>: View {
                     strokeWidth: strokeWidth,
                     tipColor: color(at: renderedProgress)
                 )
-                .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: renderedProgress)
+                .animation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion), value: renderedProgress)
             }
         } else {
             arc
@@ -216,7 +232,7 @@ struct MetricRing<Center: View>: View {
             animatedProgress = progress
         } else {
             hasAppeared = true
-            withAnimation(AppAnimation.motionAware(AppAnimation.springSmooth.delay(appearDelay), reduceMotion: reduceMotion)) {
+            withAnimation(AppAnimation.motionAware(fillAnimation.delay(appearDelay), reduceMotion: reduceMotion)) {
                 animatedProgress = progress
             }
         }
@@ -224,7 +240,7 @@ struct MetricRing<Center: View>: View {
 
     private func handleProgressChange(from old: Double, to new: Double) {
         if appearAnimated {
-            withAnimation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion)) {
+            withAnimation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion)) {
                 animatedProgress = new
             }
         }
@@ -403,6 +419,25 @@ struct RaisedRingFinish: View {
         Rectangle()
             .overlay { arc(width: strokeWidth).blendMode(.destinationOut) }
             .compositingGroup()
+    }
+}
+
+/// `MetricRing(glows:)`. The bloom reaches about one stroke width past the
+/// arc. On the near-black dark card it is the depth cue; on the pale light
+/// card a dark-weight bloom would read as a smudge, so it stays faint there.
+private enum RingGlow {
+    static let spread: CGFloat = 0.8
+    static let opacityDark = 0.45
+    static let opacityLight = 0.3
+}
+
+extension View {
+    /// A soft bloom of this arc, drawn under the arc itself. Only the
+    /// glance-language rings use it (MetricRing `glows`, the Meals rings).
+    func ringGlow(strokeWidth: CGFloat, colorScheme: ColorScheme) -> some View {
+        blur(radius: strokeWidth * RingGlow.spread)
+            .opacity(colorScheme == .dark ? RingGlow.opacityDark : RingGlow.opacityLight)
+            .accessibilityHidden(true)
     }
 }
 

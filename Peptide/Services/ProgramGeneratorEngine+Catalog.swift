@@ -26,7 +26,7 @@ extension ProgramGeneratorEngine {
                 "Stiff-Legged_Dumbbell_Deadlift", "One-Arm_Kettlebell_Swings",
                 "Kettlebell_One-Legged_Deadlift", "Cable_Deadlifts",
                 "Smith_Machine_Stiff-Legged_Deadlift", "Band_Good_Morning",
-                "Single_Leg_Glute_Bridge", "Butt_Lift_Bridge",
+                "Single_Leg_Glute_Bridge", "Butt_Lift_Bridge", "Stiff-Legged_Barbell_Deadlift",
             ]
         case .lunge:
             return [
@@ -66,7 +66,7 @@ extension ProgramGeneratorEngine {
         case .chestIsolation:
             return [
                 "Dumbbell_Flyes", "Butterfly", "Flat_Bench_Cable_Flyes",
-                "Incline_Dumbbell_Flyes", "Cross_Over_-_With_Bands",
+                "Incline_Dumbbell_Flyes", "Cross_Over_-_With_Bands", "Incline_Cable_Flye",
             ]
         case .lateralDelt:
             return [
@@ -81,14 +81,14 @@ extension ProgramGeneratorEngine {
         case .biceps:
             return [
                 "Barbell_Curl", "Dumbbell_Bicep_Curl", "Hammer_Curls", "EZ-Bar_Curl",
-                "Standing_Biceps_Cable_Curl", "Machine_Bicep_Curl", "Incline_Dumbbell_Curl",
+                "Standing_Biceps_Cable_Curl", "Machine_Bicep_Curl", "Incline_Dumbbell_Curl", "Preacher_Curl",
             ]
         case .triceps:
             return [
                 "Triceps_Pushdown", "EZ-Bar_Skullcrusher", "Standing_Dumbbell_Triceps_Extension",
                 "Triceps_Pushdown_-_Rope_Attachment", "Machine_Triceps_Extension",
                 "Band_Skull_Crusher", "Tricep_Dumbbell_Kickback",
-                "Dips_-_Triceps_Version", "Bench_Dips",
+                "Dips_-_Triceps_Version", "Bench_Dips", "Cable_Rope_Overhead_Triceps_Extension",
             ]
         case .quadIsolation:
             return ["Leg_Extensions", "Single-Leg_Leg_Extension"]

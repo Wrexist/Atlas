@@ -122,7 +122,9 @@ private struct RecipeStepRow: View {
                 // A ticked step keeps a timer that is still going or has
                 // rung, so its countdown and Stop don't vanish with the tick.
                 if !shownTimers.isEmpty {
-                    HStack(spacing: Spacing.sm) {
+                    // Wraps: a step can name four waits, and squeezed
+                    // chips broke "15 min" one letter per line.
+                    FlowLayout(spacing: Spacing.sm) {
                         ForEach(shownTimers, id: \.self) { index in
                             StepTimerChip(
                                 key: CookingTimers.Key(step: step.id, index: index),
@@ -229,7 +231,8 @@ struct StepIngredientLine: View {
                 let separator = position == 0 ? Text(verbatim: "") : Text(verbatim: "\u{00A0}\u{00A0}·  ").foregroundStyle(AppColor.textTertiary)
                 return line + separator
                     + Text(verbatim: Self.unbroken(ingredient.name)).foregroundStyle(AppColor.textSecondary)
-                    + Text(verbatim: Self.unbroken(" \(ingredient.grams) g")).foregroundStyle(AppColor.textTertiary).monospacedDigit()
+                    + Text(verbatim: Self.unbroken(" \(ingredient.amount)")).foregroundStyle(AppColor.textTertiary).monospacedDigit()
+                    + (ingredient.isOptional ? Text(verbatim: "\u{00A0}") + Text("(optional extra)").foregroundStyle(AppColor.textTertiary) : Text(verbatim: ""))
             }
             .font(AppFont.subheadline)
             .fixedSize(horizontal: false, vertical: true)
@@ -272,6 +275,7 @@ struct StepTimerChip: View {
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.xs + Spacing.xxs)
             .background(wash, in: Capsule(style: .continuous))
+            .fixedSize()
             .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
@@ -282,7 +286,7 @@ struct StepTimerChip: View {
             Button("Stop timer", role: .destructive, action: stop)
             Button("Keep running", role: .cancel) {}
         } message: {
-            Text("The countdown and its alert are cancelled and can't be resumed.")
+            Text("The countdown and its alert are canceled and can't be resumed.")
         }
     }
 

@@ -13,7 +13,6 @@ struct EditNutritionSheet: View {
     // Number fields and unit labels hold scaling text, so their widths
     // scale with Dynamic Type instead of clipping "kcal" or "2500".
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 100
-    @ScaledMetric(relativeTo: .caption2) private var unitWidth: CGFloat = 32
     let productName: String
     let initial: LoggableMeal?
     let onSave: (LoggableMeal) -> Void
@@ -32,41 +31,41 @@ struct EditNutritionSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Text(productName)
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
-                } header: {
-                    Text("Product")
-                }
+            EditorPage {
+                Text(productName)
+                    .font(AppFont.title3.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .lineLimit(3)
+                    .padding(.horizontal, Spacing.xs)
+                    .accessibilityAddTraits(.isHeader)
 
-                Section {
-                    macroField(title: "Calories", unit: "kcal", text: $calories)
-                    macroField(title: "Protein",  unit: "g",    text: $protein)
-                    macroField(title: "Carbs",    unit: "g",    text: $carbs)
-                    macroField(title: "Fat",      unit: "g",    text: $fat)
-                } header: {
-                    Text("Macros")
-                } footer: {
-                    Text(explanation)
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    EditorSection("Macros", footer: Text(explanation)) {
+                        macroField(title: "Calories", unit: "kcal", step: 10, text: $calories)
+                        macroField(title: "Protein",  unit: "g",    step: 1,  text: $protein)
+                        macroField(title: "Carbs",    unit: "g",    step: 1,  text: $carbs)
+                        macroField(title: "Fat",      unit: "g",    step: 1,  text: $fat)
+                    }
                     if !isValid {
-                        Text("Enter whole numbers from 0 to 100,000 in every field.")
+                        EditorFootnote(text: Text("Enter whole numbers from 0 to 100,000 in every field."),
+                                       tint: AppColor.warning)
                     } else if macrosDisagree {
-                        Text("Protein, carbs and fat add up to \(macroCalories) kcal. Check the numbers before saving.")
-                            .foregroundStyle(AppColor.warning)
+                        EditorFootnote(text: Text("Protein, carbs and fat add up to \(macroCalories) kcal. Check the numbers before saving."),
+                                       tint: AppColor.warning)
                     }
                 }
+                .appAnimation(AppAnimation.quick, value: isValid)
+                .appAnimation(AppAnimation.quick, value: macrosDisagree)
             }
             .navigationTitle("Edit nutrition")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     DiscardChangesCancelButton(hasChanges: hasChanges, onCancel: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .fontWeight(.semibold)
                         .disabled(!isValid)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -79,21 +78,15 @@ struct EditNutritionSheet: View {
         .onAppear(perform: hydrate)
     }
 
-    private func macroField(title: LocalizedStringKey, unit: String, text: Binding<String>) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            TextField("0", text: text)
-                .focused($isEditing)
-                .accessibilityLabel(Text(title))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: fieldWidth)
-                .monospacedDigit()
-            Text(unit)
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(width: unitWidth, alignment: .leading)
+    private func macroField(title: LocalizedStringKey, unit: String, step: Double, text: Binding<String>) -> some View {
+        EditorLabeledRow(title) {
+            EditorStepperField(text: text, unit: unit, step: step, label: Text(title)) {
+                TextField("0", text: text)
+                    .focused($isEditing)
+                    .accessibilityLabel(Text(title))
+                    .keyboardType(.numberPad)
+                    .frame(minWidth: fieldWidth * 0.5)
+            }
         }
     }
 

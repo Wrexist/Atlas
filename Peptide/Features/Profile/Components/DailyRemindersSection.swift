@@ -10,6 +10,11 @@ struct DailyRemindersSection: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var settings = DailyReminderSettings.defaults(training: nil)
     @State private var permissionDenied = false
+    @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
+    @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
+    @AppStorage(NowInputEngine.routinesSettingKey) private var routinesInNow = true
+    @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBack = true
+    @AppStorage(LabRetestReminderScheduler.enabledKey) private var nextBloodTest = true
 
     var body: some View {
         GlassCard {
@@ -39,7 +44,62 @@ struct DailyRemindersSection: View {
                 Divider().overlay(AppColor.glassBorder)
 
                 PauseRemindersRow()
+                SettingsToggleRow(
+                    icon: "arrow.uturn.backward.circle",
+                    title: "Offer to pause missed days",
+                    subtitle: "After two or more days away, Today offers to count them as paused",
+                    isOn: $welcomeBack
+                )
                 DailyCapRow(cap: dailyCap)
+
+                SettingsToggleRow(
+                    icon: "bell.slash",
+                    title: "Quiet notifications for things that can wait",
+                    subtitle: "Fridge dates and the weekly recap arrive silently. This switch never quiets medication.",
+                    isOn: $quietCanWait
+                )
+                .onChange(of: quietCanWait) {
+                    Task { await replanQuietReminders() }
+                }
+
+                // Only means something once a lab value is logged.
+                if !dataStore.profile.labHistory.isEmpty {
+                    SettingsToggleRow(
+                        icon: "drop",
+                        title: "Next blood test",
+                        subtitle: "Show the due date in Labs and remind you a week before",
+                        isOn: $nextBloodTest
+                    )
+                    .onChange(of: nextBloodTest) {
+                        Task { await LabRetestReminderScheduler.reconcile(dataStore: dataStore) }
+                    }
+                }
+
+                Divider().overlay(AppColor.glassBorder)
+
+                // The widget's Done does what a reminder's action does,
+                // from the Lock Screen, so it sits with them.
+                SettingsToggleRow(
+                    icon: "checkmark.circle",
+                    title: "Done button in the widget",
+                    subtitle: "Log a meal, water or a dose from the Now widget",
+                    isOn: $widgetDoneButton
+                )
+                .onChange(of: widgetDoneButton) {
+                    NowWidgetPublisher.shared.refresh(from: dataStore)
+                }
+
+                SettingsToggleRow(
+                    icon: "checklist",
+                    title: "Habits and supplements in Now",
+                    subtitle: "Show one in Now when its time comes, after meals and doses",
+                    isOn: $routinesInNow
+                )
+                // Today's Now card and the widget plan by it, as by the
+                // reminder times.
+                .onChange(of: routinesInNow) {
+                    NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
+                }
 
                 // Every notification switch lives in this one card; protocol
                 // reminders only mean something to someone running one.
@@ -118,6 +178,17 @@ struct DailyRemindersSection: View {
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
+    /// Re-plans the pending reminders that can wait, so the switch holds
+    /// for ones already scheduled, the fasting nudge included. The pause
+    /// notice is left alone: a re-plan would also clear one already
+    /// delivered.
+    private func replanQuietReminders() async {
+        await FridgeStore.shared.reconcileReminders()
+        await WeeklySummaryNotificationScheduler.reconcile(dataStore: dataStore, isPro: StoreService.shared.isProUser)
+        FastingStore.shared.syncReminder()
+        await LabRetestReminderScheduler.reconcile(dataStore: dataStore)
+    }
+
     /// Re-plans supplements and habits, the reminders the cap moves.
     private var dailyCap: Binding<Int?> {
         Binding(
@@ -163,42 +234,73 @@ private struct DailyReminderRow: View {
     let kind: DailyReminderKind
     let subtitle: LocalizedStringKey
     @Binding var slot: DailyReminderSettings.Slot
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: kind.systemImage)
-                .font(AppFont.scaled(13))
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(width: settingsIconColumnWidth)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(kind.displayName)
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(subtitle)
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: Spacing.sm)
-
-            if slot.isEnabled {
-                DatePicker(selection: time, displayedComponents: .hourAndMinute) {
-                    Text("\(kind.displayName) reminder time")
+        Group {
+            // At accessibility sizes the compact time picker and the
+            // switch leave the title a sliver, so the picker drops to its
+            // own line under the title.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    HStack(spacing: Spacing.md) {
+                        icon
+                        titles
+                        Spacer(minLength: Spacing.sm)
+                        toggle
+                    }
+                    if slot.isEnabled {
+                        timePicker
+                            .padding(.leading, settingsIconColumnWidth + Spacing.md)
+                    }
                 }
-                .labelsHidden()
-                .transition(.opacity)
+            } else {
+                HStack(spacing: Spacing.md) {
+                    icon
+                    titles
+                    Spacer(minLength: Spacing.sm)
+                    if slot.isEnabled { timePicker }
+                    toggle
+                }
             }
-
-            Toggle(isOn: enabled) {
-                Text("\(kind.displayName) reminder")
-            }
-            .labelsHidden()
-            .tint(AppColor.accentPrimary)
         }
         .appAnimation(AppAnimation.quick, value: slot.isEnabled)
+    }
+
+    private var icon: some View {
+        Image(systemName: kind.systemImage)
+            .font(AppFont.scaled(13))
+            .foregroundStyle(AppColor.textSecondary)
+            .frame(width: settingsIconColumnWidth)
+            .accessibilityHidden(true)
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(kind.displayName)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textPrimary)
+            Text(subtitle)
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var timePicker: some View {
+        DatePicker(selection: time, displayedComponents: .hourAndMinute) {
+            Text("\(kind.displayName) reminder time")
+        }
+        .labelsHidden()
+        .transition(.opacity)
+    }
+
+    private var toggle: some View {
+        Toggle(isOn: enabled) {
+            Text("\(kind.displayName) reminder")
+        }
+        .labelsHidden()
+        .tint(AppColor.accentPrimary)
     }
 
     private var enabled: Binding<Bool> {
@@ -223,7 +325,7 @@ private struct DailyReminderRow: View {
 }
 
 /// Pause for sickness, travel or time off. While one runs, the calm
-/// "Paused until …" line ends it in one tap.
+/// "Paused, back on …" line ends it in one tap.
 private struct PauseRemindersRow: View {
     @Environment(DataStore.self) private var dataStore
     @State private var showsSheet = false
@@ -283,7 +385,7 @@ private struct DailyCapRow: View {
                 Text("Max reminders per day")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Medication never counts. Supplements and habits past the limit ring with the nearest reminder.")
+                Text("Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

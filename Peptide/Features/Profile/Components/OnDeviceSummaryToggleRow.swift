@@ -10,25 +10,12 @@ struct OnDeviceSummaryToggleRow: View {
     var body: some View {
         if service.isSupported {
             Divider().overlay(AppColor.glassBorder)
-            Toggle(isOn: Binding(get: { service.isEnabled }, set: { service.setEnabled($0) })) {
-                HStack(spacing: Spacing.md) {
-                    IconTile("sparkles", size: 36)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("On-device AI summaries")
-                            .font(AppFont.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(AppColor.textPrimary)
-                        Text("Written on this device — nothing is sent")
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .tint(AppColor.accentPrimary)
-            .padding(.vertical, Spacing.xs)
+            SettingsToggleRow(
+                icon: "sparkles",
+                title: "On-device AI summaries",
+                subtitle: "Written on this device — nothing is sent",
+                isOn: Binding(get: { service.isEnabled }, set: { service.setEnabled($0) })
+            )
         }
     }
 }

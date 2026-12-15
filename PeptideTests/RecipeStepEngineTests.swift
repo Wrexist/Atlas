@@ -96,7 +96,7 @@ final class RecipeStepEngineTests: XCTestCase {
         let firstOne = try XCTUnwrap(one.flatMap(\.ingredients).first)
         let firstTwo = try XCTUnwrap(two.flatMap(\.ingredients).first)
         XCTAssertEqual(firstOne.name, firstTwo.name)
-        XCTAssertGreaterThan(firstTwo.grams, firstOne.grams)
+        XCTAssertNotEqual(firstTwo.amount, firstOne.amount)
         XCTAssertEqual(one.map(\.id), Array(0..<recipe.steps.count))
     }
 
@@ -136,7 +136,8 @@ final class RecipeStepEngineTests: XCTestCase {
     func test_steps_cookingWater_leavesTheCreamForThePourStep() throws {
         let steps = try ingredientsByStep("prep-creamy-shrimp-pasta")
         XCTAssertFalse(steps[0].contains("Cooking cream 15%"))
-        XCTAssertTrue(steps[1].contains("Cooking cream 15%"))
+        XCTAssertFalse(steps[1].contains("Cooking cream 15%"))
+        XCTAssertTrue(steps[2].contains("Cooking cream 15%"))
     }
 
     func test_steps_burgerSauce_leavesTheBunsForTheToastStep() throws {
@@ -147,8 +148,8 @@ final class RecipeStepEngineTests: XCTestCase {
 
     func test_steps_olives_leaveTheOliveOilForTheDressing() throws {
         let steps = try ingredientsByStep("tuna-nicoise")
-        XCTAssertTrue(steps[2].contains("Olives"))
-        XCTAssertFalse(steps[2].contains("Olive oil"))
-        XCTAssertTrue(steps[3].contains("Olive oil"))
+        XCTAssertTrue(steps[1].contains("Olive oil"))
+        XCTAssertFalse(steps[1].contains("Olives"))
+        XCTAssertTrue(steps[3].contains("Olives"))
     }
 }

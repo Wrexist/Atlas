@@ -27,6 +27,7 @@ struct HabitHeatmap: View {
     /// view's height follows from the content — month row plus a grid of
     /// exactly `7 · cell + 6 · spacing` — so nothing overflows the card.
     @State private var availableWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var cellSize: CGFloat {
         let count = CGFloat(max(1, columns.count))
@@ -48,7 +49,10 @@ struct HabitHeatmap: View {
                 if showsMonthLabels {
                     monthRow
                         .foregroundStyle(AppColor.textTertiary)
-                        .font(AppFont.badgeSmall)
+                        // Month names share columns a few points wide, so
+                        // past XXL they run into each other.
+                        .font(AppFont.scaled(AppFont.Scale.badge, weight: .semibold, relativeTo: .caption1,
+                                             in: min(dynamicTypeSize, .xxLarge)))
                 }
 
                 HStack(spacing: cellSpacing) {
@@ -179,17 +183,25 @@ struct HabitHeatmap: View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(tint)
                 .frame(width: size, height: size)
+        case .short:
+            // Done, the short way: a lighter fill inside the full outline.
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(tint.opacity(0.45))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(tint, lineWidth: 1)
+                )
+                .frame(width: size, height: size)
         }
     }
 
     private var accessibilityLabel: String {
         let completed = columns.flatMap { $0 }.compactMap { $0 }.filter {
-            if case .completed = $0 { return true }
-            return false
+            $0 == .completed || $0 == .short
         }.count
         let total = columns.flatMap { $0 }.compactMap { $0 }.filter {
             switch $0 {
-            case .due, .frozen, .partial, .completed: return true
+            case .due, .frozen, .partial, .completed, .short: return true
             case .notDue: return false
             }
         }.count

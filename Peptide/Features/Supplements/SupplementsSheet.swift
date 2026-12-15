@@ -172,9 +172,9 @@ struct SupplementsSheet: View {
                 HStack(spacing: Spacing.md) {
                     Image(systemName: supplement.symbol)
                         .font(AppFont.scaled(16, weight: .semibold))
-                        .foregroundStyle(AppColor.accentLight)
+                        .foregroundStyle(AppColor.textSecondary)
                         .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                        .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
+                        .background(Circle().fill(AppColor.surfaceSecondary))
 
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(supplement.name)

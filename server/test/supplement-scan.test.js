@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import handler from '../api/supplement-scan.js';
-import { readSupplementScanResult, CATALOG_IDS, SUPPLEMENT_SCAN_SCHEMA } from '../api/_lib/supplement-scan.js';
+import { buildSupplementScanRequest, readSupplementScanResult, CATALOG_IDS, SUPPLEMENT_SCAN_SCHEMA } from '../api/_lib/supplement-scan.js';
 
 function setEnv(t, vars) {
   const saved = {};
@@ -135,4 +135,8 @@ test('test_readResult_refusalAndBadJson', () => {
   assert.equal(readSupplementScanResult({ stop_reason: 'refusal' }).status, 422);
   assert.equal(readSupplementScanResult({ stop_reason: 'max_tokens' }).status, 502);
   assert.equal(readSupplementScanResult({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"nope":1}' }] }).status, 502);
+});
+
+test('test_supplementScanPrompt_forbidsEmoji', () => {
+  assert.match(buildSupplementScanRequest({ image: JPEG }).system, /Never use emoji/);
 });

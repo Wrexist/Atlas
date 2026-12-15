@@ -110,9 +110,9 @@ struct OutcomeCorrelationCard: View {
                 .frame(minWidth: 84, alignment: .leading)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    Capsule(style: .continuous)
                         .fill(AppColor.surfaceSecondary.opacity(0.55))
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    Capsule(style: .continuous)
                         .fill(tint.opacity(0.75))
                         .frame(width: max(6, proxy.size.width * fraction))
                 }

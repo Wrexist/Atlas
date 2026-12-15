@@ -116,7 +116,8 @@ enum SmartFoodLogic {
             nutritionMissing: !product.hasNutrition && scan.items.isEmpty,
             readFromPackage: product.readFromPackage,
             isDrink: product.isDrink == true || scan.insight.kind == .drink,
-            nameMissing: identified == nil ? product.nameMissing : false
+            nameMissing: identified == nil ? product.nameMissing : false,
+            categories: product.categories
         )
     }
 
@@ -140,7 +141,8 @@ enum SmartFoodLogic {
             fetchedAt: record.fetchedAt,
             nutritionMissing: record.nutritionMissing,
             readFromPackage: record.readFromPackage,
-            isDrink: record.isDrink
+            isDrink: record.isDrink,
+            categories: record.categories
         )
         named.nameMissing = false
         return named

@@ -15,6 +15,9 @@ struct GlassTextField: View {
     var icon: String? = "magnifyingglass"
     var axis: Axis = .horizontal
     var characterLimit: Int?
+    /// Hides the count until the text is longer than this, so an empty
+    /// field doesn't open on "0/80". Nil shows it always.
+    var countShownAfter: Int?
     var focus: FocusState<Bool>.Binding?
     /// VoiceOver name when the placeholder is a prompt rather than a name
     /// ("How did it go?" reads as "Workout note").
@@ -46,7 +49,7 @@ struct GlassTextField: View {
                     .focused(isFocused)
                     .accessibilityLabel(Text(label ?? placeholder))
 
-                if let characterLimit {
+                if let characterLimit, text.count > countShownAfter ?? -1 {
                     Text("\(text.count)/\(characterLimit)")
                         .font(AppFont.caption2)
                         .monospacedDigit()

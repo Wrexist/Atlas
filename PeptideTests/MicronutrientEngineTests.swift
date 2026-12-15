@@ -132,4 +132,69 @@ final class MicronutrientEngineTests: XCTestCase {
         }
         XCTAssertNil(RecipeLibraryEngine.Micro(.sodium))
     }
+
+    // MARK: - Weekly fiber
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// One fully logged day: 2 000 kcal with `fiber` grams stated.
+    private func fiberDay(_ fiber: Double) -> [MealEntry] {
+        let food = MealFoodComponent(
+            id: UUID().uuidString, name: "Food", grams: 100,
+            per100g: .init(calories: 2_000, proteinG: 100, carbsG: 200, fatG: 60, fiberG: fiber, sugarsG: nil, micros: nil)
+        )
+        return [MealEntry(date: day, category: .lunch, name: "Meal", calories: 2_000, proteinG: 100, carbsG: 200, fatG: 60,
+                          source: .openFoodFacts, components: [food])]
+    }
+
+    func test_threeLoggedDays_noFibreLine() {
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber([fiberDay(10), fiberDay(12), fiberDay(14), [], [], [], []]))
+    }
+
+    func test_fiveDaysAvg18g_showsLineOncePerWeek() throws {
+        let week = [fiberDay(15), fiberDay(18), fiberDay(21), fiberDay(16), fiberDay(20), [], []]
+        XCTAssertEqual(try XCTUnwrap(MicronutrientEngine.lowWeeklyFiber(week)), 18, accuracy: 0.0001)
+
+        let shown = day
+        XCTAssertTrue(MicronutrientEngine.fiberLineDue(shownOn: nil, now: shown, calendar: utc))
+        XCTAssertTrue(MicronutrientEngine.fiberLineDue(shownOn: shown, now: shown.addingTimeInterval(3_600), calendar: utc))
+        XCTAssertFalse(MicronutrientEngine.fiberLineDue(shownOn: shown, now: shown.addingTimeInterval(86_400), calendar: utc))
+        XCTAssertFalse(MicronutrientEngine.fiberLineDue(shownOn: shown, now: shown.addingTimeInterval(6 * 86_400), calendar: utc))
+        XCTAssertTrue(MicronutrientEngine.fiberLineDue(shownOn: shown, now: shown.addingTimeInterval(7 * 86_400), calendar: utc))
+    }
+
+    func test_fiveDaysAt25g_noFibreLine() {
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(25), count: 5)))
+    }
+
+    func test_lowWeeklyFiber_aboveTheUsersLowerTarget_isNil() {
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(22), count: 5), threshold: 20))
+    }
+
+    func test_lowWeeklyFiber_underTheUsersHigherTarget_isTheAverage() throws {
+        let average = try XCTUnwrap(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(30), count: 5), threshold: 40))
+        XCTAssertEqual(average, 30, accuracy: 0.0001)
+    }
+
+    func test_dayWithAMealWithoutFiber_doesNotCount() {
+        var partial = fiberDay(5)
+        partial.append(MealEntry(date: day, category: .dinner, name: "Photo meal", calories: 600, proteinG: 30, carbsG: 60, fatG: 20,
+                                 source: .photo, components: nil))
+        let week = [fiberDay(15), fiberDay(15), fiberDay(15), fiberDay(15), partial]
+
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber(week))
+    }
+
+    func test_shortDay_doesNotCount() {
+        let light = fiberDay(5).map { entry -> MealEntry in
+            var entry = entry
+            entry.calories = 400
+            return entry
+        }
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber([fiberDay(15), fiberDay(15), fiberDay(15), fiberDay(15), light]))
+    }
 }

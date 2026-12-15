@@ -23,9 +23,14 @@ enum WeeklyCheckInEngine {
     static let adjustmentKcal = 150
     /// Below this, a share of days is too noisy to coach on.
     static let minimumLoggedDays = 3
+    /// Week 0 ends with today, which nutrition leaves out while it's
+    /// still being logged.
+    static let daysBeforeToday = 6
     static let poorAdherence = 0.5
     static let sleepFloorHours = 7.0
     static let minimumWeighIns = 3
+    /// Weigh-ins each averaged week needs before a stall is called.
+    static let minimumStallWeighIns = 2
     /// A week within this much of the planned change, or this share of
     /// it when larger, is on track: weekly averages wobble with water.
     static let paceToleranceKg = 0.15
@@ -38,6 +43,8 @@ enum WeeklyCheckInEngine {
     }
 
     /// Nil when nothing was logged in the last four weeks.
+    /// `uncountedIntakeDays` and `uncountedWeighInDays` (`DayKey.compact`)
+    /// are left out of the numbers, as `UncountedDaysEngine` decides.
     static func build(
         weights: [WeightEntry],
         consumption: [DailyConsumption],
@@ -48,14 +55,19 @@ enum WeeklyCheckInEngine {
         workoutDates: [Date],
         plannedWorkoutsPerWeek: Int?,
         sleepHours: [(date: Date, value: Double)],
+        uncountedIntakeDays: Set<String> = [],
+        uncountedWeighInDays: Set<String> = [],
         now: Date,
         calendar: Calendar
     ) -> WeeklyCheckIn? {
         let weeks = (0..<4).compactMap { week($0, before: now, calendar: calendar) }
         guard weeks.count == 4 else { return nil }
 
+        let weights = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
+        let counted = consumption.filter { !UncountedDaysEngine.contains(uncountedIntakeDays, $0.date, calendar: calendar) }
         let weight = weightSection(weights, weeks: weeks, calendar: calendar)
-        let nutrition = nutritionSection(consumption, targets: targets, weeks: weeks, now: now, calendar: calendar)
+        var nutrition = nutritionSection(counted, targets: targets, weeks: weeks, now: now, calendar: calendar)
+        nutrition?.uncountedDays = uncountedDays(uncountedIntakeDays, in: weeks[0], before: now, calendar: calendar)
         let training = trainingSection(workoutDates, planned: plannedWorkoutsPerWeek, weeks: weeks, calendar: calendar)
         let sleep = sleepSection(sleepHours, weeks: weeks)
         guard weight != nil || nutrition != nil || training != nil || sleep != nil else { return nil }
@@ -135,9 +147,13 @@ enum WeeklyCheckInEngine {
     }
 
     /// True when the weekly average has moved less than the threshold
-    /// for two weeks running.
+    /// for two weeks running. A week with a single weigh-in is one day's
+    /// water, not an average, so it can't show a stall.
     static func isStalled(_ weights: [WeightEntry], weeks: [Range<Date>]) -> Bool {
-        let averages = weeks.prefix(3).map { range in average(weights.filter { range.contains($0.date) }.map(\.kg)) }
+        let averages = weeks.prefix(3).map { range -> Double? in
+            let readings = weights.filter { range.contains($0.date) }.map(\.kg)
+            return readings.count >= minimumStallWeighIns ? average(readings) : nil
+        }
         guard let now = averages[0], let last = averages[1], let before = averages[2] else { return false }
         return abs(now - last) < stallThresholdKg && abs(last - before) < stallThresholdKg
     }
@@ -215,6 +231,14 @@ enum WeeklyCheckInEngine {
                 share(of: thisWeek) { Double($0.proteinG) >= Double(target) * proteinFloor }
             }
         )
+    }
+
+    /// Days of `week` before today that `keys` leave out.
+    static func uncountedDays(_ keys: Set<String>, in week: Range<Date>, before now: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: now)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: week.lowerBound) }
+            .filter { $0 < today && UncountedDaysEngine.contains(keys, $0, calendar: calendar) }
+            .count
     }
 
     // MARK: - Training
@@ -305,7 +329,9 @@ enum WeeklyCheckInEngine {
         // A planned rate past the default limit isn't "fast" while on plan.
         let lossLimit = max(fastLossFraction, plannedFraction)
         let gainLimit = max(fastGainFraction, plannedFraction)
-        guard let weight else { return nil }
+        // Fewer weigh-ins than the pace asks for are day-to-day water:
+        // the suggestion falls through to asking for more of them.
+        guard let weight, weight.weighInsThisWeek >= minimumWeighIns else { return nil }
         switch intent {
         case .deficit:
             if stalled { return .weightStalledEatLess(kcal: adjustmentKcal) }

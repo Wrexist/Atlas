@@ -21,7 +21,7 @@ struct TrainingAdjustmentBanner: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
         layout {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Image(systemName: adjustment == .deload ? "arrow.down.circle.fill" : "battery.25percent")
+                Image(systemName: adjustment == .lowRecovery ? "battery.25percent" : "arrow.down.circle.fill")
                     .foregroundStyle(AppColor.warning)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -65,6 +65,9 @@ struct TrainingAdjustmentBanner: View {
         case (.lowRecovery, false): return "Low recovery today: normal suggestions"
         case (.deload, true): return "Deload week: suggestions at about 60% volume"
         case (.deload, false): return "Deload week suggested: normal suggestions"
+        case (.returnFirstWeek, true): return "Back after a break: suggestions lowered 15%"
+        case (.returnSecondWeek, true): return "Back after a break: suggestions lowered 5%"
+        case (.returnFirstWeek, false), (.returnSecondWeek, false): return "Back after a break: normal suggestions"
         }
     }
 
@@ -78,6 +81,7 @@ struct TrainingAdjustmentBanner: View {
     }
 
     private var detail: String? {
+        if adjustment == .returnFirstWeek || adjustment == .returnSecondWeek { return nil }
         if adjustment == .deload, let deload {
             switch deload {
             case .planned(let week):
@@ -92,6 +96,7 @@ struct TrainingAdjustmentBanner: View {
         case .lateShift: return String(localized: "Your shift ran late yesterday.")
         case .lowEnergy: return String(localized: "Your check-in says low energy today.")
         case .shortSleep: return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours last night.")
+        case .illness, .illnessRest: return String(localized: "Your overnight readings are higher than usual.")
         case .lowRecovery, nil: break
         }
         switch readiness {

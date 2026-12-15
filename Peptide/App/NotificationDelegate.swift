@@ -24,6 +24,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             IgnoredReminderStore.shared.opened(requestID: requestID, deliveredAt: deliveredAt)
         }
 
+        // "Later" on an everyday reminder: one request per reminder, which
+        // logging that thing cancels (see `DailyReminderScheduler.putOff`).
+        if let choice = LaterReminderEngine.Choice(rawValue: action) {
+            let content = response.notification.request.content
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                await DailyReminderScheduler.putOff(
+                    content, requestID: requestID, deliveredAt: deliveredAt, choice: choice, dataStore: dataStore
+                )
+            }
+            return
+        }
+
         // Snooze handling: any of the three snooze action IDs
         // resolves to a duration through the service. Single
         // reschedule path keeps the durations + identifiers in
@@ -33,6 +46,13 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             guard let content = response.notification.request.content.mutableCopy() as? UNMutableNotificationContent else {
                 completionHandler()
                 return
+            }
+            if let followUp = NotificationService.followUpID(
+                ofDoseReminder: content.userInfo,
+                deliveredAt: deliveredAt,
+                calendar: .current
+            ) {
+                center.removePendingNotificationRequests(withIdentifiers: [followUp])
             }
             let snoozeID = "\(NotificationService.snoozeIDPrefix)\(UUID().uuidString)"
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: snoozeSeconds, repeats: false)
@@ -79,13 +99,18 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     dataStore.markEntryComplete(entry.id, at: takenAt)
                 }
                 dataStore.flushPendingSave()
+                if due.isEmpty && !Self.isSlotLogged(
+                    in: dataStore.entries, protocolId: protocolId, hour: hour, minute: minute, now: takenAt
+                ) {
+                    await Self.reportDoseNotLogged()
+                }
             }
             return
 
         case DailyReminderScheduler.repeatMealAction:
             let userInfo = response.notification.request.content.userInfo
             let categoryRaw = userInfo["mealCategory"] as? String
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let categoryRaw, let category = MealCategory(rawValue: categoryRaw) else { return }
@@ -151,9 +176,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case DailyReminderScheduler.supplementTakenAction:
-            let ids = (response.notification.request.content.userInfo["supplementIds"] as? [String] ?? [])
+            let userInfo = response.notification.request.content.userInfo
+            let ids = (userInfo["supplementIds"] as? [String] ?? [])
                 .compactMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 let calendar = Calendar.current
@@ -167,8 +193,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case NotificationService.habitDoneAction:
-            let habitID = (response.notification.request.content.userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let userInfo = response.notification.request.content.userInfo
+            let habitID = (userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let habitID,
@@ -181,12 +208,47 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case NotificationService.lifeDoneAction, NotificationService.lifeLaterAction:
+            let reminderID = (response.notification.request.content.userInfo[NotificationService.lifeReminderIDKey] as? String)
+                .flatMap(UUID.init(uuidString:))
+            let isDone = action == NotificationService.lifeDoneAction
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                guard let reminderID else { return }
+                if isDone {
+                    dataStore.completeLifeReminder(id: reminderID)
+                } else {
+                    dataStore.postponeLifeReminder(id: reminderID, by: LaterReminderEngine.hour)
+                }
+                // A background action: iOS may suspend once the handler runs.
+                dataStore.flushPendingSave()
+                await dataStore.rescheduleHabitReminders()
+            }
+            return
+
         case DailyReminderScheduler.startWorkoutAction:
             // The button names the thing it does, so start the session
             // rather than only switching tabs.
             Task { @MainActor [appState] in
                 defer { completionHandler() }
                 appState.pendingQuickAction = .startWorkout
+            }
+            return
+
+        case BedtimeReminderScheduler.laterAction:
+            let info = response.notification.request.content.userInfo
+            let bed = (info[BedtimeReminderScheduler.bedKey] as? Double).map(Date.init(timeIntervalSince1970:))
+            let wake = (info[BedtimeReminderScheduler.wakeKey] as? Double).map(Date.init(timeIntervalSince1970:))
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                await BedtimeReminderScheduler.remindLater(bed: bed, wake: wake, dataStore: dataStore)
+            }
+            return
+
+        case BedtimeReminderScheduler.inBedAction:
+            Task { @MainActor in
+                defer { completionHandler() }
+                BedtimeReminderScheduler.goingToBed()
             }
             return
 
@@ -233,13 +295,22 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let identifier = notification.request.identifier
         let deliveredAt = notification.date
+        let info = notification.request.content.userInfo
+        let putOff = DailyReminderScheduler.PutOffSubject(
+            remindedAt: DailyReminderScheduler.remindedAt(in: info, deliveredAt: deliveredAt),
+            supplementIDs: info["supplementIds"] as? [String] ?? [],
+            habitIDs: info["habitIds"] as? [String] ?? []
+        )
         let isRestEnd = identifier.hasPrefix(
             NotificationService.adHocIDPrefix + WorkoutSessionService.restNotificationPrefix
         )
         Task { @MainActor [appState, dataStore] in
             // A meal, weigh-in or workout logged in the app since the last
             // reconcile makes its reminder redundant: drop it and re-plan.
-            if DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
+            // A put-off reminder whose thing was logged since is dropped too.
+            let isPutOffDone = LaterReminderEngine.isPutOff(identifier)
+                && DailyReminderScheduler.isPutOffDone(identifier, subject: putOff, dataStore: dataStore)
+            if isPutOffDone || DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
                 completionHandler([])
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
                 return
@@ -278,6 +349,18 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         )
     }
 
+    /// The dose was paused, moved or left too long since the reminder
+    /// rang, so the tap matched nothing; the user would otherwise believe
+    /// it was logged.
+    private static func reportDoseNotLogged() async {
+        await postNotice(
+            id: "dose-not-logged",
+            title: String(localized: "Dose not logged", comment: "Notification title when 'Mark as taken' found no matching dose to log"),
+            body: String(localized: "Couldn't find this dose. Open Atlas to log it.", comment: "Notification body when 'Mark as taken' found no matching dose to log"),
+            deeplink: "peptidex://today"
+        )
+    }
+
     private static func reportUnusualWeight(_ kilograms: Double, jump: Double, unit: MeasurementUnit) async {
         let typed = unit.weightLabel(kilograms, fractionDigits: 1)
         let change = unit.weightLabel(jump, fractionDigits: 1)
@@ -298,7 +381,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// the tap, not the delivery: a reminder left in Notification Center
     /// overnight must not offer a box that went off since.
     @MainActor
-    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
+    static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
         guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else { return nil }
         // A background action: iOS may suspend once the handler returns.
@@ -306,7 +389,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         return entry
     }
 
-    private static func reportBoxEaten(_ entry: MealEntry) async {
+    static func reportBoxEaten(_ entry: MealEntry) async {
         await postNotice(
             id: "prep-box-eaten",
             title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
@@ -317,7 +400,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// The box was eaten or went off since the reminder was planned.
-    private static func reportNoBox() async {
+    static func reportNoBox() async {
         await postNotice(
             id: "prep-box-empty",
             title: String(localized: "No prep box left", comment: "Notification title when 'Eat a prep box' found no good box in the fridge"),
@@ -328,7 +411,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// "Log my usual" ran from the lock screen, so confirm what it
     /// logged. Quiet: the user just asked for it.
-    private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
+    static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
         let names = copies.map(\.name).joined(separator: ", ")
         let calories = copies.reduce(0) { $0 + $1.calories }
         await postNotice(
@@ -342,7 +425,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// Yesterday had nothing in that slot, so the action logged nothing;
     /// without this the user would believe the meal is in.
-    private static func reportNothingToRepeat(_ category: MealCategory) async {
+    static func reportNothingToRepeat(_ category: MealCategory) async {
         await postNotice(
             id: "meal-repeat-empty",
             title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
@@ -392,6 +475,63 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 body: "",
                 deeplink: "peptidex://meals"
             )
+        }
+    }
+
+    /// What the "Supplements taken" control did, quietly: the control
+    /// itself shows nothing after a press.
+    static func reportSupplementsTaken(_ result: RoutineQuickLog.SupplementsResult) async {
+        switch result {
+        case .taken(let names):
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Supplements taken", comment: "Notification title after the Supplements taken control checked supplements off"),
+                body: names.formatted(.list(type: .and)),
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .alreadyTaken:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Your supplements for now are already checked off.", comment: "Shown when the Supplements taken control found the current moment's supplements already taken"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .nothingDue:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "No supplements are due right now.", comment: "Shown when the Supplements taken control found nothing due"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        }
+    }
+
+    /// What a "Habit done" control press did.
+    static func reportHabitDone(_ result: RoutineQuickLog.HabitResult) async {
+        await postNotice(
+            id: "habit-done",
+            title: String(localized: habitDoneMessage(result)),
+            body: "",
+            deeplink: "peptidex://habits",
+            sound: nil
+        )
+    }
+
+    /// One sentence for a "Habit done" outcome, shared by the control's
+    /// notice and the Shortcuts action's reply.
+    static func habitDoneMessage(_ result: RoutineQuickLog.HabitResult) -> LocalizedStringResource {
+        switch result {
+        case .done(let name):
+            LocalizedStringResource("\(name) done for today.", comment: "After marking a habit done from a control or Shortcut. The value is the habit's name.")
+        case .counted(let name, let value, let target):
+            LocalizedStringResource("\(name): \(value) of \(target) today.", comment: "After adding one to a counted habit from a control or Shortcut: habit name, today's count, the goal.")
+        case .alreadyDone(let name):
+            LocalizedStringResource("\(name) is already done today.", comment: "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.")
+        case .missing:
+            LocalizedStringResource("That habit isn't in Atlas anymore.", comment: "When the habit picked for a control or Shortcut was deleted")
         }
     }
 
@@ -448,5 +588,27 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
         guard let newest = inSlot.map(\.date).max() else { return [] }
         return inSlot.filter { calendar.isDate($0.date, inSameDayAs: newest) }
+    }
+
+    /// True when a dose at `hour:minute` for `protocolId` was already
+    /// logged in the last 24 hours: "Mark as taken" finding nothing due
+    /// then has nothing to report.
+    static func isSlotLogged(
+        in entries: [ProtocolEntry],
+        protocolId: UUID,
+        hour: Int,
+        minute: Int,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        let cutoff = now.addingTimeInterval(-24 * 60 * 60)
+        return entries.contains { entry in
+            entry.protocolId == protocolId
+                && entry.completed
+                && entry.date >= cutoff
+                && entry.date <= now
+                && calendar.component(.hour, from: entry.date) == hour
+                && calendar.component(.minute, from: entry.date) == minute
+        }
     }
 }

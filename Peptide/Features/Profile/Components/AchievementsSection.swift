@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AchievementsSection: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let achievements: [Achievement]
 
     private var unlocked: [Achievement] { achievements.filter(\.isUnlocked) }
@@ -49,7 +50,7 @@ struct AchievementsSection: View {
                 } else if let next = locked.first {
                     HStack(spacing: Spacing.md) {
                         Image(systemName: next.icon)
-                            .font(AppFont.scaled(16))
+                            .font(AppFont.scaled(16, in: min(dynamicTypeSize, .xxxLarge)))
                             .foregroundStyle(AppColor.textTertiary)
                             .frame(width: 32, height: 32)
                             .background {

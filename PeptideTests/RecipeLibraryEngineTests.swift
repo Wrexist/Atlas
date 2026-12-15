@@ -112,7 +112,9 @@ final class RecipeLibraryEngineTests: XCTestCase {
 
     func test_bundledLibrary_caloriesMatchMacrosWithinTenPercent() throws {
         for recipe in try bundledLibrary() {
-            let fromMacros = 4 * recipe.proteinG + 4 * recipe.carbsG + 9 * recipe.fatG
+            // Fibre counts 2 kcal/g (EU labelling); chia and flax breakfasts
+            // sit outside the band without it.
+            let fromMacros = 4 * recipe.proteinG + 4 * recipe.carbsG + 9 * recipe.fatG + 2 * recipe.fiberG
             let deviation = abs(Double(recipe.calories) - fromMacros) / fromMacros
             XCTAssertLessThanOrEqual(deviation, 0.10, "\(recipe.id): \(recipe.calories) kcal vs \(Int(fromMacros)) from macros")
         }

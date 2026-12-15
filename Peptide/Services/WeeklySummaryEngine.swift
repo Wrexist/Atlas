@@ -57,7 +57,8 @@ enum WeeklySummaryEngine {
         activityDates.append(contentsOf: workoutDates)
         activityDates.append(contentsOf: profile.mealHistory.map(\.date))
         activityDates.append(contentsOf: profile.dailyConsumption.values.filter { $0.caloriesKcal > 0 }.map(\.date))
-        activityDates.append(contentsOf: profile.habitEntries.map(\.date))
+        // A day let go with "Not today" is no activity.
+        activityDates.append(contentsOf: profile.habitEntries.filter { $0.value > 0 }.map(\.date))
         activityDates.append(contentsOf: profile.outcomeHistory.map(\.date))
         let activeDays = activeDayCount(
             of: activityDates.filter { weekRange.contains($0) },
@@ -79,16 +80,21 @@ enum WeeklySummaryEngine {
             protocols: protocols,
             calendar: calendar
         )
+        let isDoseDay = StreakEngine.doseDays(protocols: protocols, calendar: calendar)
         let streak = WeeklyAggregate.Streak(
             current: StreakEngine.currentStreak(
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
+                pausedDayKeys: profile.routinePause?.dayKeys ?? [],
+                isDoseDay: isDoseDay,
                 today: referenceDate,
                 calendar: calendar
             ),
             best: StreakEngine.bestStreak(
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
+                pausedDayKeys: profile.routinePause?.dayKeys ?? [],
+                isDoseDay: isDoseDay,
                 today: referenceDate,
                 calendar: calendar
             )
@@ -103,6 +109,7 @@ enum WeeklySummaryEngine {
         let nutrition = computeNutrition(
             profile: profile,
             range: weekRange,
+            today: referenceDate,
             calendar: calendar
         )
 
@@ -220,6 +227,7 @@ enum WeeklySummaryEngine {
     private static func computeNutrition(
         profile: UserProfile,
         range: Range<Date>,
+        today: Date,
         calendar: Calendar
     ) -> WeeklyAggregate.Nutrition? {
         guard let targets = profile.nutritionTargets else { return nil }
@@ -231,8 +239,16 @@ enum WeeklySummaryEngine {
         var totalCal = 0
         var totalProt = 0
         var loggingDays = 0
+        var uncountedDays = 0
+        let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
         var day = range.lowerBound
         while day < range.upperBound {
+            if UncountedDaysEngine.contains(uncounted, day, calendar: calendar) {
+                // A pause stores its coming days too; only days gone by count.
+                if day <= today { uncountedDays += 1 }
+                day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+                continue
+            }
             // dailyConsumption is keyed by ISO yyyy-MM-dd string
             // (matches LifestyleDataLogic.consumptionKey) so the
             // local-day boundaries line up with where the meal-
@@ -252,7 +268,8 @@ enum WeeklySummaryEngine {
             targetCalories: targets.calories,
             mealLoggingDays: loggingDays,
             proteinAvgG: totalProt / loggingDays,
-            proteinTargetG: targets.proteinG
+            proteinTargetG: targets.proteinG,
+            uncountedDays: uncountedDays > 0 ? uncountedDays : nil
         )
     }
 
@@ -368,6 +385,12 @@ enum WeeklySummaryEngine {
     static let meaningfulStreakDays: Int = 2
     static let meaningfulHRVDeltaMs: Int = 3
 
+    /// Which weeks a `changeHeadline` compares, as the reader sees them.
+    enum HeadlineFraming {
+        case thisWeek
+        case lastWeek
+    }
+
     /// Builds a short, honest "what changed" line from two *already
     /// generated* weekly summaries — never a week still in progress.
     ///
@@ -381,7 +404,11 @@ enum WeeklySummaryEngine {
     /// Returns `nil` when there's no `previous` summary to compare against,
     /// or when every tracked delta is inside noise range — callers should
     /// fall back to generic copy rather than manufacture a trend.
-    static func changeHeadline(current: WeeklySummary, previous: WeeklySummary?) -> String? {
+    ///
+    /// `framing` names the weeks: `.thisWeek` when `current` is the week
+    /// on screen, `.lastWeek` when it is the finished week before the one
+    /// a Sunday push lands in.
+    static func changeHeadline(current: WeeklySummary, previous: WeeklySummary?, framing: HeadlineFraming = .thisWeek) -> String? {
         guard let previous else { return nil }
 
         let bothWeeksDosed = current.keyStats.dosesTotal > 0 && previous.keyStats.dosesTotal > 0
@@ -392,19 +419,29 @@ enum WeeklySummaryEngine {
         // habits and fasting keep streaks too.
         if bothWeeksDosed && complianceDeltaPoints >= meaningfulCompliancePercentPoints {
             let points = Int(complianceDeltaPoints.rounded())
-            return String(localized: "Dose adherence up \(points) points from last week")
+            switch framing {
+            case .thisWeek: return String(localized: "Dose adherence up \(points) points from last week")
+            case .lastWeek: return String(localized: "Last week, dose adherence rose \(points) points from the week before")
+            }
         }
 
         let streakDelta = current.keyStats.currentStreak - previous.keyStats.currentStreak
         if streakDelta >= meaningfulStreakDays {
             // `meaningfulStreakDays` ≥ 2, so "days" is always plural.
-            return String(localized: "Your dose streak grew by \(streakDelta) days this week")
+            switch framing {
+            case .thisWeek: return String(localized: "Your dose streak grew by \(streakDelta) days this week")
+            case .lastWeek: return String(localized: "Last week your dose streak grew by \(streakDelta) days")
+            }
         }
 
         if let hrvDelta = current.keyStats.hrvDelta, abs(hrvDelta) >= meaningfulHRVDeltaMs {
-            return hrvDelta > 0
-                ? String(localized: "HRV up \(abs(hrvDelta)) ms versus last week")
-                : String(localized: "HRV down \(abs(hrvDelta)) ms versus last week")
+            let ms = abs(hrvDelta)
+            switch (framing, hrvDelta > 0) {
+            case (.thisWeek, true): return String(localized: "HRV up \(ms) ms versus last week")
+            case (.thisWeek, false): return String(localized: "HRV down \(ms) ms versus last week")
+            case (.lastWeek, true): return String(localized: "Last week, HRV was up \(ms) ms on the week before")
+            case (.lastWeek, false): return String(localized: "Last week, HRV was down \(ms) ms on the week before")
+            }
         }
 
         return nil

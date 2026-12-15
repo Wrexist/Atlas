@@ -14,38 +14,48 @@ struct WorkDayRow: View {
             Haptics.selection()
             onTap()
         } label: {
-            HStack(spacing: Spacing.xs) {
-                Image(systemName: "briefcase.fill")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .accessibilityHidden(true)
-                // The break drops before the shift's times ever wrap.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.xs) {
-                        hours
-                        breakTime
-                    }
-                    hours
-                }
-                Spacer(minLength: Spacing.xs)
-                if hasTimeToCheck {
-                    Label("New time to check", systemImage: "sparkles")
-                        .font(AppFont.footnote.weight(.semibold))
-                        .foregroundStyle(AppColor.accentPrimary)
-                        .fixedSize()
-                }
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .lineLimit(1)
-            .contentShape(Rectangle())
-            .minimumHitArea()
+            content
+                .lineLimit(1)
+                .contentShape(Rectangle())
+                .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("work-day-row")
+    }
+
+    private var content: some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: "briefcase.fill")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.textSecondary)
+                .accessibilityHidden(true)
+            // The break drops first, then the words of the check
+            // label, before the shift's times ever shrink.
+            ViewThatFits(in: .horizontal) {
+                line(showsBreak: true, labelStyle: .titleAndIcon)
+                line(showsBreak: false, labelStyle: .titleAndIcon)
+                line(showsBreak: false, labelStyle: .iconOnly)
+            }
+            Image(systemName: "chevron.right")
+                .font(AppFont.scaled(11, weight: .semibold))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func line(showsBreak: Bool, labelStyle: some LabelStyle) -> some View {
+        HStack(spacing: Spacing.xs) {
+            hours
+            if showsBreak { breakTime }
+            Spacer(minLength: Spacing.xs)
+            if hasTimeToCheck {
+                Label("New time to check", systemImage: "sparkles")
+                    .labelStyle(labelStyle)
+                    .font(AppFont.footnote.weight(.semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+            }
+        }
     }
 
     private var hours: some View {
@@ -53,7 +63,7 @@ struct WorkDayRow: View {
             .font(AppFont.subheadline)
             .fontWeight(.semibold)
             .foregroundStyle(AppColor.textPrimary)
-            .fixedSize()
+            .minimumScaleFactor(0.8)
     }
 
     @ViewBuilder
@@ -62,7 +72,6 @@ struct WorkDayRow: View {
             Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
-                .fixedSize()
         }
     }
 }
@@ -71,4 +80,11 @@ struct WorkDayRow: View {
     WorkDayRow(shift: .standard, onTap: {})
         .padding(Spacing.screenPadding)
         .background(AppColor.background)
+}
+
+#Preview("Time to check, AX3") {
+    WorkDayRow(shift: .standard, hasTimeToCheck: true, onTap: {})
+        .padding(Spacing.screenPadding)
+        .background(AppColor.background)
+        .dynamicTypeSize(.accessibility3)
 }

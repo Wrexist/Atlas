@@ -81,6 +81,10 @@ final class WorkoutSessionService {
     /// Why this week calls for a deload, read from finished workouts when
     /// a workout starts.
     private(set) var deload: DeloadEngine.Reason?
+    /// The first weeks back after a break from lifting, read from finished
+    /// workouts when a workout starts. Kept readable for a "Welcome back"
+    /// line.
+    private(set) var returnRamp: ReturnRampEngine.Ramp?
     /// The workout the user switched back to normal suggestions for.
     private(set) var normalSuggestionsSessionID: UUID? = UserDefaults.standard
         .string(forKey: WorkoutSessionService.normalSuggestionsKey).flatMap(UUID.init(uuidString:))
@@ -139,7 +143,7 @@ final class WorkoutSessionService {
         // restored workout keeps the one its sets were lowered for; the next
         // readiness refresh (Today, or the restore below) reads it properly.
         lighterDay = activeSession?.adjustment == .lowRecovery
-            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness) ?? .lowRecovery
+            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, readiness: readiness) ?? .lowRecovery
             : nil
         // A background relaunch on a locked device couldn't read Health.
         NotificationCenter.default.addObserver(
@@ -169,6 +173,7 @@ final class WorkoutSessionService {
             self.closeStaleOrphans()
             if let session = self.activeSession {
                 self.deload = self.dueDeload(now: session.startedAt, sessionID: session.id)
+                self.returnRamp = self.dueReturnRamp(now: session.startedAt, excluding: session.id)
                 await self.refreshReadiness()
             }
         }
@@ -208,16 +213,26 @@ final class WorkoutSessionService {
         cancelFinishAttempt()
         invalidatePreviousSetCache()
         deload = dueDeload(now: now, sessionID: nil)
+        returnRamp = dueReturnRamp(now: now, excluding: nil)
         // Today's shift, sleep and check-in, in case the last read was
         // yesterday's; the readiness refresh after the start re-reads Health.
         lighterDay = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: readiness, now: now) }
         // Seed from the routine before the session exists, so the weight
         // lookup below still sees the *previous* workout as the newest one.
         let exercises: [WorkoutExerciseEntry] = routine.map { routine in
-            RoutineSeedEngine.sessionExercises(for: routine) { exerciseID in
+            RoutineSeedEngine.sessionExercises(
+                for: routine,
+                isHold: { ExerciseLibrary.shared.lookup(id: $0)?.isHold == true }
+            ) { exerciseID in
                 lastCompletedSet(forExerciseID: exerciseID)
             }
-            .map { entry in progressed(entry, routine: routine, adjustment: proposedAdjustment) }
+            .map { entry in
+                var entry = entry
+                // The routine's own note for the slot wins: it is what the
+                // user wrote into the plan. Otherwise the last workout's note.
+                entry.note = entry.note ?? previousNote(forExerciseID: entry.exerciseID)
+                return returnTrimmed(progressed(entry, routine: routine, adjustment: proposedAdjustment), routine: routine)
+            }
         } ?? []
 
         let session = WorkoutSession(
@@ -236,6 +251,8 @@ final class WorkoutSessionService {
         SwiftDataRepository.shared.upsertWorkoutSession(session)
         WorkoutLiveActivityService.shared.start(session)
         DataStore.current?.refreshTrainingGlanceables()
+        // Drops today's "Training day" reminder before the phone locks.
+        replanRemindersInBackground()
         AppLog.training.info("Workout started (id: \(session.id, privacy: .public))")
         Task { await refreshReadiness() }
         return session
@@ -437,7 +454,11 @@ final class WorkoutSessionService {
             from: SwiftDataRepository.shared.loadUnfinishedWorkoutSessions()
         )
         invalidatePreviousSetCache()
+        // Every history-derived adjustment is re-read, as at launch, so none
+        // lingers from the account signed out of.
         deload = activeSession.flatMap { dueDeload(now: $0.startedAt, sessionID: $0.id) }
+        returnRamp = activeSession.flatMap { dueReturnRamp(now: $0.startedAt, excluding: $0.id) }
+        Task { await refreshReadiness() }
         WorkoutLiveActivityService.shared.reconcile(active: activeSession)
     }
 
@@ -476,17 +497,16 @@ final class WorkoutSessionService {
         // Seed the first set with the user's last working weight /
         // reps for this exercise so they aren't staring at a 0kg
         // placeholder every time (audit Train M4). Default to a
-        // conservative 8 reps when no history exists.
+        // conservative 8 reps when no history exists. A hold opens timed.
         let seed = lastCompletedSet(forExerciseID: exercise.id)
+        let first = exercise.isHold || seed?.isTimed == true
+            ? SetEntry.hold(index: 1, seconds: lastHoldSeconds(forExerciseID: exercise.id))
+            : SetEntry(index: 1, weightKg: seed?.weightKg ?? 0, reps: seed?.reps ?? 8, measurement: seed?.measurement)
         let entry = progressed(WorkoutExerciseEntry(
             exerciseID: exercise.id,
             index: nextIndex,
-            sets: [SetEntry(
-                index: 1,
-                weightKg: seed?.weightKg ?? 0,
-                reps: seed?.reps ?? 8,
-                measurement: seed?.measurement
-            )]
+            sets: [first],
+            note: previousNote(forExerciseID: exercise.id)
         ), routine: nil, adjustment: activeAdjustment)
         session.exercises.append(entry)
         session.adjustment = appliedAdjustment(activeAdjustment, to: session.exercises, routine: activeRoutine)
@@ -520,6 +540,8 @@ final class WorkoutSessionService {
         let hasLogged = old.sets.contains(where: \.completed)
         let target = targetReps(for: old, in: activeRoutine)
         let seed = lastCompletedSet(forExerciseID: exercise.id)
+        let holds = exercise.isHold || seed?.isTimed == true
+        let holdSeconds = lastHoldSeconds(forExerciseID: exercise.id)
         // Without history, the new lift starts from the load the old one was
         // set to, carried over to its kit, rather than an empty bar.
         let fallbackKg = ExerciseLibrary.shared.lookup(id: old.exerciseID).flatMap { oldExercise in
@@ -535,9 +557,12 @@ final class WorkoutSessionService {
             // The pending sets keep their ids, so a running rest still
             // points at the set it counts down to.
             sets: pending.indices.map { offset in
-                SetEntry(id: pending[offset].id, index: offset + 1, weightKg: seed?.weightKg ?? fallbackKg,
-                         reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
+                holds
+                    ? SetEntry.hold(id: pending[offset].id, index: offset + 1, seconds: holdSeconds)
+                    : SetEntry(id: pending[offset].id, index: offset + 1, weightKg: seed?.weightKg ?? fallbackKg,
+                               reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
             },
+            note: previousNote(forExerciseID: exercise.id),
             restSeconds: old.restSeconds,
             // The logged sets were done in the superset and the rest of
             // its rounds go on with the new lift, so both stay in it.
@@ -547,6 +572,7 @@ final class WorkoutSessionService {
             entry.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
         }
         if hasLogged {
+            entry.swappedFromEntryID = old.id
             session.exercises[idx].sets = old.sets.filter(\.completed)
             session.exercises.insert(entry, at: idx + 1)
             for i in session.exercises.indices { session.exercises[i].index = i }
@@ -570,6 +596,15 @@ final class WorkoutSessionService {
     var canUndoSwap: Bool {
         guard let swapUndo, let session = activeSession else { return false }
         return session.exercises == swapUndo.after
+    }
+
+    /// The lift the last swap replaced and the entry it went to, while
+    /// Undo can still bring it back. Lives on the service, so it outlasts
+    /// the workout screen being closed and reopened.
+    var undoableSwap: (entryID: UUID, replacedExerciseID: String)? {
+        guard canUndoSwap, let swapUndo,
+              let replaced = swapUndo.before.first(where: { $0.id == swapUndo.replacedEntryID }) else { return nil }
+        return (swapUndo.newEntryID, replaced.exerciseID)
     }
 
     func undoSwap() {
@@ -614,14 +649,23 @@ final class WorkoutSessionService {
         else { return }
         let prev = session.exercises[idx].sets.last
         let nextIndex = (session.exercises[idx].sets.last?.index ?? 0) + 1
-        // Pre-fill from previous set so two-tap logging works.
-        let next = SetEntry(
-            id: id,
-            index: nextIndex,
-            weightKg: prev?.weightKg ?? 0,
-            reps: prev?.reps ?? 8,
-            measurement: prev?.measurement
-        )
+        let exerciseID = session.exercises[idx].exerciseID
+        // Pre-fill from previous set so two-tap logging works; a hold's
+        // first set opens at its last logged length.
+        let next = prev == nil && ExerciseLibrary.shared.lookup(id: exerciseID)?.isHold == true
+            ? SetEntry.hold(id: id, index: nextIndex, seconds: lastHoldSeconds(forExerciseID: exerciseID))
+            : SetEntry(
+                id: id,
+                index: nextIndex,
+                weightKg: prev?.weightKg ?? 0,
+                reps: prev?.reps ?? 8,
+                measurement: prev?.measurement
+            )
+        // The effort answer was about the last set. Adding one after it
+        // makes the answer stale, so the strip asks again at the new end.
+        if let last = session.exercises[idx].sets.indices.last, !session.exercises[idx].sets[last].isWarmup {
+            session.exercises[idx].sets[last].rpe = nil
+        }
         session.exercises[idx].sets.append(next)
         persist(session)
     }
@@ -662,6 +706,25 @@ final class WorkoutSessionService {
         }
     }
 
+    /// Saves the exercise's note (a seat height, a backrest, a grip). Empty
+    /// clears it and marks it cleared, so it doesn't come back from an older
+    /// workout. Finished workouts carry it into the next session of the
+    /// same exercise; see `previousNote`.
+    func updateNote(_ note: String, inExerciseEntryID entryID: UUID) {
+        guard var session = activeSession,
+              let idx = session.exercises.firstIndex(where: { $0.id == entryID })
+        else { return }
+        let trimmed = String(note.prefix(Self.exerciseNoteLimit)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let stored = trimmed.isEmpty ? nil : trimmed
+        guard session.exercises[idx].note != stored else { return }
+        session.exercises[idx].note = stored
+        session.exercises[idx].noteCleared = stored == nil ? true : nil
+        persist(session)
+    }
+
+    /// The exercise note's cap, matching the model's documented ~280.
+    static let exerciseNoteLimit = 280
+
     /// The set as the session holds it now. Row bindings read through
     /// this rather than a render-time copy: a weight committed on focus
     /// loss right after the check is tapped would otherwise write back
@@ -689,7 +752,10 @@ final class WorkoutSessionService {
         if set.completed && session.exercises[exIdx].sets[setIdx].completedAt == nil {
             updated.completedAt = now
         } else if !set.completed {
+            // The effort answer belongs to the logged set; an unticked set
+            // must not hand it to the next completion.
             updated.completedAt = nil
+            updated.rpe = nil
         }
         session.exercises[exIdx].sets[setIdx] = updated
         // Completing a set moves the pending sets (carry-forward, in-session
@@ -787,6 +853,13 @@ final class WorkoutSessionService {
         previousSessionSets(forExerciseID: id).last
     }
 
+    /// Seconds a new hold opens at: the last hold logged for the exercise,
+    /// or `SetEntry.defaultHoldSeconds` without one.
+    func lastHoldSeconds(forExerciseID id: String) -> Double {
+        let held = previousSessionSets(forExerciseID: id).last(where: \.isTimed)?.heldSeconds ?? 0
+        return held > 0 ? Double(held) : SetEntry.defaultHoldSeconds
+    }
+
     /// The completed sets, in order, from the most recent prior session
     /// that logged this exercise — the source of each row's "previous"
     /// hint (see `PreviousSetEngine`). Empty when there is no history.
@@ -833,13 +906,58 @@ final class WorkoutSessionService {
         return sets
     }
 
+    /// The note on an exercise in the newest finished workout that left
+    /// one: a seat height, a backrest or a grip, so it is there again next
+    /// time without retyping. Entries without a note (Watch imports, lifts
+    /// added after the fact) are skipped; one the user cleared stops the
+    /// search, so a cleared note stays cleared. Filled in the same pass as
+    /// `previousSessionSets`; a lift without a note in the window is looked
+    /// up once in the rest of the history.
+    func previousNote(forExerciseID id: String) -> String? {
+        _ = previousSetsByExercise()
+        if let note = previousNoteCache?[id] { return note.isEmpty ? nil : note }
+        let note = SwiftDataRepository.shared.loadFinishedWorkoutSessions(touching: [id])
+            .reversed()
+            .lazy
+            .compactMap { Self.note(of: id, in: $0) }
+            .first ?? ""
+        previousNoteCache?[id] = note
+        return note.isEmpty ? nil : note
+    }
+
+    /// Each exercise's `previousNote`, for the builders' rows; exercises
+    /// without one are left out.
+    func previousNotes(forExerciseIDs ids: [String]) -> [String: String] {
+        #if DEBUG
+        if DayPlanFixture.isBuilderNoteRequested, let first = ids.first { return [first: DayPlanFixture.machineNote] }
+        #endif
+        var notes: [String: String] = [:]
+        for id in ids {
+            notes[id] = previousNote(forExerciseID: id)
+        }
+        return notes
+    }
+
+    /// The trimmed note on the session's first entry of this exercise,
+    /// empty when the user cleared it; nil when the session didn't log the
+    /// exercise or left no note, so an older session decides.
+    nonisolated private static func note(of exerciseID: String, in session: WorkoutSession) -> String? {
+        guard let entry = session.exercises.filter({ $0.exerciseID == exerciseID }).min(by: { $0.index < $1.index })
+        else { return nil }
+        if entry.noteCleared == true { return "" }
+        let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return note.isEmpty ? nil : note
+    }
+
     private func previousSetsByExercise() -> [String: [SetEntry]] {
         if let cached = previousSetCache { return cached }
         var byExercise: [String: [SetEntry]] = [:]
         var baseline: [String: [SetEntry]] = [:]
+        var notes: [String: String] = [:]
         // Newest first, so each exercise keeps its most recent session.
         for session in SwiftDataRepository.shared.loadWorkoutSessions() where session.finishedAt != nil {
             for exerciseID in Set(session.exercises.map(\.exerciseID)) {
+                if notes[exerciseID] == nil { notes[exerciseID] = Self.note(of: exerciseID, in: session) }
                 let completed = Self.completedSets(of: exerciseID, in: session)
                 guard !completed.isEmpty else { continue }
                 if byExercise[exerciseID] == nil { byExercise[exerciseID] = completed }
@@ -848,6 +966,7 @@ final class WorkoutSessionService {
         }
         previousSetCache = byExercise
         baselineSetCache = baseline
+        previousNoteCache = notes
         return byExercise
     }
 
@@ -855,7 +974,7 @@ final class WorkoutSessionService {
         session.exercises
             .filter { $0.exerciseID == exerciseID }
             .sorted { $0.index < $1.index }
-            .flatMap { $0.sets.filter { $0.completed && $0.supportsRepLogging } }
+            .flatMap { $0.sets.filter { $0.completed && ($0.supportsRepLogging || $0.isTimed) } }
     }
 
     // MARK: - Progression
@@ -885,16 +1004,21 @@ final class WorkoutSessionService {
         return seedRoutine?.sessionID == session.id ? seedRoutine?.routine : nil
     }
 
+    /// The target reps of the entry's slot, or of the lift it was swapped from.
+    private func targetReps(for entry: WorkoutExerciseEntry, in routine: Routine?) -> Int? {
+        guard routine != nil else { return nil }
+        return swappedTargets[entry.id] ?? slot(for: entry, in: routine)?.targetReps
+    }
+
     /// The slot this entry was seeded from. Entries take their slot's
     /// position, so a routine listing one exercise twice keeps each slot's
     /// own target; an entry moved since falls back to the first match.
-    private func targetReps(for entry: WorkoutExerciseEntry, in routine: Routine?) -> Int? {
+    private func slot(for entry: WorkoutExerciseEntry, in routine: Routine?) -> RoutineExercise? {
         guard let slots = routine?.exercises.sorted(by: { $0.index < $1.index }) else { return nil }
-        if let swapped = swappedTargets[entry.id] { return swapped }
         if slots.indices.contains(entry.index), slots[entry.index].exerciseID == entry.exerciseID {
-            return slots[entry.index].targetReps
+            return slots[entry.index]
         }
-        return slots.first(where: { $0.exerciseID == entry.exerciseID })?.targetReps
+        return slots.first(where: { $0.exerciseID == entry.exerciseID })
     }
 
     private func progression(
@@ -902,14 +1026,18 @@ final class WorkoutSessionService {
     ) -> ProgressionEngine.Suggestion? {
         let exercise = ExerciseLibrary.shared.lookup(id: id)
         let increment = incrementKg(forExerciseID: id)
+        let previous = progressionBaselineSets(forExerciseID: id)
         guard let suggestion = ProgressionEngine.suggestion(
-            previous: progressionBaselineSets(forExerciseID: id),
+            previous: previous,
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
             incrementKg: increment,
-            snapsToStep: exercise?.equipmentKind.loadStepKind != nil
+            snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
+            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic),
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment),
+            allowsRepJump: ProgressionEngine.allowsRepJump(for: exercise?.mechanic, adjustment: adjustment)
         ) else { return nil }
-        guard let adjustment, let increment else { return suggestion }
-        return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)
+        guard let adjustment, let increment, let lastKg = ProgressionEngine.topWorkingKg(previous) else { return suggestion }
+        return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment, lastKg: lastKg)
     }
 
     /// The exercise's smallest load jump in kilograms, from its equipment,
@@ -934,13 +1062,15 @@ final class WorkoutSessionService {
     /// The target is what the next set still prescribes, so a deload or
     /// today's suggestion counts, not the routine's usual reps.
     private func retunedSets(after set: SetEntry, in entry: WorkoutExerciseEntry) -> [SetEntry] {
+        let exercise = ExerciseLibrary.shared.lookup(id: entry.exerciseID)
         guard autoProgression, activeRoutine != nil,
               let next = entry.sets.first(where: { !$0.completed && !$0.isWarmup && $0.supportsRepLogging
                       && abs($0.weightKg - set.weightKg) < 0.01 }),
               let increment = incrementKg(forExerciseID: entry.exerciseID),
               let load = ProgressionEngine.nextSetLoad(
                   after: set, targetReps: next.reps, incrementKg: increment,
-                  snapsToStep: ExerciseLibrary.shared.lookup(id: entry.exerciseID)?.equipmentKind.loadStepKind != nil
+                  snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
+                  grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
               )
         else { return entry.sets }
         return ProgressionEngine.retuned(entry.sets, fromKg: set.weightKg, toKg: load)
@@ -955,12 +1085,32 @@ final class WorkoutSessionService {
     private func progressed(
         _ entry: WorkoutExerciseEntry, routine: Routine?, adjustment: ProgressionEngine.Adjustment?
     ) -> WorkoutExerciseEntry {
-        guard autoProgression,
+        guard autoProgression, !keepsLadderPrescription(entry, routine: routine),
               let suggestion = progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: adjustment)
         else { return entry }
         var seeded = entry
         seeded.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
         return seeded
+    }
+
+    /// A calisthenics slot without load is set by its skill ladder, which
+    /// already grew it from the last session; adding a rep on top would
+    /// count the same progress twice. Loaded work (a weighted pull-up or
+    /// dip) still gains its plate here.
+    private func keepsLadderPrescription(_ entry: WorkoutExerciseEntry, routine: Routine?) -> Bool {
+        guard routine?.calisthenics == true else { return false }
+        return (ProgressionEngine.topWorkingKg(progressionBaselineSets(forExerciseID: entry.exerciseID)) ?? 0) <= 0
+    }
+
+    /// The first week back runs two thirds of the sets, on exercises the
+    /// ramp lowers (auto-progression on, with history to seed from).
+    private func returnTrimmed(_ entry: WorkoutExerciseEntry, routine: Routine?) -> WorkoutExerciseEntry {
+        guard proposedAdjustment == .returnFirstWeek, autoProgression,
+              progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: nil) != nil
+        else { return entry }
+        var trimmed = entry
+        trimmed.sets = ReturnRampEngine.trimmed(entry.sets)
+        return trimmed
     }
 
     /// The adjustment to record on a session: only one that lowered its
@@ -997,6 +1147,16 @@ final class WorkoutSessionService {
         )
     }
 
+    /// The return ramp a workout at `now` falls in, after a break or a
+    /// sick pause. `excluding` leaves out the workout it is for, so its own
+    /// sets never end the break.
+    private func dueReturnRamp(now: Date, excluding sessionID: UUID?) -> ReturnRampEngine.Ramp? {
+        let days = SwiftDataRepository.shared.loadWorkoutSessions()
+            .filter { $0.finishedAt != nil && $0.id != sessionID }
+            .map(\.dayAnchor)
+        return ReturnRampEngine.ramp(workoutDays: days, pause: DataStore.current?.profile.routinePause, now: now, calendar: .current)
+    }
+
     /// The deload the next workout started would apply, after a decline.
     func upcomingDeload(now: Date = Date()) -> DeloadEngine.Reason? {
         dueDeload(now: now, sessionID: nil)
@@ -1007,13 +1167,17 @@ final class WorkoutSessionService {
         DeloadEngine.isDeclined(deloadDecline, for: nil, now: Date(), calendar: .current)
     }
 
-    /// What today's suggestions would be lowered for. A due deload outranks
-    /// a lighter day, being the lighter of the two. A lighter day covers low
-    /// readiness too, so the loads drop on the same days the Now card and
-    /// the session builder go short, and not when "Adapt to recovery" is off.
+    /// What today's suggestions would be lowered for: the lightest of a due
+    /// deload, a lighter day and the return ramp, so they never stack. A
+    /// lighter day covers low readiness too, so the loads drop on the same
+    /// days the Now card and the session builder go short, and not when
+    /// "Adapt to recovery" is off.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
-        if deload != nil { return .deload }
-        return lighterDay != nil ? .lowRecovery : nil
+        ProgressionEngine.lightest([
+            deload == nil ? nil : ProgressionEngine.Adjustment.deload,
+            lighterDay == nil ? nil : ProgressionEngine.Adjustment.lowRecovery,
+            returnRamp?.step.adjustment,
+        ])
     }
 
     /// The adjustment the active workout's suggestions carry, after the
@@ -1061,7 +1225,8 @@ final class WorkoutSessionService {
             setReadiness(readiness)
             return
         }
-        let fresh = await Self.todaysReadiness()
+        let target = RecoveryScoreEngine.sleepTargetHours(DataStore.current?.profile.workSchedule)
+        let fresh = await Self.todaysReadiness(sleepTargetHours: target)
         let now = Date()
         if fresh.reason != .noData {
             lastReadiness = ReadinessEngine.Reading(assessment: fresh, measuredAt: now)
@@ -1095,8 +1260,9 @@ final class WorkoutSessionService {
         defaults.set(data, forKey: lastReadinessKey)
     }
 
-    /// Same windows as the Today screen's Recovery %, so both agree.
-    private static func todaysReadiness() async -> ReadinessEngine.Assessment {
+    /// Same windows and sleep target as the Today screen's Recovery %, so
+    /// both agree.
+    private static func todaysReadiness(sleepTargetHours: Double) async -> ReadinessEngine.Assessment {
         let kit = HealthKitService.shared
         async let recentHRV = kit.averageHRV(days: 3)
         async let baseHRV = kit.averageHRV(days: 30)
@@ -1104,18 +1270,24 @@ final class WorkoutSessionService {
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let sleepHours = kit.lastNightSleepHours()
         async let vitals = kit.nightlyVitals()
-        return ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
+        let nightly = await vitals
+        var assessment = ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
             recentHRV: await recentHRV,
             baselineHRV: await baseHRV,
             recentRHR: await recentRHR,
             baselineRHR: await baseRHR,
             lastSleepHours: await sleepHours,
-            strainSignals: await vitals?.strainSignals ?? []
+            sleepTargetHours: sleepTargetHours,
+            strainSignals: nightly?.strainSignals ?? []
         ))
+        assessment.illness = IllnessWatchEngine.nights(nightly)
+        return assessment
     }
 
     /// Moves sets still at the old suggestion to the new one when the
     /// adjustment changes, the way starting the workout seeded them.
+    /// Leaving the first week back puts its dropped sets back on the
+    /// exercises still as trimmed, and coming back to it trims them again.
     /// The new adjustment is recorded on the session when it lowered a set,
     /// so history knows which workouts were deliberately light.
     private func reseedUntouchedSets(from old: ProgressionEngine.Adjustment?) {
@@ -1130,7 +1302,16 @@ final class WorkoutSessionService {
             guard let before = progression(for: entry.exerciseID, targetReps: target, adjustment: old),
                   let after = progression(for: entry.exerciseID, targetReps: target, adjustment: new)
             else { continue }
-            session.exercises[idx].sets = ProgressionEngine.reseed(from: before, to: after, in: entry.sets)
+            var sets = entry.sets
+            if let routineSlot = slot(for: entry, in: routine) {
+                let target = RoutineSeedEngine.clampedSets(routineSlot)
+                if old == .returnFirstWeek, new == nil {
+                    sets = ReturnRampEngine.restored(sets, to: target, seeded: before)
+                } else if new == .returnFirstWeek, old != .returnFirstWeek {
+                    sets = ReturnRampEngine.retrimmed(sets, from: target, seeded: before)
+                }
+            }
+            session.exercises[idx].sets = ProgressionEngine.reseed(from: before, to: after, in: sets)
         }
         persist(session)
     }
@@ -1165,12 +1346,22 @@ final class WorkoutSessionService {
     }
 
     /// The Live Activity's "Complete set": ticks the set the rest is
-    /// counting down to, or else the next open set of the current
-    /// exercise, exactly as checking it off in the app would.
+    /// counting down to, or else the current exercise's next set, exactly
+    /// as checking it off in the app would. A warm-up still to do leads
+    /// either way, as it does on the workout screen.
     func completeNextSet(now: Date = Date()) {
         guard let session = activeSession, !session.isPaused else { return }
-        let target = session.focus?.rest.map { (entry: $0.targetEntryID, set: $0.targetSetID) }
-            ?? session.selectedExercise.flatMap { session.nextPendingSet(after: $0.id) }
+        let target: (entry: UUID, set: UUID)?
+        if let rest = session.focus?.rest {
+            let next = session.exercises.first(where: { $0.id == rest.targetEntryID })?.nextSetToDo
+            let warmupID = next?.isWarmup == true ? next?.id : nil
+            target = (entry: rest.targetEntryID, set: warmupID ?? rest.targetSetID)
+        } else if let selected = session.selectedExercise {
+            target = selected.nextSetToDo.map { (entry: selected.id, set: $0.id) }
+                ?? session.nextPendingSet(after: selected.id)
+        } else {
+            target = nil
+        }
         guard let target,
               var set = session.exercises.first(where: { $0.id == target.entry })?
                 .sets.first(where: { $0.id == target.set }),
@@ -1278,11 +1469,16 @@ final class WorkoutSessionService {
     /// `[exerciseID: sets progression builds on]`, filled with
     /// `previousSetCache`; see `progressionBaselineSets`.
     @ObservationIgnored private var baselineSetCache: [String: [SetEntry]]?
+    /// `[exerciseID: newest session's note]`, filled with
+    /// `previousSetCache`; empty for a lift looked up with no note, missing
+    /// for one not looked up yet. See `previousNote`.
+    @ObservationIgnored private var previousNoteCache: [String: String]?
 
     /// Called whenever stored history changes under an active workout.
     func invalidatePreviousSetCache() {
         previousSetCache = nil
         baselineSetCache = nil
+        previousNoteCache = nil
     }
 
     private func persist(_ value: WorkoutSession) {

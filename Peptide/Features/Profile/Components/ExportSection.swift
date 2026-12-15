@@ -107,11 +107,15 @@ struct ExportSection: View {
     }
 
     private func exportCSV() {
-        let csv = ExportService.shared.exportProtocolsCSV(
-            protocols: dataStore.protocols,
-            entries: dataStore.entries
-        )
-        share(ExportService.shared.writeCSV(csv, filename: "atlas-export-\(dateStamp).csv"))
+        Task {
+            // Right after a cold launch the older entries are still loading.
+            await dataStore.awaitEntryBackfill()
+            let csv = ExportService.shared.exportProtocolsCSV(
+                protocols: dataStore.protocols,
+                entries: dataStore.entries
+            )
+            share(ExportService.shared.writeCSV(csv, filename: "atlas-export-\(dateStamp).csv"))
+        }
     }
 
     /// A disclosure beneath the primary export row for the
@@ -267,12 +271,15 @@ struct ExportSection: View {
     /// many protocols otherwise froze Settings after the tap.
     private func exportPDF() {
         let service = ExportService.shared
-        let protocols = dataStore.protocols
-        let entries = dataStore.entries
-        let profile = dataStore.profile
         isPreparingPDF = true
         Task {
             defer { isPreparingPDF = false }
+            // Right after a cold launch the older entries are still
+            // loading; a report taken then would undercount the doses.
+            await dataStore.awaitEntryBackfill()
+            let protocols = dataStore.protocols
+            let entries = dataStore.entries
+            let profile = dataStore.profile
             do {
                 let data = try await Task.detached(priority: .userInitiated) {
                     try service.exportPDF(protocols: protocols, entries: entries, profile: profile)

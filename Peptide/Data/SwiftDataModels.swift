@@ -531,7 +531,7 @@ final class StoredProfile {
             MealsSlice(mealHistory: $0.mealHistory, dailyConsumption: $0.dailyConsumption)
         }
         try write(\.habitsData, arrays: Self.habitsArrays) {
-            HabitsSlice(habits: $0.habits, habitEntries: $0.habitEntries)
+            HabitsSlice(habits: $0.habits, habitEntries: $0.habitEntries, lifeReminders: $0.lifeReminders)
         }
         try write(\.momentumData) {
             MomentumSlice(
@@ -560,7 +560,10 @@ final class StoredProfile {
     // Record arrays decoded element by element (see `ProfileArrayField`).
     private static var mealsArrays: [ProfileArrayField] { [.of(MealEntry.self, at: "mealHistory")] }
     private static var habitsArrays: [ProfileArrayField] {
-        [.of(Habit.self, at: "habits"), .of(HabitEntry.self, at: "habitEntries")]
+        [
+            .of(Habit.self, at: "habits"), .of(HabitEntry.self, at: "habitEntries"),
+            .of(LifeReminder.self, at: "lifeReminders"),
+        ]
     }
     private static var weightArrays: [ProfileArrayField] { [.of(WeightEntry.self)] }
     private static var labsArrays: [ProfileArrayField] { [.of(LabValue.self)] }
@@ -777,6 +780,7 @@ final class StoredProfile {
             labHistory: slice(labsData, arrays: Self.labsArrays, legacy: ext.labHistory),
             lastKnownTimezoneIdentifier: ext.lastKnownTimezoneIdentifier,
             streakFreezeDays: Set(ext.streakFreezeDays),
+            incompleteDays: Set(ext.incompleteDays),
             recipes: ext.recipes,
             protocolNotes: ext.protocolNotes,
             weeklySummaryEnabled: ext.weeklySummaryEnabled ?? false,
@@ -789,6 +793,7 @@ final class StoredProfile {
             goalDateUpdatedAt: ext.goalDateUpdatedAt,
             habits: habitsSlice.habits,
             habitEntries: habitsSlice.habitEntries,
+            lifeReminders: habitsSlice.lifeReminders,
             atlasScore: momentum.atlasScore,
             atlasLevel: momentum.atlasLevel,
             momentumAwardedToday: momentum.momentumAwardedToday,
@@ -971,6 +976,23 @@ struct MealsSlice: Codable, Equatable {
 struct HabitsSlice: Codable, Equatable {
     var habits: [Habit] = []
     var habitEntries: [HabitEntry] = []
+    var lifeReminders: [LifeReminder] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case habits, habitEntries, lifeReminders
+    }
+}
+
+extension HabitsSlice {
+    /// Columns written before reminders existed have no `lifeReminders`
+    /// key; a strict decode would fail the whole slice and fall back to
+    /// the legacy blob's older habits.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
+        habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
+        lifeReminders = try container.decodeIfPresent([LifeReminder].self, forKey: .lifeReminders) ?? []
+    }
 }
 
 struct MomentumSlice: Codable, Equatable {
@@ -1041,6 +1063,8 @@ private struct ProfileExtension: Codable {
     /// Encoded as `[String]` so the on-disk JSON has a
     /// deterministic shape; `toUserProfile` collapses back to Set.
     var streakFreezeDays: [String] = []
+    /// Days marked "something's missing", sorted like `streakFreezeDays`.
+    var incompleteDays: [String] = []
     var recipes: [Recipe] = []
     var protocolNotes: [ProtocolNote] = []
     /// Biology tab preferences — defaults to `.default` so a
@@ -1134,6 +1158,7 @@ private struct ProfileExtension: Codable {
         labHistory = try c.decodeIfPresent([LabValue].self, forKey: .labHistory) ?? []
         lastKnownTimezoneIdentifier = try c.decodeIfPresent(String.self, forKey: .lastKnownTimezoneIdentifier)
         streakFreezeDays = try c.decodeIfPresent([String].self, forKey: .streakFreezeDays) ?? []
+        incompleteDays = try c.decodeIfPresent([String].self, forKey: .incompleteDays) ?? []
         recipes = try c.decodeIfPresent([Recipe].self, forKey: .recipes) ?? []
         protocolNotes = try c.decodeIfPresent([ProtocolNote].self, forKey: .protocolNotes) ?? []
         biologyConfig = try c.decodeIfPresent(BiologyConfig.self, forKey: .biologyConfig) ?? .default
@@ -1183,6 +1208,7 @@ private struct ProfileExtension: Codable {
         ext.workoutLegacyMigrationCompleted = profile.workoutLegacyMigrationCompleted
         ext.lastKnownTimezoneIdentifier = profile.lastKnownTimezoneIdentifier
         ext.streakFreezeDays = Array(profile.streakFreezeDays).sorted()
+        ext.incompleteDays = Array(profile.incompleteDays).sorted()
         ext.recipes = profile.recipes
         ext.protocolNotes = profile.protocolNotes
         ext.biologyConfig = profile.biologyConfig

@@ -73,12 +73,11 @@ struct PrivacySummaryView: View {
                 PrivacyRow(row: .init(
                     icon: "sparkles",
                     title: "AI features ask first.",
-                    detail: "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
+                    detail: "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
                 ))
                 if aiConsentGranted {
                     GlassButton(title: "Turn off AI data sharing", style: .secondary, isFullWidth: true) {
-                        AIDataConsent.revoke()
-                        disableWeeklyRecap()
+                        AIDataSharingRow.turnOff(dataStore: dataStore)
                         Haptics.success()
                         aiConsentGranted = false
                     }
@@ -91,18 +90,6 @@ struct PrivacySummaryView: View {
                 }
             }
             .appAnimation(AppAnimation.springSmooth, value: aiConsentGranted)
-        }
-    }
-
-    private func disableWeeklyRecap() {
-        guard dataStore.profile.weeklySummaryEnabled else { return }
-        dataStore.profile.weeklySummaryEnabled = false
-        dataStore.persistProfile()
-        Task { @MainActor in
-            await WeeklySummaryNotificationScheduler.reconcile(
-                dataStore: dataStore,
-                isPro: StoreService.shared.isProUser
-            )
         }
     }
 

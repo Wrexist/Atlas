@@ -17,6 +17,11 @@ struct WorkoutExerciseEntry: Codable, Hashable, Identifiable, Sendable {
     /// Per-exercise note (e.g. "switch to wide grip next week"). Caps
     /// at ~280 chars in the UI.
     var note: String?
+    /// True when the user emptied the note, so the next workout of this
+    /// exercise starts without one. A nil `note` alone only means none was
+    /// logged (a Watch import, an exercise added after the fact), which
+    /// leaves an older workout's note in place. Never shown.
+    var noteCleared: Bool?
     /// User-configured rest seconds between sets for this exercise.
     /// Defaults to `TrainingPreferences.restTimerDefault` when nil so
     /// the timer can flex per-exercise without per-set rows getting
@@ -25,6 +30,10 @@ struct WorkoutExerciseEntry: Codable, Hashable, Identifiable, Sendable {
     /// Shared by every entry in the same superset; nil for a standalone
     /// exercise. Members are worked in rounds, one set each, before resting.
     var supersetGroup: UUID?
+    /// The entry this lift was swapped in from when that entry kept its
+    /// logged sets. Those sets were done in the same superset rounds, so
+    /// they count toward this entry's round progress.
+    var swappedFromEntryID: UUID?
 
     init(
         id: UUID = UUID(),

@@ -21,7 +21,14 @@ struct ExerciseHistorySection: View {
                 Text("Last 90 days · Completed working sets")
                     .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
                 if loading {
-                    ProgressView("Loading history…")
+                    // Row-shaped, like the page's own loading state.
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            SkeletonBlock(height: 36, cornerRadius: Spacing.smallCornerRadius)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Loading history…")
                 } else if failed {
                     Text("Couldn't load your exercise history.")
                         .font(AppFont.callout)

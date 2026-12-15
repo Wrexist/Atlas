@@ -150,6 +150,7 @@ final class NotificationServiceTests: XCTestCase {
         XCTAssertTrue(NotificationService.isOwnedByAnotherScheduler("\(NotificationService.snoozeIDPrefix)abc"))
         XCTAssertTrue(NotificationService.isOwnedByAnotherScheduler("\(NotificationService.habitIDPrefix)abc-1"))
         XCTAssertTrue(NotificationService.isOwnedByAnotherScheduler("\(NotificationService.dailyIDPrefix)meal"))
+        XCTAssertTrue(NotificationService.isOwnedByAnotherScheduler("\(NotificationService.lifeIDPrefix)\(UUID())"))
     }
 
     func test_isOwnedByAnotherScheduler_doseReminderID_isNotPreserved() {

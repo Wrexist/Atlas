@@ -62,6 +62,14 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
         slots[kind] ?? Self.defaultSlot(kind, training: nil)
     }
 
+    /// Whether the user set `kind`'s time themselves: switched it on, or
+    /// moved it off the time it starts at.
+    func isOwn(_ kind: DailyReminderKind, training: TrainingPreferences?) -> Bool {
+        let current = slot(kind)
+        let start = Self.defaultSlot(kind, training: training)
+        return current.isEnabled || current.hour != start.hour || current.minute != start.minute
+    }
+
     var hasAnyEnabled: Bool {
         DailyReminderKind.allCases.contains { slot($0).isEnabled }
     }
@@ -84,11 +92,8 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
         case .lunch:     Slot(isEnabled: false, hour: 12, minute: 30)
         case .dinner:    Slot(isEnabled: false, hour: 19, minute: 0)
         case .workout:
-            switch training?.timeOfDay ?? .anytime {
-            case .morning:           Slot(isEnabled: false, hour: 7, minute: 0)
-            case .midday:            Slot(isEnabled: false, hour: 11, minute: 30)
-            case .evening, .anytime: Slot(isEnabled: false, hour: 17, minute: 0)
-            }
+            training?.timeOfDay.workoutMinute.map { Slot(isEnabled: false, hour: $0 / 60, minute: $0 % 60) }
+                ?? Slot(isEnabled: false, hour: 17, minute: 0)
         }
     }
 
@@ -110,6 +115,12 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
     func save(defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(self) else { return }
         defaults.set(data, forKey: Self.defaultsKey)
+        NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
+    }
+
+    /// Forgets this device's reminder times, so a wiped app plans none.
+    static func erase(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: defaultsKey)
         NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
     }
 }

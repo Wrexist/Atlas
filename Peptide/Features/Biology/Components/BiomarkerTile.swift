@@ -60,6 +60,7 @@ struct BiomarkerTile: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("biomarker-tile")
         .accessibilityHint("Opens the chart")
         .contextMenu { sizeMenu }
     }

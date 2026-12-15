@@ -41,7 +41,7 @@ struct HabitRowCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(habit.name). \(todayStatus). \(streakLabel), \(totalDaysLabel).")
+        .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.isButton)
         // The combined card swallows `todayButton`, so expose its toggle
         // as a custom action or VoiceOver can only open the editor.
@@ -72,7 +72,7 @@ struct HabitRowCard: View {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(habit.name)
                     .font(AppFont.headline)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(summary.isSkippedToday ? AppColor.textSecondary : AppColor.textPrimary)
                     .lineLimit(2)
                 Text(detailLine)
                     .font(AppFont.footnote)
@@ -103,7 +103,11 @@ struct HabitRowCard: View {
 
     private var todayStatus: String {
         let done: String
-        if summary.isCompletedToday {
+        if summary.isSkippedToday {
+            return String(localized: "Not today")
+        } else if summary.isShortToday {
+            done = String(localized: "Done today, 2-minute version")
+        } else if summary.isCompletedToday {
             done = String(localized: "Done today")
         } else if habit.isCountable {
             done = String(localized: "\(summary.todayValue) of \(summary.todayTarget) today")
@@ -116,6 +120,7 @@ struct HabitRowCard: View {
     /// Off-day and weekly-target state, so a row that needs nothing today
     /// doesn't read like one still waiting.
     private var dueStatus: String? {
+        if summary.isSkippedToday { return String(localized: "Not today") }
         if let weekly {
             return weekly.count >= weekly.target
                 ? String(localized: "Done for this week")
@@ -134,20 +139,43 @@ struct HabitRowCard: View {
             : String(localized: "\(summary.currentStreak) day streak")
     }
 
+    /// The streak only once there is one, as the detail line shows it,
+    /// and a reminder tied to the day, as the detail line names it.
+    private var accessibilityText: String {
+        var parts = [habit.name, todayStatus]
+        if habit.reminderTime != nil, let anchor = habit.reminderAnchor { parts.append(anchor.title) }
+        if summary.currentStreak > 0 { parts.append(streakLabel) }
+        parts.append(totalDaysLabel)
+        return parts.joined(separator: ". ") + "."
+    }
+
     private var totalDaysLabel: String {
         String(localized: "\(summary.totalCompletedDays) days total")
     }
 
-    /// "3/8 · Daily · 5 day streak" — today's count for a countable habit,
-    /// the schedule as plain text instead of a tinted badge, the week's
+    /// "3/8 · Daily · Before bed · 5 day streak" — today's count for a
+    /// countable habit, the schedule as plain text instead of a tinted
+    /// badge, a reminder tied to the day rather than the clock, the week's
     /// progress or off-day, and the streak only once there is one.
     private var detailLine: String {
         var parts: [String] = []
         if habit.isCountable { parts.append("\(summary.todayValue)/\(summary.todayTarget)") }
         parts.append(habit.schedule.displayName)
+        if habit.reminderTime != nil, let anchor = habit.reminderAnchor { parts.append(anchor.title) }
         if let dueStatus { parts.append(dueStatus) }
-        if summary.currentStreak > 0 { parts.append(streakLabel) }
+        if summary.isShortToday { parts.append(String(localized: "2-minute version")) }
+        if summary.currentStreak > 0 {
+            parts.append(streakLabel)
+        } else if isBackOnTrackDay {
+            parts.append(String(localized: "Back on track today"))
+        }
         return parts.joined(separator: " · ")
+    }
+
+    /// Yesterday was missed and today is still open: a neutral nudge in
+    /// the streak's place, never a count of what broke.
+    private var isBackOnTrackDay: Bool {
+        summary.missedYesterday && summary.isDueToday && !summary.isCompletedToday && summary.totalCompletedDays > 0
     }
 
     private var isCountAtTarget: Bool {
@@ -183,6 +211,11 @@ struct HabitRowCard: View {
                         .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                         .foregroundStyle(AppColor.background)
                         .symbolEffect(.bounce, value: summary.isCompletedToday)
+                        .transition(.scale.combined(with: .opacity))
+                } else if summary.isSkippedToday {
+                    Image(systemName: "minus")
+                        .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
+                        .foregroundStyle(AppColor.textTertiary)
                         .transition(.scale.combined(with: .opacity))
                 } else if summary.todayProgress > 0 {
                     Circle()

@@ -316,7 +316,7 @@ struct FridgeView: View {
 
             Button { quickAdd(product) } label: {
                 Image(systemName: "plus")
-                    .font(AppFont.scaled(16, weight: .bold))
+                    .font(AppFont.scaled(16, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.onAccent)
                     .frame(width: 36, height: 36)
                     .background(AppColor.accentFill, in: Circle())
@@ -490,7 +490,7 @@ struct FridgeView: View {
             }
         }
         if item.place != .freezer {
-            Button { move(item, to: .freezer) } label: { Label("Move to freezer", systemImage: "snowflake") }
+            Button { moveToFreezer(item) } label: { Label("Move to freezer", systemImage: "snowflake") }
         }
         Button { addToShoppingList(product, keepingUndo: false) } label: {
             Label("Add to shopping list", systemImage: "cart.badge.plus")
@@ -692,16 +692,17 @@ struct FridgeView: View {
         dismissToast()
     }
 
-    private func move(_ item: FridgeItem, to place: FridgePlace) {
+    /// Undo brings back the use-by day the freezer date replaced.
+    private func moveToFreezer(_ item: FridgeItem) {
         var moved = item
-        moved.place = place
-        if place == .freezer {
-            moved.expiresOn = FridgeEngine.freezerExpiry(
-                from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
-            )
-        }
+        moved.place = .freezer
+        moved.expiresOn = FridgeEngine.freezerExpiry(
+            from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
+        )
         AppAnimation.with(AppAnimation.springSnappy) { store.update(moved) }
+        undoBaseline = store.items
         Haptics.impact(.light)
+        show("Moved to the freezer", undo: [item])
     }
 
     private static func putInMessage(_ count: Int) -> LocalizedStringResource {
@@ -856,9 +857,9 @@ private struct AddTile: View {
             VStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
                     .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                    .foregroundStyle(AppColor.accentLight)
+                    .foregroundStyle(AppColor.textSecondary)
                     .frame(width: 40, height: 40)
-                    .background(AppColor.accentPrimary.opacity(0.15), in: Circle())
+                    .background(AppColor.surfaceSecondary, in: Circle())
                     .accessibilityHidden(true)
                 Text(title)
                     .font(AppFont.footnote.weight(.semibold))

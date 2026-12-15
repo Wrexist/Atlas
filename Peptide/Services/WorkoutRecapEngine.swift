@@ -41,30 +41,8 @@ enum WorkoutRecapEngine {
         var role: Role { contributions.contains { $0.role == .primary } ? .primary : .supporting }
         var setCount: Int { Set(contributions.flatMap { $0.sets.map(\.id) }).count }
         /// `name` is a raw dataset muscle or, for custom exercises, a
-        /// `MuscleGroup` raw value (lowercased by `derive`, so matched
-        /// without case); this reads the way exercise detail does.
-        var displayName: String {
-            if let group = MuscleGroup.allCases.first(where: { $0.rawValue.lowercased() == name.lowercased() }) {
-                return group.displayName
-            }
-            switch name.lowercased() {
-            case "quadriceps":  return String(localized: "Quads")
-            case "abdominals":  return String(localized: "Abs")
-            case "middle back": return String(localized: "Mid back")
-            case "lower back":  return String(localized: "Lower back")
-            case "lats":        return String(localized: "Lats")
-            case "traps":       return String(localized: "Traps")
-            case "neck":        return String(localized: "Neck")
-            case "biceps":      return String(localized: "Biceps")
-            case "triceps":     return String(localized: "Triceps")
-            case "forearms":    return String(localized: "Forearms")
-            case "hamstrings":  return String(localized: "Hamstrings")
-            case "calves":      return String(localized: "Calves")
-            case "adductors":   return String(localized: "Adductors")
-            case "abductors":   return String(localized: "Abductors")
-            default: return name.prefix(1).uppercased() + name.dropFirst()
-            }
-        }
+        /// `MuscleGroup` raw value (lowercased by `derive`).
+        var displayName: String { MuscleGroup.displayName(forRawMuscle: name) }
     }
     struct Entry: Identifiable, Sendable {
         let id: UUID

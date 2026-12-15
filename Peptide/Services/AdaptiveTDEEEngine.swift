@@ -23,14 +23,36 @@ struct AdaptiveTargetsSetting: Codable, Hashable, Sendable {
     }
 
     /// Puts back the targets the last automatic change replaced, still as
-    /// the followed recommendation. The change stays recorded, so Atlas
-    /// doesn't redo it the same day.
+    /// the followed recommendation. The change stays recorded with the
+    /// calories it set, so Atlas doesn't redo it the same day or offer the
+    /// same number again on a later one.
     func undoingLastChange() -> (targets: NutritionTargets, setting: AdaptiveTargetsSetting)? {
         guard var change = lastAutomaticChange else { return nil }
         change.isAcknowledged = true
+        change.declinedCalories = followedTargets?.calories
         return (change.previous, AdaptiveTargetsSetting(
             isEnabled: isEnabled, followedTargets: change.previous, lastAutomaticChange: change
         ))
+    }
+
+    /// The setting the targets editor saves with `targets`. They are
+    /// followed when they are the recommendation, or when they are the
+    /// followed targets left as they were saved: the live recommendation
+    /// drifts a few kcal between automatic updates, and saving an
+    /// untouched water goal must not quietly stop the following. Untouched
+    /// targets also keep the last automatic change and its Undo.
+    func saving(
+        _ targets: NutritionTargets,
+        over saved: NutritionTargets,
+        isEnabled: Bool,
+        recommended: NutritionTargets
+    ) -> AdaptiveTargetsSetting {
+        let untouched = targets == saved && saved == followedTargets
+        return AdaptiveTargetsSetting(
+            isEnabled: isEnabled,
+            followedTargets: untouched || targets == recommended ? targets : nil,
+            lastAutomaticChange: untouched ? lastAutomaticChange : nil
+        )
     }
 
     func acknowledgingLastChange() -> AdaptiveTargetsSetting {
@@ -47,6 +69,9 @@ struct AdaptiveTargetChange: Codable, Hashable, Sendable {
     var date: Date
     /// Set once the user dismissed or undid the Meals note.
     var isAcknowledged = false
+    /// The calorie target the user undid, which Atlas doesn't propose
+    /// again until the estimate has moved well away from it.
+    var declinedCalories: Int? = nil
 }
 
 /// Where the adaptive switch lived before it synced: UserDefaults on each
@@ -140,11 +165,17 @@ enum AdaptiveTDEEEngine {
     /// Smallest adaptive move worth rewriting the user's saved target for.
     static let minTargetUpdateKcal = 50
 
+    /// `uncountedIntakeDays` and `uncountedWeighInDays` are day keys
+    /// (`DayKey.compact`) left out of the intake average and the weight
+    /// trend (see `UncountedDaysEngine`): a day marked incomplete or
+    /// paused, and the weigh-ins a pause still carries water into.
     static func estimate(
         weights: [WeightEntry],
         intake: [DailyConsumption],
         formulaTDEE: Double?,
         asOf now: Date,
+        uncountedIntakeDays: Set<String> = [],
+        uncountedWeighInDays: Set<String> = [],
         calendar: Calendar = .current
     ) -> Estimate? {
         let today = calendar.startOfDay(for: now)
@@ -156,9 +187,11 @@ enum AdaptiveTDEEEngine {
             .filter {
                 let day = calendar.startOfDay(for: $0.date)
                 return day >= windowStart && day < today && $0.caloriesKcal >= minLoggedDayKcal
+                    && !UncountedDaysEngine.contains(uncountedIntakeDays, day, calendar: calendar)
             }
             .map(\.caloriesKcal)
-        let weighIns = dailyWeighIns(weights, from: windowStart, through: today, calendar: calendar)
+        let counted = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
+        let weighIns = dailyWeighIns(counted, from: windowStart, through: today, calendar: calendar)
 
         guard
             loggedKcal.count >= minIntakeDays,
@@ -187,7 +220,7 @@ enum AdaptiveTDEEEngine {
     }
 
     /// At most one automatic update a day, so the rings don't move
-    /// between two opens of Meals and an undone change stays undone.
+    /// between two opens of Meals.
     static func mayUpdateAutomatically(
         _ setting: AdaptiveTargetsSetting,
         now: Date,
@@ -199,14 +232,17 @@ enum AdaptiveTDEEEngine {
 
     /// True when the saved targets are still exactly the ones the user
     /// accepted from the recommendation — every macro, not just calories —
-    /// and the new recommendation has moved far enough to be worth applying.
+    /// and the new recommendation has moved far enough to be worth applying,
+    /// both from the current target and from one the user undid.
     static func shouldFollow(
         current: NutritionTargets,
         followed: NutritionTargets?,
-        next: NutritionTargets
+        next: NutritionTargets,
+        declinedCalories: Int? = nil
     ) -> Bool {
         followed == current
             && abs(next.calories - current.calories) >= minTargetUpdateKcal
+            && declinedCalories.map { abs(next.calories - $0) >= minTargetUpdateKcal } ?? true
     }
 
     // MARK: - Internals

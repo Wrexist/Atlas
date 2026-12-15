@@ -77,6 +77,57 @@ enum AppColor {
     static let trainingHeatMid = Color(light: 0xFF8C38, dark: 0xFF8C38)
     static let trainingHeatHigh = Color(light: 0xDB451A, dark: 0xDB451A)
 
+    // MARK: - Skill figures
+
+    /// The clay of a calisthenics figure (`SkillPoseFigure`), lit from the
+    /// upper left: each limb runs from `skillClayLit` on its lit edge to
+    /// `skillClayShade` on the far one, so it reads as round, like the
+    /// grey anatomy figure. Muscles take the exercise pictures' orange and
+    /// blue, lit the same way.
+    static let skillClayLit = Color(light: 0xF0EFEB, dark: 0xE8E7E3)
+    static let skillClayBase = Color(light: 0xB8B7B2, dark: 0xB3B2AD)
+    static let skillClayShade = Color(light: 0x767570, dark: 0x5F5E5A)
+    static let skillPrimaryLit = Color(light: 0xFFB672, dark: 0xFFB672)
+    static let skillPrimaryBase = Color(light: 0xF2782E, dark: 0xF2782E)
+    static let skillPrimaryShade = Color(light: 0xA9420F, dark: 0xA9420F)
+    static let skillSecondaryLit = Color(light: 0x9CCBFF, dark: 0x9CCBFF)
+    static let skillSecondaryBase = Color(light: 0x3E82F5, dark: 0x3E82F5)
+    static let skillSecondaryShade = Color(light: 0x1F4FAE, dark: 0x1F4FAE)
+    /// Laid over the far arm and leg so they sit, solid and darker, behind
+    /// the body.
+    static let skillFarVeil = Color.adaptive(
+        light: Color.black.opacity(0.22),
+        dark: Color.black.opacity(0.42)
+    )
+    /// Light catching the shaded edge of each limb, which lifts the figure
+    /// off a dark card.
+    static let skillRim = Color.adaptive(
+        light: Color.white.opacity(0.45),
+        dark: Color.white.opacity(0.3)
+    )
+    /// A hairline just inside every limb's silhouette, so overlapping
+    /// limbs separate and the clay holds its shape on a white card.
+    static let skillEdge = Color.adaptive(
+        light: Color.black.opacity(0.28),
+        dark: Color.black.opacity(0.35)
+    )
+    /// The soft shadow the figure casts on the floor.
+    static let skillContactShadow = Color.adaptive(
+        light: Color.black.opacity(0.2),
+        dark: Color.black.opacity(0.55)
+    )
+    static let skillFloor = Color.adaptive(
+        light: Color.black.opacity(0.1),
+        dark: Color.white.opacity(0.12)
+    )
+    /// Every bar, rail, post and pole, and the edge of every box: one
+    /// flat metal tone, so the equipment reads as one kit.
+    static let skillProp = Color(light: 0x8C8B86, dark: 0x8A8984)
+    /// The faces of boxes, pads, the wall and the ankle roller.
+    static let skillPropFill = Color(light: 0xE8E7E3, dark: 0x3A3936)
+    /// The dip belt, its chain and the plate it carries.
+    static let skillBelt = Color(light: 0x54534F, dark: 0x686763)
+
     // MARK: - Bar plates
 
     // Competition plate bands (25 red, 20 blue, 15 yellow, 10 green,
@@ -151,14 +202,6 @@ enum AppColor {
     /// both schemes, which is why filled accent surfaces use this instead.
     static var accentFill: Color { ThemeManager.shared.theme.dark }
 
-    /// The shadowed corner of an accent hero card: `accentFill` pulled
-    /// toward black, so the fill reads as lit from one side. `onAccent`
-    /// clears AA on it in every theme, since it only ever gets darker.
-    static var accentDeep: Color { accentFill.mix(with: .black, by: 0.42) }
-    /// The lit corner of an accent hero card: halfway from `accentFill`
-    /// to the brand colour. Kept to a corner with no text over it.
-    static var accentSheen: Color { accentFill.mix(with: accentPrimary, by: 0.55) }
-
     // MARK: - Status
 
     static let destructive = Color(light: 0xD32F2F, dark: 0xFF4444)
@@ -168,6 +211,10 @@ enum AppColor {
     /// light mode and a step lighter in dark.
     static let destructiveInk = Color(light: 0xB71C1C, dark: 0xFF6B6B)
     static let warning = Color(light: 0x9A6B00, dark: 0xFFB800)
+    /// Value ink on a `warning` wash (the out-of-range nightly vital).
+    /// The wash pulls the cream backdrop toward amber, so `warning` itself
+    /// drops under 4.5:1 as body text in light mode; dark already clears it.
+    static let warningInk = Color(light: 0x7A5400, dark: 0xFFB800)
     /// An ink, never a fill: it is `accentPrimary`, so `onAccent` on it
     /// drops below 3:1 in the dark scheme. Fill with `accentFill`.
     static var success: Color { ThemeManager.shared.theme.primary }
@@ -207,10 +254,22 @@ enum AppColor {
     /// than a surface colour: `surfaceElevated` is near-identical to the
     /// light cards it sits on, so the track vanished in light mode.
     static let track = Color.adaptive(
-        light: Color.black.opacity(0.08),
-        dark: Color.white.opacity(0.08),
+        light: Color.black.opacity(0.09),
+        dark: Color.white.opacity(0.12),
         highContrastLight: Color.black.opacity(0.2),
         highContrastDark: Color.white.opacity(0.2)
+    )
+
+    /// Past periods in a history bar chart (Biology's training load): ink,
+    /// per the accent rule above, so the current bar alone takes colour.
+    /// Lighter in light mode, where tertiary ink at the dark scheme's
+    /// opacity sat on a white card as a heavy grey slab. Firms up under
+    /// Increase Contrast.
+    static let chartHistory = Color.adaptive(
+        light: Color(hex: 0x6E6D67).opacity(0.32),
+        dark: Color(hex: 0x888888).opacity(0.35),
+        highContrastLight: Color(hex: 0x52514C).opacity(0.35),
+        highContrastDark: Color(hex: 0xADADAD).opacity(0.35)
     )
 
     /// Light on a raised ring (`MetricRing(raised:)`): the sheen on the
@@ -319,8 +378,11 @@ enum AppColor {
     /// already use (`WatchPalette.calories`).
     static let macroCalories = Color(light: 0x077A55, dark: 0x10B981)
     static let macroCaloriesLight = Color(light: 0x1A9A6E, dark: 0x6EE7B7)
-    static let macroProtein = Color(light: 0x955B07, dark: 0xEF9F27)
-    static let macroProteinLight = Color(light: 0xB8791E, dark: 0xF5C56C)
+    /// The light half sits at the lightest amber that still sets protein
+    /// figures at 4.5:1, and its gradient stop at the lightest that clears
+    /// 3:1, so the Meals ring reads as amber on paper rather than brown.
+    static let macroProtein = Color(light: 0x9A5E08, dark: 0xEF9F27)
+    static let macroProteinLight = Color(light: 0xC27A1E, dark: 0xF5C56C)
     static let macroWater = Color(light: 0x1F6FC0, dark: 0x378ADD)
     static let macroWaterLight = Color(light: 0x3F8BD6, dark: 0x7CC5FF)
     /// Water blue as small *text* on its own 0.18 wash (the quick-add

@@ -8,6 +8,9 @@ import Foundation
 enum NowActionEngine {
     enum Kind: Equatable, Sendable {
         case resumeWorkout
+        /// The line written in last night's close ("Empty your head"),
+        /// first thing in the morning until ticked off.
+        case carryOver(String)
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
@@ -24,6 +27,9 @@ enum NowActionEngine {
         /// Nil plans a workout instead. `lighter` makes it a short, easy
         /// one built in the session builder, and says why.
         case workout(Routine?, lighter: LighterDayEngine.Reason? = nil)
+        /// A training day with no routine to start: the muscle to train or
+        /// easy cardio, from `DayPlanEngine`. A tap shows why.
+        case dayPlan(DayPlanEngine.Plan)
         /// `perMeal` splits what is left over two or more meals still
         /// open today, so the gram count turns into a portion.
         case protein(grams: Int, perMeal: Int? = nil)
@@ -40,24 +46,55 @@ enum NowActionEngine {
         /// The training period's milestone review ("Day 28: see how it
         /// went"), the program day given. Due from the morning.
         case milestone(day: Int)
+        /// Supplements of the moment now, not taken yet. `minute` names
+        /// the moment, so a Done for the morning ones doesn't also count
+        /// for the evening's.
+        case supplements(ids: [UUID], names: [String], minute: Int)
+        /// A habit whose time is now and isn't done today. A countable one
+        /// needs a number, so it opens Habits rather than ticking off.
+        case habit(id: UUID, name: String, isCountable: Bool)
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
             switch self {
             case .resumeWorkout: 0
+            // Never beside "Eat something now": one ends at noon, the
+            // other starts at 14:00.
+            case .carryOver:     1
             case .eatNow:        1
             case .beforeLeaving: 2
             case .weighIn:       3
             case .checkIn:       4
             case .meal:          5
             case .dose:          6
-            case .workout:       7
+            case .workout, .dayPlan: 7
             case .protein:       8
             case .water:         9
             case .closeDay:      10
             case .bedtime:       11
             case .deloadAhead:   12
             case .milestone:     13
+            case .supplements:   14
+            case .habit:         15
+            }
+        }
+
+        /// Habits, supplements and the milestone review wait behind every
+        /// other due action, so they never push a meal, a dose or the
+        /// protein left off the row.
+        fileprivate var waitsBehindDue: Bool {
+            switch self {
+            case .supplements, .habit, .milestone: true
+            default: false
+            }
+        }
+
+        /// A habit or the supplements: one at most in the row, so a
+        /// handful due at once never pushes the next meal off it.
+        fileprivate var isRoutine: Bool {
+            switch self {
+            case .supplements, .habit: true
+            default: false
             }
         }
     }
@@ -89,6 +126,21 @@ enum NowActionEngine {
         let minute: Int
     }
 
+    /// A supplement with a time today, not taken yet.
+    struct OpenSupplement: Equatable, Sendable {
+        let id: UUID
+        let name: String
+        let minute: Int
+    }
+
+    /// A habit due today with a time, not done yet.
+    struct OpenHabit: Equatable, Sendable {
+        let id: UUID
+        let name: String
+        let minute: Int
+        let isCountable: Bool
+    }
+
     /// Everything but the clock, so Today can build it once per store
     /// change and re-pick every minute.
     struct Input: Equatable, Sendable {
@@ -113,6 +165,9 @@ enum NowActionEngine {
         var nextRoutine: Routine?
         /// Why today's workout should be short and light; nil for a usual day.
         var lighterDay: LighterDayEngine.Reason?
+        /// What to train when there's no routine; nil leaves "Plan today's
+        /// workout".
+        var dayPlan: DayPlanEngine.Plan?
         /// The minutes today the open fast runs toward its target; meals
         /// inside them and the protein row wait. Nil without a fast.
         var fastWindow: Range<Int>?
@@ -135,6 +190,9 @@ enum NowActionEngine {
         var boxPacked = false
         /// Tonight's evening close isn't done yet.
         var needsClose = false
+        /// When the close is due: `closeDayMinute`, or later once home
+        /// from tonight's shift (see `NowInputEngine.closeDayMinute`).
+        var closeFromMinute = NowActionEngine.closeDayMinute
         /// Tonight's bedtime from the close, unless already tapped away.
         var bedtimeMinute: Int?
         /// Next week's planned deload week, set only on this week's last
@@ -143,6 +201,15 @@ enum NowActionEngine {
         /// The milestone review open today, by program day; nil on other
         /// days, once done, or once put off today.
         var milestoneDay: Int?
+        /// Empty with "Habits and supplements in Now" off.
+        var openSupplements: [OpenSupplement] = []
+        var openHabits: [OpenHabit] = []
+        /// A pause covers today: a weigh-in then never counts, so it
+        /// isn't asked for.
+        var isPaused = false
+        /// Last night's "Empty your head" line for this morning; nil
+        /// without one, once ticked off, or with the switch off.
+        var carryOver: String?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -156,6 +223,9 @@ enum NowActionEngine {
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
     static let maxActions = 3
+    /// Last night's line shows from here, or from an earlier morning's
+    /// weigh-in, until noon.
+    static let carryOverStartMinute = 6 * 60
     /// The evening close is due from here, and shows as next an hour before.
     static let closeDayMinute = 21 * 60
     /// A dose still open this long after its time stops leading the row
@@ -178,6 +248,9 @@ enum NowActionEngine {
     private static let dayMinutes = 24 * 60
     /// The bedtime row shows as next this long before bed.
     private static let bedtimeShowMinutes = 90
+    /// A habit or supplement is due from `leadMinutes` before its time
+    /// until this long after; past it, it waits in its own section.
+    static let routineWindowMinutes = 45
 
     /// Up to three actions, the first one being "now". Empty when the
     /// day has nothing left.
@@ -193,6 +266,12 @@ enum NowActionEngine {
             add(.resumeWorkout, planned: nil, dueFrom: 0, sortMinute: -1)
         }
 
+        // The morning's first decision, already made last night.
+        if let note = input.carryOver,
+           now >= min(carryOverStartMinute, input.weighInMinute - leadMinutes), now < morningEnd {
+            add(.carryOver(note), planned: nil, dueFrom: 0, sortMinute: -1)
+        }
+
         // A morning dose wants food first, so breakfast moves up to it.
         let morningDose = input.openDoses
             .filter { $0.minute < weighInEnd }
@@ -202,12 +281,19 @@ enum NowActionEngine {
             input.mealMinutes[.breakfast] ?? 8 * 60 + 30,
             morningDose ?? .max
         )
+        // A fast the user is running isn't broken by a nudge to eat: a
+        // meal planned inside it waits until it reaches its target, and
+        // one already past its time waits while the fast runs.
+        func fastHolds(_ minute: Int) -> Bool {
+            guard let fast = input.fastWindow, now < fast.upperBound else { return false }
+            return fast.contains(minute) || (fast.contains(now) && minute <= now)
+        }
         let breakfastOpen = input.countedMeals.contains(.breakfast)
             && !input.loggedMeals.contains(.breakfast)
             && now < windowEnd(.breakfast, planned: breakfastMinute)
-            && input.fastWindow?.contains(breakfastMinute) != true
+            && !fastHolds(breakfastMinute)
 
-        if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
+        if !input.weighedIn, !input.isPaused, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
             add(.weighIn(beforeBreakfast: breakfastOpen), planned: planned, dueFrom: planned - leadMinutes)
         }
@@ -229,8 +315,7 @@ enum NowActionEngine {
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)
             guard now < windowEnd(meal, planned: planned) else { continue }
-            // A fast the user is running isn't broken by a nudge to eat.
-            if input.fastWindow?.contains(planned) == true { continue }
+            if fastHolds(planned) { continue }
             mealsLeft += 1
             if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
                 add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
@@ -251,7 +336,7 @@ enum NowActionEngine {
         if let leave = input.longShiftLeaveMinute, now < leave {
             let meal = mealAt(leave)
             let open = input.countedMeals.contains(meal) && !input.loggedMeals.contains(meal)
-            if input.box != nil ? !input.boxPacked : open {
+            if input.box != nil ? !input.boxPacked : open && !fastHolds(leave) {
                 let planned = leave - leadMinutes
                 add(.beforeLeaving(box: input.box, leaveMinute: leave), planned: planned, dueFrom: planned)
             }
@@ -269,7 +354,13 @@ enum NowActionEngine {
         if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {
             // A lighter day builds a short session rather than the
             // rotation's full one.
-            let kind: Kind = input.lighterDay.map { Kind.workout(nil, lighter: $0) } ?? .workout(input.nextRoutine)
+            let kind: Kind = if let lighter = input.lighterDay {
+                .workout(nil, lighter: lighter)
+            } else if input.nextRoutine == nil, let plan = input.dayPlan {
+                .dayPlan(plan)
+            } else {
+                .workout(input.nextRoutine)
+            }
             add(
                 kind,
                 planned: input.workoutMinute,
@@ -289,6 +380,13 @@ enum NowActionEngine {
             add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
+        if let moment = dueSupplements(input.openSupplements, now: now) {
+            add(moment.kind, planned: nil, dueFrom: 0, sortMinute: moment.minute)
+        }
+        for habit in input.openHabits where isInRoutineWindow(habit.minute, now: now) {
+            add(.habit(id: habit.id, name: habit.name, isCountable: habit.isCountable), planned: nil, dueFrom: 0, sortMinute: habit.minute)
+        }
+
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart,
            input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
@@ -299,8 +397,11 @@ enum NowActionEngine {
             add(.water, planned: nil, dueFrom: .max)
         }
 
-        if input.needsClose, now >= closeDayMinute - workoutLeadMinutes {
-            add(.closeDay, planned: closeDayMinute, dueFrom: closeDayMinute)
+        // Moved past 21:00 by a late shift, it isn't shown before then:
+        // the hour ahead is still at work.
+        let closeFrom = input.closeFromMinute
+        if input.needsClose, now >= (closeFrom > closeDayMinute ? closeFrom : closeFrom - workoutLeadMinutes) {
+            add(.closeDay, planned: closeFrom, dueFrom: closeFrom)
         }
 
         if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes, now < bed + leadMinutes {
@@ -313,14 +414,30 @@ enum NowActionEngine {
             )
         }
 
-        return candidates
+        let ordered = candidates
             .sorted { lhs, rhs in
                 if lhs.action.isDue != rhs.action.isDue { return lhs.action.isDue }
+                if lhs.action.kind.waitsBehindDue != rhs.action.kind.waitsBehindDue { return !lhs.action.kind.waitsBehindDue }
                 if lhs.sortMinute != rhs.sortMinute { return lhs.sortMinute < rhs.sortMinute }
                 return lhs.action.kind.rank < rhs.action.kind.rank
             }
-            .prefix(maxActions)
             .map(\.action)
+        let routine = ordered.first { $0.kind.isRoutine }
+        return Array(ordered.filter { !$0.kind.isRoutine || $0 == routine }.prefix(maxActions))
+    }
+
+    /// The supplements of the moment now, as one press of "Supplements
+    /// taken" finds them (`SupplementDueEngine`): the latest time inside
+    /// its window, with the ones up to `leadMinutes` before it.
+    private static func dueSupplements(_ open: [OpenSupplement], now: Int) -> (kind: Kind, minute: Int)? {
+        let due = open.filter { isInRoutineWindow($0.minute, now: now) }
+        guard let latest = due.map(\.minute).max() else { return nil }
+        let moment = due.filter { $0.minute >= latest - leadMinutes }
+        return (.supplements(ids: moment.map(\.id), names: moment.map(\.name), minute: latest), latest)
+    }
+
+    private static func isInRoutineWindow(_ minute: Int, now: Int) -> Bool {
+        now >= minute - leadMinutes && now < minute + routineWindowMinutes
     }
 
     static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {

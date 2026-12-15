@@ -127,12 +127,13 @@ private struct RingKnobs: View {
 }
 
 private struct RingKnob: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let handle: DayRingDragEngine.Handle
     let isHeld: Bool
 
     var body: some View {
         Image(systemName: icon)
-            .font(AppFont.scaled(13, weight: .bold))
+            .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
             .foregroundStyle(AppColor.onAccent)
             .frame(width: 32, height: 32)
             .background(Circle().fill(tint))

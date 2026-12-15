@@ -28,6 +28,10 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
     /// became user-orderable. Nil means "never reordered", which sorts
     /// as 0 — the order the list had before this key existed.
     var sortIndex: Int?
+    /// Built by the calisthenics session builder: its bodyweight slots
+    /// carry the skill ladder's prescription, which progression keeps.
+    /// Optional for the same backup reason as `sortIndex`.
+    var calisthenics: Bool?
 
     init(
         id: UUID = UUID(),
@@ -36,7 +40,8 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
         exercises: [RoutineExercise] = [],
         defaultRestSeconds: Int? = nil,
         updatedAt: Date = Date(),
-        sortIndex: Int? = nil
+        sortIndex: Int? = nil,
+        calisthenics: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -45,6 +50,7 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
         self.defaultRestSeconds = defaultRestSeconds
         self.updatedAt = updatedAt
         self.sortIndex = sortIndex
+        self.calisthenics = calisthenics
     }
 }
 
@@ -62,6 +68,10 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
     /// `SetEntry` rows on session start.
     var targetSets: Int
     var targetReps: Int
+    /// Seconds each set holds, for a timed slot (plank, L-sit, lever):
+    /// the session seeds holds instead of reps. Optional so routines saved
+    /// before holds existed still decode.
+    var targetSeconds: Int?
     /// Optional target RPE — drives the "@RPE 8" badge.
     var targetRPE: Double?
     /// Optional percentage of 1RM for percentage-based programs
@@ -84,6 +94,7 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
         index: Int,
         targetSets: Int = 3,
         targetReps: Int = 10,
+        targetSeconds: Int? = nil,
         targetRPE: Double? = nil,
         targetPercentOf1RM: Double? = nil,
         restSeconds: Int? = nil,
@@ -95,6 +106,7 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
         self.index = index
         self.targetSets = targetSets
         self.targetReps = targetReps
+        self.targetSeconds = targetSeconds
         self.targetRPE = targetRPE
         self.targetPercentOf1RM = targetPercentOf1RM
         self.restSeconds = restSeconds

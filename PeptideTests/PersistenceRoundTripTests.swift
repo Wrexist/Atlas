@@ -1551,6 +1551,15 @@ final class PersistenceRoundTripTests: XCTestCase {
         XCTAssertEqual(roundTripped.primaryGoal, profile.primaryGoal)
     }
 
+    func test_storedProfile_make_preservesIncompleteDays() throws {
+        var profile = UserProfile.fresh
+        profile.incompleteDays = ["20261201", "20261205"]
+
+        let roundTripped = try StoredProfile.make(from: profile).toUserProfile()
+
+        XCTAssertEqual(roundTripped.incompleteDays, ["20261201", "20261205"])
+    }
+
     func test_storedProfile_make_preservesCustomFoodsAndFavorites() throws {
         // Mirrors the `customization` round-trip but for the food-library
         // fields. The SwiftData sidecar uses `.iso8601` date encoding —

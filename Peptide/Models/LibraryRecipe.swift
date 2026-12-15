@@ -17,6 +17,9 @@ struct LibraryRecipe: Codable, Hashable, Identifiable, Sendable {
     let fridgeDays: Int?
     let tags: [String]
     let ingredients: [Ingredient]
+    /// Salt, pepper, spices and herbs: measured by the spoon, not weighed,
+    /// so kept apart from `ingredients` and out of the gram-based maths.
+    var seasonings: [Seasoning] = []
     let steps: [String]
     let stepsSV: [String]
     let calories: Int
@@ -42,7 +45,33 @@ struct LibraryRecipe: Codable, Hashable, Identifiable, Sendable {
         }
     }
 
-    /// Per serving.
+    struct Seasoning: Codable, Hashable, Sendable {
+        enum Unit: String, Codable, Sendable {
+            /// Spoon measures: 1 krm = 1 ml, 1 tsk = 5 ml, 1 msk = 15 ml.
+            case ml
+            /// Counted whole: a bay leaf, a garlic clove.
+            case piece
+        }
+
+        let name: String
+        let nameSV: String
+        /// Amount for one serving, in `unit`.
+        let amount: Double
+        let unit: Unit
+        /// The step it goes in at, from 0.
+        let step: Int
+        /// Adds something but the dish works without it.
+        let optional: Bool
+        let pantryKey: String
+
+        enum CodingKeys: String, CodingKey {
+            case name, amount, unit, step, optional, pantryKey
+            case nameSV = "name_sv"
+        }
+    }
+
+    /// Per serving. Sodium includes the salt the recipe calls for, not the
+    /// optional seasonings.
     struct Micros: Codable, Hashable, Sendable {
         let sodiumMg: Double
         let potassiumMg: Double
@@ -53,13 +82,15 @@ struct LibraryRecipe: Codable, Hashable, Identifiable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, category, mealPrep, minutes, servings, fridgeDays, tags, ingredients, steps
+        case id, name, category, mealPrep, minutes, servings, fridgeDays, tags, ingredients, seasonings, steps
         case calories, proteinG, carbsG, fatG, fiberG, micros, image
         case nameSV = "name_sv"
         case stepsSV = "steps_sv"
     }
 
     var isHighProtein: Bool { tags.contains("high-protein") }
+
+    var requiredSeasonings: [Seasoning] { seasonings.filter { !$0.optional } }
 
     /// Distinct pantry keys, in recipe order.
     var pantryKeys: [String] {
@@ -81,6 +112,12 @@ struct LibraryRecipe: Codable, Hashable, Identifiable, Sendable {
 }
 
 extension LibraryRecipe.Ingredient {
+    func displayName(locale: Locale) -> String {
+        LibraryRecipe.isSwedish(locale) ? nameSV : name
+    }
+}
+
+extension LibraryRecipe.Seasoning {
     func displayName(locale: Locale) -> String {
         LibraryRecipe.isSwedish(locale) ? nameSV : name
     }

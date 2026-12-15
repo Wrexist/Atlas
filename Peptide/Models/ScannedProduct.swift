@@ -68,6 +68,11 @@ struct ScannedProduct: Codable, Hashable, Sendable {
     /// brand or "Unknown product", so Atlas AI's identification may
     /// replace it. Optional so older cache entries decode.
     var nameMissing: Bool?
+
+    /// Open Food Facts taxonomy tags ("en:energy-drinks"), general to
+    /// specific, so a product nothing else names still gets a fitting
+    /// picture. Optional so older cache entries decode.
+    var categories: [String]? = nil
 }
 
 extension ScannedProduct {
@@ -103,6 +108,9 @@ extension ScannedProduct {
         case servings(Double)
         /// The entire package. Requires `packageGrams` upstream.
         case wholePackage
+        /// A count of packages other than one (half a bar, two cans).
+        /// One package stays `.wholePackage`; see `ofPackages(_:)`.
+        case packages(Double)
     }
 
     /// Macros rounded to the integer shape `MealEntry`
@@ -132,6 +140,7 @@ extension ScannedProduct {
         case .grams(let g):       return g
         case .servings(let s):    return servingGrams.map { $0 * s }
         case .wholePackage:       return packageGrams
+        case .packages(let n):    return packageGrams.map { $0 * n }
         }
     }
 
@@ -142,6 +151,14 @@ extension ScannedProduct {
         if servingGrams != nil { return .servings(1) }
         if wholePackageIsOneMeal { return .wholePackage }
         return .grams(100)
+    }
+
+    /// `remembered` when this product can weigh it, else the default. A
+    /// portion remembered as "Package" can't log a My Foods copy, which
+    /// has no package weight, and would open at 0 kcal with Add disabled.
+    func startingPortion(remembered: Portion?) -> Portion {
+        guard let remembered, grams(for: remembered) != nil else { return defaultPortion }
+        return remembered
     }
 
     /// Grams in one serving, or in the whole package when that is a
@@ -198,6 +215,21 @@ extension ScannedProduct.Portion {
     var isGrams: Bool {
         if case .grams = self { return true }
         return false
+    }
+
+    /// Packages counted, or nil for a gram or serving portion.
+    var packageCount: Double? {
+        switch self {
+        case .wholePackage: 1
+        case .packages(let n): n
+        case .grams, .servings: nil
+        }
+    }
+
+    /// A package count as a portion: exactly one is `.wholePackage`, so
+    /// history and recipes saved before counts existed still match.
+    static func ofPackages(_ count: Double) -> Self {
+        count == 1 ? .wholePackage : .packages(count)
     }
 }
 

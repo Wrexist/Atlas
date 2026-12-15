@@ -18,6 +18,7 @@ import SwiftUI
 /// + in-memory query cache keeps us well inside OFF's 10 req/min rate
 /// limit during normal typing.
 struct FoodLibraryFlow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
     let onClose: () -> Void
     /// Fired when the user picks "Scan a barcode instead" on the
@@ -86,6 +87,10 @@ struct FoodLibraryFlow: View {
     /// page show real "what did I log lately" content instead of just
     /// custom-food creations.
     @State private var recentOFFProducts: [ScannedProduct] = []
+    /// Everything smart search looks through on the phone: your foods,
+    /// foods from earlier meals and products logged before. Rebuilt when
+    /// the library or the diary changes, not on every keystroke.
+    @State private var searchCandidates: [SmartFoodSearchEngine.Candidate] = []
 
     @FocusState private var searchFieldFocused: Bool
 
@@ -176,6 +181,7 @@ struct FoodLibraryFlow: View {
         }
         .presentationSizing(.page)
         .task(id: query) { await runDebouncedSearch() }
+        .task(id: candidatesSignature) { await loadSearchCandidates() }
         .task(id: debouncedQuery) { await runSearch() }
         .alert("Meal action failed", isPresented: Binding(
             get: { mealSaveError != nil }, set: { if !$0 { mealSaveError = nil } }
@@ -418,7 +424,7 @@ struct FoodLibraryFlow: View {
                 .font(AppFont.scaled(16, weight: .semibold))
                 .foregroundStyle(AppColor.textSecondary)
 
-            TextField("Search foods, brands, meals…", text: $query)
+            TextField("Search, e.g. 200 g chicken", text: $query)
                 .focused($searchFieldFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -585,18 +591,21 @@ struct FoodLibraryFlow: View {
     @ViewBuilder
 
     private var allTabBody: some View {
-        if !debouncedQuery.isEmpty {
-            // Search-active: show OFF results + matching custom foods
-            // (custom matches first — the user explicitly created
-            // them, so they outrank a generic OFF entry).
-            let customMatches = matchingCustomFoods(for: debouncedQuery)
-            if !customMatches.isEmpty {
-                sectionHeader("Your foods")
-                ForEach(customMatches) { custom in
-                    customFoodRow(custom)
+        if !smartQuery.text.isEmpty {
+            // Your own foods, foods you've eaten and products you've
+            // logged, matched instantly on the phone while the database
+            // search waits out its debounce.
+            let smartHits = self.smartHits
+            if !smartHits.isEmpty {
+                sectionHeader("Best matches")
+                ForEach(smartHits, id: \.product.barcode) { hit in
+                    smartHitRow(hit)
                 }
             }
-            if debouncedQuery.count < Self.minimumSearchQueryLength {
+            let results = self.results.filter { product in
+                !smartHits.contains { $0.product.barcode == product.barcode }
+            }
+            if smartQuery.text.count < Self.minimumSearchQueryLength {
                 // `runSearch` doesn't query this short, so "No results"
                 // would be a claim nobody checked.
                 Text("Keep typing to search Open Food Facts.")
@@ -607,7 +616,7 @@ struct FoodLibraryFlow: View {
                 searchSkeleton
             } else if let searchError, results.isEmpty {
                 inlineMessage(icon: "exclamationmark.triangle", text: searchError)
-            } else if results.isEmpty && customMatches.isEmpty && !isSearching {
+            } else if results.isEmpty && smartHits.isEmpty && !isSearching && debouncedQuery == query {
                 if isOffline {
                     // No OFF search available + nothing in custom
                     // foods matched. Be explicit about the offline
@@ -622,9 +631,9 @@ struct FoodLibraryFlow: View {
                     emptyState(
                         icon: "questionmark.app.dashed",
                         title: "No results",
-                        body: "We couldn't find a match for “\(debouncedQuery)”. Let Atlas AI add it or scan its barcode.",
-                        action: .init(title: "Add “\(debouncedQuery)” with AI", icon: "sparkles") {
-                            aiFillQuery = debouncedQuery
+                        body: "We couldn't find a match for “\(smartQuery.text)”. Let Atlas AI add it or scan its barcode.",
+                        action: .init(title: "Add “\(smartQuery.text)” with AI", icon: "sparkles") {
+                            aiFillQuery = smartQuery.text
                             editingCustomFood = .blank
                         },
                         secondary: .init(title: "Scan a barcode", icon: "barcode.viewfinder") {
@@ -750,7 +759,7 @@ struct FoodLibraryFlow: View {
                 Text("Search tips")
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Brand name + product works best (\"Fage 0%\", \"Chipotle bowl\"). Save your go-tos as favorites for one-tap re-logs.")
+                Text("Brand name + product works best (“Fage 0%”, “Chipotle bowl”). Save your go-tos as favorites for one-tap re-logs.")
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -839,7 +848,7 @@ struct FoodLibraryFlow: View {
             select(product)
         } label: {
             HStack(spacing: Spacing.sm) {
-                FoodThumbnail(name: product.name, imageURL: product.imageURL)
+                FoodThumbnail(product: product)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(product.name)
                         .font(AppFont.scaled(16, weight: .semibold))
@@ -886,7 +895,7 @@ struct FoodLibraryFlow: View {
             select(food.toScannedProduct())
         } label: {
             HStack(spacing: Spacing.sm) {
-                FoodThumbnail(name: food.name, imageURL: food.imageURL)
+                FoodThumbnail(product: food.toScannedProduct())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name)
                         .font(AppFont.scaled(16, weight: .semibold))
@@ -949,7 +958,7 @@ struct FoodLibraryFlow: View {
             } label: {
                 HStack(spacing: Spacing.sm) {
                     FoodThumbnail(name: meal.name, imageURL: meal.pictureURL(in: dataStore.profile.customFoods),
-                                  barcode: meal.productBarcode)
+                                  barcode: meal.productBarcode, entryID: meal.id)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(meal.name)
                             .font(AppFont.scaled(16, weight: .semibold))
@@ -1066,7 +1075,7 @@ struct FoodLibraryFlow: View {
             performQuickLog(product)
         } label: {
             Image(systemName: "plus")
-                .font(AppFont.scaled(13, weight: .bold))
+                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.onAccent)
                 .frame(width: 32, height: 32)
                 .background {
@@ -1075,14 +1084,20 @@ struct FoodLibraryFlow: View {
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.88))
-        .disabled(product.loggable(for: preferredPortion(for: product)) == nil || !FoodLibraryLogic.hasUsableNutrition(product))
+        .disabled(product.loggable(for: quickLogPortion(for: product)) == nil || !FoodLibraryLogic.hasUsableNutrition(product))
         .accessibilityLabel(quickLogLabel(product))
         .accessibilityHint("Logs your last valid amount, or the default portion if none is saved. Undo is available after saving.")
     }
 
+    /// The amount '+' logs: one typed in the search ("200 g chicken"),
+    /// else the last valid or default portion.
+    private func quickLogPortion(for product: ScannedProduct) -> ScannedProduct.Portion {
+        SmartFoodSearchEngine.portion(for: smartQuery, product: product) ?? preferredPortion(for: product)
+    }
+
     /// Names the amount '+' logs, which the row's per-100 g numbers don't.
     private func quickLogLabel(_ product: ScannedProduct) -> Text {
-        guard let grams = product.grams(for: preferredPortion(for: product)), grams.isFinite, grams > 0 else {
+        guard let grams = product.grams(for: quickLogPortion(for: product)), grams.isFinite, grams > 0 else {
             return Text("Quick log \(product.name)")
         }
         let amount = Int(grams.rounded())
@@ -1097,26 +1112,26 @@ struct FoodLibraryFlow: View {
     /// without the review-sheet detour — the user gets identical
     /// macro effects without the extra taps.
     private func performQuickLog(_ product: ScannedProduct) {
-        let chosen = preferredPortion(for: product)
+        let chosen = quickLogPortion(for: product)
         guard phase == .browse, FoodLibraryLogic.hasUsableNutrition(product),
               let meal = product.loggable(for: chosen) else { return }
         let now = Date()
         let loggedAt = logTimestamp()
         let loggedCategory = MealCategory.auto(for: loggedAt)
-        let source: MealSource = product.barcode.hasPrefix("custom:") ? .custom : .openFoodFacts
+        let logged = SmartFoodSearchEngine.logSource(for: product.barcode)
         let entry = MealEntry(
             loggable: meal,
             name: product.name,
             category: loggedCategory,
-            source: source,
-            sourceID: product.barcode,
+            source: logged.source,
+            sourceID: logged.sourceID,
             date: loggedAt,
             waterMillilitres: product.waterMillilitres(for: chosen)
         )
         guard commitLibraryEntry(entry) else { return }
         BarcodeHaptics.logCommitted()
         let barcode = product.barcode
-        if !barcode.hasPrefix("custom:") {
+        if SmartFoodSearchEngine.isDatabaseProduct(barcode) {
             recordHistory(product, portion: chosen, at: now)
         }
     }
@@ -1133,7 +1148,16 @@ struct FoodLibraryFlow: View {
         BarcodeHaptics.logCommitted()
     }
 
+    /// Foods rebuilt from earlier meals have no record a favourite could
+    /// point at, so they get no star.
+    @ViewBuilder
     private func favoriteToggle(foodID: String, isFavorite: Bool) -> some View {
+        if !foodID.hasPrefix(SmartFoodSearchEngine.eatenPrefix) {
+            favoriteButton(foodID: foodID, isFavorite: isFavorite)
+        }
+    }
+
+    private func favoriteButton(foodID: String, isFavorite: Bool) -> some View {
         Button {
             dataStore.toggleFavoriteFood(id: foodID)
             Haptics.selection()
@@ -1219,6 +1243,7 @@ struct FoodLibraryFlow: View {
                 .padding(.bottom, Spacing.xxxxl)
             }
             .scrollIndicators(.hidden)
+            .holdsStillWhilePortionWheelTurns()
         } else {
             EmptyView()
         }
@@ -1226,11 +1251,7 @@ struct FoodLibraryFlow: View {
 
     private func reviewHeader(_ product: ScannedProduct) -> some View {
         HStack(spacing: Spacing.md) {
-            FoodThumbnail(
-                name: product.name,
-                imageURL: product.imageURL,
-                size: 56
-            )
+            FoodThumbnail(product: product, size: 56)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(product.name)
                     .font(AppFont.title2)
@@ -1250,12 +1271,22 @@ struct FoodLibraryFlow: View {
         }
     }
 
+    private func reviewSourceIcon(_ barcode: String) -> String {
+        if barcode.hasPrefix("custom:") { return "person.crop.rectangle.stack" }
+        return barcode.hasPrefix(SmartFoodSearchEngine.eatenPrefix) ? "clock.arrow.circlepath" : "globe"
+    }
+
+    private func reviewSourceText(_ barcode: String) -> Text {
+        if barcode.hasPrefix("custom:") { return Text("Your custom food") }
+        return barcode.hasPrefix(SmartFoodSearchEngine.eatenPrefix) ? Text("From your earlier meals") : Text("Open Food Facts")
+    }
+
     private func reviewSourceBadge(_ product: ScannedProduct) -> some View {
         HStack(spacing: Spacing.xs) {
-            Image(systemName: product.barcode.hasPrefix("custom:") ? "person.crop.rectangle.stack" : "globe")
+            Image(systemName: reviewSourceIcon(product.barcode))
                 .font(AppFont.scaled(11, weight: .semibold))
                 .foregroundStyle(AppColor.textSecondary)
-            Text(product.barcode.hasPrefix("custom:") ? "Your custom food" : "Open Food Facts")
+            reviewSourceText(product.barcode)
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
             Spacer(minLength: 0)
@@ -1384,7 +1415,9 @@ struct FoodLibraryFlow: View {
 
     private func select(_ product: ScannedProduct) {
         selectedProduct = product
-        portion = preferredPortion(for: product)
+        // An amount typed in the search ("200 g kyckling") wins over the
+        // last amount logged.
+        portion = SmartFoodSearchEngine.portion(for: smartQuery, product: product) ?? preferredPortion(for: product)
         // Re-evaluate the auto-category against the wall clock each
         // time we open a review — fixes the case where a user opens
         // the library at 10:55 (defaults to breakfast), browses for a
@@ -1411,13 +1444,13 @@ struct FoodLibraryFlow: View {
     private func confirmLog(for product: ScannedProduct) {
         guard phase == .review, let meal = product.loggable(for: portion) else { return }
         let now = Date()
-        let source: MealSource = product.barcode.hasPrefix("custom:") ? .custom : .openFoodFacts
+        let logged = SmartFoodSearchEngine.logSource(for: product.barcode)
         let entry = MealEntry(
             loggable: meal,
             name: product.name,
             category: category,
-            source: source,
-            sourceID: product.barcode,
+            source: logged.source,
+            sourceID: logged.sourceID,
             date: logTimestamp(),
             waterMillilitres: product.waterMillilitres(for: portion)
         )
@@ -1433,7 +1466,7 @@ struct FoodLibraryFlow: View {
         // `profile.customFoods.updatedAt`, not the scan-history actor.
         let barcode = product.barcode
         let chosen = portion
-        if !barcode.hasPrefix("custom:") {
+        if SmartFoodSearchEngine.isDatabaseProduct(barcode) {
             // Write-through to the product cache too — OFF results
             // discovered via search-by-name otherwise never land in
             // `BarcodeProductCache` and don't show up in the
@@ -1515,9 +1548,10 @@ struct FoodLibraryFlow: View {
     /// Cleared queries short-circuit so empty searches don't hit OFF.
     /// Only the current search may clear its loading indicator.
     private func runSearch() async {
-        let trimmed = debouncedQuery
+        let typed = debouncedQuery
+        let trimmed = SmartFoodSearchEngine.parse(typed).text
         defer {
-            if !Task.isCancelled, trimmed == debouncedQuery { isSearching = false }
+            if !Task.isCancelled, typed == debouncedQuery { isSearching = false }
         }
         guard trimmed.count >= Self.minimumSearchQueryLength else {
             isSearching = false
@@ -1531,11 +1565,18 @@ struct FoodLibraryFlow: View {
         searchError = nil
         do {
             let hits = try await OpenFoodFactsService.shared.search(query: trimmed)
-            guard !Task.isCancelled, trimmed == debouncedQuery else { return }
-            results = FoodLibraryLogic.ranked(hits, query: trimmed)
+            guard !Task.isCancelled, typed == debouncedQuery else { return }
+            results = SmartFoodSearchEngine.rank(
+                hits.map { SmartFoodSearchEngine.Candidate(product: $0, origin: .database) },
+                query: SmartFoodSearchEngine.parse(typed), now: Date(), limit: hits.count
+            ).map(\.product) + FoodLibraryLogic.ranked(hits, query: trimmed).filter { hit in
+                // Database hits the smart match doesn't recognise still
+                // show, after the ones it does.
+                SmartFoodSearchEngine.textScore(query: trimmed, name: hit.name, brand: hit.brand) == 0
+            }
             isOffline = false
         } catch let lookupError as OpenFoodFactsService.LookupError {
-            guard !Task.isCancelled, trimmed == debouncedQuery else { return }
+            guard !Task.isCancelled, typed == debouncedQuery else { return }
             results = []
             // Network-down is a distinct UI state, not just an error
             // banner — the list pivots to "showing only what we have
@@ -1543,7 +1584,7 @@ struct FoodLibraryFlow: View {
             isOffline = (lookupError == .networkUnavailable)
             searchError = isOffline ? nil : lookupError.errorDescription
         } catch {
-            guard !Task.isCancelled, trimmed == debouncedQuery else { return }
+            guard !Task.isCancelled, typed == debouncedQuery else { return }
             results = []
             isOffline = false
             AppLog.diagnostics.error("Food search failed: \(error.localizedDescription, privacy: .public)")
@@ -1551,12 +1592,33 @@ struct FoodLibraryFlow: View {
         }
     }
 
-    private func matchingCustomFoods(for query: String) -> [CustomFood] {
-        let needle = FoodLibraryLogic.normalized(query)
-        guard !needle.isEmpty else { return [] }
-        return profile.customFoods.filter { food in
-            FoodLibraryLogic.normalized(food.name).contains(needle)
-                || FoodLibraryLogic.normalized(food.brand ?? "").contains(needle)
+    /// The search box read for an amount ("200 g kyckling", "2 ägg").
+    private var smartQuery: SmartFoodSearchEngine.Query { SmartFoodSearchEngine.parse(query) }
+
+    private var smartHits: [SmartFoodSearchEngine.Hit] {
+        SmartFoodSearchEngine.rank(searchCandidates, query: smartQuery, now: Date())
+    }
+
+    /// Changes when a food is saved or a meal logged, which is when the
+    /// candidates need rebuilding.
+    private var candidatesSignature: String {
+        "\(profile.customFoods.count)|\(profile.customFoods.map(\.updatedAt).max()?.timeIntervalSince1970 ?? 0)|\(profile.mealHistory.count)"
+    }
+
+    private func loadSearchCandidates() async {
+        let cached = await OpenFoodFactsService.shared.recent(limit: 300)
+        guard !Task.isCancelled else { return }
+        searchCandidates = SmartFoodSearchEngine.candidates(
+            customFoods: profile.customFoods, history: profile.mealHistory, cachedProducts: cached
+        )
+    }
+
+    @ViewBuilder
+    private func smartHitRow(_ hit: SmartFoodSearchEngine.Hit) -> some View {
+        if hit.origin == .mine, let food = profile.customFoods.first(where: { $0.foodID == hit.product.barcode }) {
+            customFoodRow(food)
+        } else {
+            productRow(hit.product)
         }
     }
 

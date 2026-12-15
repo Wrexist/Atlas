@@ -122,6 +122,15 @@ final class RoutineStoreTests: XCTestCase {
         XCTAssertEqual(saved.exercises.map(\.restSeconds), [60, 60])
     }
 
+    func test_add_nameAlreadyInTheLibrary_isNumbered() {
+        store.create(name: "Chest")
+
+        store.add([Routine(name: "Chest", exercises: []), Routine(name: "Chest", exercises: [])])
+        store.load()
+
+        XCTAssertEqual(store.routines.map(\.name), ["Chest", "Chest 2", "Chest 3"])
+    }
+
     // MARK: - Rename
 
     func test_rename_writesThrough() {

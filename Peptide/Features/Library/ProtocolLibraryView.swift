@@ -27,13 +27,18 @@ struct ProtocolLibraryView: View {
         if let selectedTag {
             result = result.filter { $0.goalTags.contains(selectedTag) }
         }
-        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if !trimmed.isEmpty {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !query.isEmpty {
+            // Full names too, so "thymosin" finds what "TB-500" does.
+            let namesByAbbreviation = Dictionary(
+                dataStore.peptideDatabase.map { ($0.abbreviation, $0.name) },
+                uniquingKeysWith: { first, _ in first }
+            )
             result = result.filter { stack in
-                stack.name.lowercased().contains(trimmed)
-                    || stack.authorName.lowercased().contains(trimmed)
-                    || (stack.authorHandle?.lowercased().contains(trimmed) ?? false)
-                    || stack.peptideAbbreviations.contains { $0.lowercased().contains(trimmed) }
+                let fields = [stack.name, stack.authorName, stack.authorHandle ?? ""]
+                    + stack.peptideAbbreviations
+                    + stack.peptideAbbreviations.compactMap { namesByAbbreviation[$0] }
+                return fields.contains { $0.localizedStandardContains(query) }
             }
         }
         return result

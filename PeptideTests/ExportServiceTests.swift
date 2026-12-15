@@ -60,6 +60,23 @@ final class ExportServiceTests: XCTestCase {
         XCTAssertFalse(row.contains(scheduled.formatted(.dateTime.hour().minute())), "Got \(row)")
     }
 
+    func test_reportableEntries_pendingDoseLaterToday_isLeftOut() {
+        let now = Date(timeIntervalSince1970: 1_768_219_200)
+        let entry = { (offset: TimeInterval, completed: Bool) in
+            ProtocolEntry(
+                id: UUID(), protocolId: UUID(), peptide: MockPeptides.bpc157,
+                date: now.addingTimeInterval(offset), dose: "250 mcg", notes: "", completed: completed
+            )
+        }
+        let missedThisMorning = entry(-4 * 3600, false)
+        let takenThisMorning = entry(-3 * 3600, true)
+        let stillAhead = entry(2 * 3600, false)
+
+        let kept = ExportService.reportableEntries([missedThisMorning, takenThisMorning, stillAhead], now: now)
+
+        XCTAssertEqual(kept.map(\.id), [missedThisMorning.id, takenThisMorning.id])
+    }
+
     // MARK: - PDF
 
     func test_pdfExport_producesNonEmptyData() throws {

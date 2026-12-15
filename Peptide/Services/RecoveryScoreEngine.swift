@@ -20,14 +20,34 @@ enum RecoveryScoreEngine {
     /// against — the typical floor at which recovery curves plateau.
     static let defaultSleepTargetHours: Double = 8
 
-    /// Never a target below this: a need learned from short nights
-    /// would otherwise call chronic short sleep enough.
-    static let minimumSleepTargetHours: Double = 7
+    /// The range a target stays in, set or learned: a need learned from
+    /// short nights would otherwise call chronic short sleep enough.
+    static let sleepTargetRange: ClosedRange<Double> = 6.5...9.5
+
+    /// Nights the 8-hour default weighs as, against a learned need: a need
+    /// from a handful of nights stays near 8 h until more come in.
+    static let sleepTargetPriorNights: Double = 10
 
     /// The user's own sleep need, set or learned in Work & sleep, while
     /// the schedule plans their bedtime; else `defaultSleepTargetHours`.
+    /// Every recovery and readiness read measures against this one target.
     static func sleepTargetHours(_ schedule: WorkSchedule?) -> Double {
-        schedule?.planning(.bedtime).map { max(minimumSleepTargetHours, Double($0.sleepNeed) / 60) } ?? defaultSleepTargetHours
+        guard let schedule = schedule?.planning(.bedtime) else { return defaultSleepTargetHours }
+        let need = Double(schedule.sleepNeed) / 60
+        guard schedule.isLearned(.sleep) else { return clampedTarget(need) }
+        return learnedSleepTarget(needHours: need, nights: schedule.learned?.nights ?? 0)
+    }
+
+    /// A learned need shrunk toward the default by how many nights it
+    /// came from.
+    static func learnedSleepTarget(needHours: Double, nights: Int) -> Double {
+        let learned = Double(max(0, nights))
+        let blended = (learned * needHours + sleepTargetPriorNights * defaultSleepTargetHours) / (learned + sleepTargetPriorNights)
+        return clampedTarget(blended)
+    }
+
+    private static func clampedTarget(_ hours: Double) -> Double {
+        min(sleepTargetRange.upperBound, max(sleepTargetRange.lowerBound, hours))
     }
 
     /// Final score returned to the UI. 0…100 (Int) is the user-facing
@@ -99,7 +119,7 @@ enum RecoveryScoreEngine {
     // we actually have rather than penalised for missing data.
 
     private static let hrvWeight: Double   = 0.45
-    private static let sleepWeight: Double = 0.40
+    static let sleepWeight: Double = 0.40
     private static let rhrWeight: Double   = 0.15
 
     /// Below this fraction of baseline HRV, the score floor for HRV

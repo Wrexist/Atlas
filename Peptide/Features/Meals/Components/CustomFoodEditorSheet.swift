@@ -19,10 +19,6 @@ import PhotosUI
 /// coffee, water), but nothing passes 900 kcal or 100 g of macros per
 /// 100 g.
 struct CustomFoodEditorSheet: View {
-    // Number fields and unit labels hold scaling text, so their widths
-    // scale with Dynamic Type instead of clipping "kcal" or "2500".
-    @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 90
-    @ScaledMetric(relativeTo: .caption2) private var unitWidth: CGFloat = 30
     @Environment(DataStore.self) private var dataStore
     let initial: CustomFood
     let onSave: (CustomFood) -> Void
@@ -186,101 +182,88 @@ struct CustomFoodEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            EditorPage {
                 aiFillSection
 
-                Section {
-                    TextField("Name (e.g. Mum's lasagna)", text: $name)
-                        .focused($focused, equals: .name)
-                        .textInputAutocapitalization(.words)
+                EditorSection("Identity", footer: Text("Portions in mL; light drinks also count as water.")) {
+                    EditorStackedRow("Name") {
+                        TextField("Name (e.g. Mum's lasagna)", text: $name)
+                            .focused($focused, equals: .name)
+                            .textInputAutocapitalization(.words)
+                    }
                     TextField("Brand or source (optional)", text: $brand)
                         .focused($focused, equals: .brand)
                         .textInputAutocapitalization(.words)
-                    Toggle("Drink", isOn: drinkBinding)
-                } header: {
-                    Text("Identity")
-                } footer: {
-                    Text("Portions in mL; light drinks also count as water.")
-                }
-
-                Section {
-                    macroField(title: "Calories", text: $calories, suffix: "kcal", focus: .calories)
-                    macroField(title: "Protein",  text: $protein,  suffix: "g",    focus: .protein)
-                    macroField(title: "Carbs",    text: $carbs,    suffix: "g",    focus: .carbs)
-                    macroField(title: "Fat",      text: $fat,      suffix: "g",    focus: .fat)
-                    macroField(title: "Fiber",    text: $fiber,    suffix: "g",    focus: .fiber, optional: true)
-                    macroField(title: "Sugars",   text: $sugars,   suffix: "g",    focus: .sugars, optional: true)
-                } header: {
-                    Text(macroHeader)
-                } footer: {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(macroFootnote)
-                        if let inputProblem, inputProblem != .servingOutOfRange {
-                            Text(inputProblem.message)
-                                .foregroundStyle(AppColor.warning)
-                        } else if sugarsWarning {
-                            Text("Sugars are higher than carbs. Check both values.")
-                                .foregroundStyle(AppColor.warning)
-                        }
+                    Toggle(isOn: drinkBinding) {
+                        Text("Drink").font(AppFont.body)
                     }
                 }
 
-                Section {
-                    macroField(title: "Serving size", text: $servingGrams, suffix: servingUnit, focus: .servingGrams, optional: true)
-                    TextField("Label (e.g. \"1 cup\", \"1 slice\")", text: $servingLabel)
-                        .focused($focused, equals: .servingLabel)
-                        .textInputAutocapitalization(.words)
-                } header: {
-                    Text("Default serving (optional)")
-                } footer: {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text("Adds a one-tap \"1 serving\" portion to the review sheet — handy if this food has a natural serving size.")
-                        if inputProblem == .servingOutOfRange {
-                            Text(InputProblem.servingOutOfRange.message)
-                                .foregroundStyle(AppColor.warning)
-                        }
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    EditorSection(verbatimTitle: Text(macroHeader)) {
+                        macroField(title: "Calories", text: $calories, suffix: "kcal", focus: .calories, step: 10, range: 0...900)
+                        macroField(title: "Protein",  text: $protein,  suffix: "g",    focus: .protein)
+                        macroField(title: "Carbs",    text: $carbs,    suffix: "g",    focus: .carbs)
+                        macroField(title: "Fat",      text: $fat,      suffix: "g",    focus: .fat)
+                        macroField(title: "Fiber",    text: $fiber,    suffix: "g",    focus: .fiber, optional: true)
+                        macroField(title: "Sugars",   text: $sugars,   suffix: "g",    focus: .sugars, optional: true)
+                    }
+                    EditorFootnote(text: Text(macroFootnote))
+                    if let inputProblem, inputProblem != .servingOutOfRange {
+                        EditorFootnote(text: Text(inputProblem.message), tint: AppColor.warning)
+                    } else if sugarsWarning {
+                        EditorFootnote(text: Text("Sugars are higher than carbs. Check both values."), tint: AppColor.warning)
                     }
                 }
+                .appAnimation(AppAnimation.quick, value: inputProblem)
+                .appAnimation(AppAnimation.quick, value: sugarsWarning)
+
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    EditorSection("Default serving (optional)") {
+                        macroField(title: "Serving size", text: $servingGrams, suffix: servingUnit, focus: .servingGrams,
+                                   optional: true, step: 5, range: FoodPortionInput.gramsRange)
+                        TextField("Label (e.g. “1 cup”, “1 slice”)", text: $servingLabel)
+                            .focused($focused, equals: .servingLabel)
+                            .textInputAutocapitalization(.words)
+                    }
+                    EditorFootnote(text: Text("Adds a one-tap “1 serving” portion to the review sheet — handy if this food has a natural serving size."))
+                    if inputProblem == .servingOutOfRange {
+                        EditorFootnote(text: Text(InputProblem.servingOutOfRange.message), tint: AppColor.warning)
+                    }
+                }
+                .appAnimation(AppAnimation.quick, value: inputProblem)
 
                 if let typicalPrice = draftFood.typicalPrice {
-                    Section {
-                        HStack {
-                            Text("Typical price")
-                                .foregroundStyle(AppColor.textPrimary)
-                            Spacer()
+                    EditorSection(footer: Text(priceFootnote)) {
+                        EditorLabeledRow("Typical price") {
                             Text(typicalPrice.formatted)
+                                .font(AppFont.body)
                                 .foregroundStyle(AppColor.textSecondary)
                                 .monospacedDigit()
                         }
-                        Button("Remove price", role: .destructive) { pricePer100g = nil }
-                    } footer: {
-                        Text(priceFootnote)
+                        Button("Remove price", role: .destructive) {
+                            AppAnimation.with(AppAnimation.quick) { pricePer100g = nil }
+                        }
+                        .font(AppFont.body)
+                        .foregroundStyle(AppColor.destructive)
                     }
                 }
 
                 if isEditing {
-                    Section {
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            HStack(spacing: Spacing.sm) {
-                                Image(systemName: "trash")
-                                Text("Delete custom food")
-                            }
-                        }
+                    EditorDeleteButton("Delete custom food") {
+                        showDeleteConfirm = true
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(isEditing ? "Edit food" : "New food")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     DiscardChangesCancelButton(hasChanges: hasChanges, onCancel: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: commit)
+                        .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -330,29 +313,35 @@ struct CustomFoodEditorSheet: View {
     }
 
     private var aiFillSection: some View {
-        Section {
+        EditorSection("Fill with AI", footer: Text("Type a food or product, or pick a photo of its label. Atlas fills in nutrition, a serving and a typical price — check them before saving.")) {
             HStack(spacing: Spacing.sm) {
                 TextField("e.g. Oatly Barista 1 l, a banana", text: $aiQuery)
+                    .font(AppFont.body)
                     .focused($focused, equals: .aiQuery)
                     .submitLabel(.go)
                     .onSubmit { Task { await fill(fromText: aiQuery) } }
                 if isFilling {
                     ProgressView()
+                        .transition(.opacity)
                 } else {
                     Button {
                         Task { await fill(fromText: aiQuery) }
                     } label: {
                         Image(systemName: "sparkles")
+                            .font(AppFont.scaled(16, weight: .semibold))
                             .foregroundStyle(AppColor.accentPrimary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ScalePressStyle())
                     .minimumHitArea()
                     .disabled(aiQuery.nilIfEmpty == nil)
                     .accessibilityLabel("Fill in with AI")
+                    .transition(.opacity)
                 }
             }
+            .appAnimation(AppAnimation.quick, value: isFilling)
             PhotosPicker(selection: $aiPhoto, matching: .images, photoLibrary: .shared()) {
                 Label("Fill from a photo of the package", systemImage: "camera.viewfinder")
+                    .font(AppFont.body)
             }
             .disabled(isFilling)
             if let fillError {
@@ -360,11 +349,8 @@ struct CustomFoodEditorSheet: View {
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.warning)
             }
-        } header: {
-            Text("Fill with AI")
-        } footer: {
-            Text("Type a food or product, or pick a photo of its label. Atlas fills in nutrition, a serving and a typical price — check them before saving.")
         }
+        .appAnimation(AppAnimation.quick, value: fillError)
     }
 
     private var priceFootnote: LocalizedStringKey {
@@ -487,23 +473,17 @@ struct CustomFoodEditorSheet: View {
         text: Binding<String>,
         suffix: String,
         focus: Field,
-        optional: Bool = false
+        optional: Bool = false,
+        step: Double = 1,
+        range: ClosedRange<Double> = 0...100
     ) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(AppColor.textPrimary)
-            Spacer()
-            TextField(optional ? "Optional" : "0", text: text)
-                .accessibilityLabel(Text(title))
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .focused($focused, equals: focus)
-                .monospacedDigit()
-                .frame(width: fieldWidth)
-            Text(suffix)
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(width: unitWidth, alignment: .leading)
+        EditorLabeledRow(title) {
+            EditorStepperField(text: text, unit: suffix, step: step, range: range, label: Text(title)) {
+                TextField(optional ? "Optional" : "0", text: text)
+                    .accessibilityLabel(Text(title))
+                    .keyboardType(.decimalPad)
+                    .focused($focused, equals: focus)
+            }
         }
     }
 

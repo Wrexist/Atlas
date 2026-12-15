@@ -48,6 +48,15 @@ enum WeeklyPrepEngine {
     /// on cooks for the week after, and the week is free to plan it.
     static let weekendStartDay = 4
 
+    /// Monday of the week a prep made now feeds: this one, or from Friday
+    /// the next.
+    static func fedWeekStart(for now: Date, calendar: Calendar) -> Date {
+        let iso = isoCalendar(calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard let weekend = iso.date(byAdding: .day, value: weekendStartDay, to: start), now >= weekend else { return start }
+        return iso.date(byAdding: .day, value: 7, to: start) ?? start
+    }
+
     /// Last week's plan when it was prepped from its Friday on, shown from
     /// Monday to Thursday of the week those boxes feed, so Sunday's prep
     /// reads as this week's rather than as lost. From Friday the week is
@@ -89,6 +98,37 @@ enum WeeklyPrepEngine {
         let start = weekStart(for: now, calendar: calendar)
         guard let earliest = calendar.date(byAdding: .day, value: -7 * keptWeeks, to: start) else { return plans }
         return plans.filter { $0.weekStart >= earliest }
+    }
+
+    /// Last week's dishes at last week's servings, to plan again in one
+    /// tap: "last week" is the ISO week before the one holding `now`.
+    /// Dishes no longer in `recipes` are left out. Nil when there is
+    /// nothing to offer: this week is already prepped (or shows last
+    /// weekend's prep), its shopping or prep has started, last week had
+    /// no plan or none of its dishes are left, or this week already holds
+    /// the same dishes. Sits beside the
+    /// suggestion, which keeps steering away from repeats.
+    static func lastWeekDishes(
+        for now: Date,
+        in plans: [PrepWeek],
+        recipes: [String: LibraryRecipe],
+        calendar: Calendar
+    ) -> [PrepDish]? {
+        let current = plan(for: now, in: plans, calendar: calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard current.preppedAt == nil, current.bought.isEmpty, current.doneTasks.isEmpty,
+              let previousStart = isoCalendar(calendar).date(byAdding: .day, value: -7, to: start),
+              let previous = savedPlan(startingAt: previousStart, in: plans, calendar: calendar)
+        else { return nil }
+        let dishes = previous.dishes
+            .filter { recipes[$0.recipeID] != nil }
+            .prefix(dishesPerWeek)
+            .map { dish -> PrepDish in
+                let servings = min(servingRange.upperBound, max(servingRange.lowerBound, dish.servings))
+                return PrepDish(recipeID: dish.recipeID, servings: servings)
+            }
+        guard !dishes.isEmpty, Set(dishes) != Set(current.dishes) else { return nil }
+        return dishes
     }
 
     // MARK: - Suggestion
@@ -341,6 +381,17 @@ enum WeeklyPrepEngine {
     /// For a recipe that doesn't say how long it keeps.
     static let defaultFridgeDays = 3
 
+    /// Settings switch for offering to box a recipe's leftovers after a
+    /// serving is logged; on by default. Device-local.
+    static let leftoverOfferKey = "atlas.leftoverBoxes.offer"
+
+    /// Servings left to box after eating `eaten` of `cooked`, capped to
+    /// what prep allows; nil when nothing is left.
+    static func leftoverServings(cooked: Int, eaten: Int = 1) -> Int? {
+        let left = min(cooked, servingRange.upperBound) - eaten
+        return left >= servingRange.lowerBound ? left : nil
+    }
+
     /// The boxes prep day makes: one batch per dish, a box per serving.
     static func boxes(for dishes: [PrepDish], cookedAt: Date) -> [PrepBoxBatch] {
         dishes.filter { $0.servings > 0 }.map {
@@ -464,26 +515,47 @@ enum WeeklyPrepEngine {
     // MARK: - Reminder
 
     static let reminderHour = 18
+    static let morningHour = 8
 
-    /// The evening before the soonest fridge eat-by still ahead, with the
-    /// batches due that day. Frozen boxes don't need one.
+    /// Whether a delivered "eat by" reminder has had its day. The evening
+    /// one rings the day before the eat-by day and the morning fallback
+    /// rings on it, so it is stale once that eat-by day ends.
+    static func isDeliveredReminderStale(deliveredAt: Date, now: Date, calendar: Calendar) -> Bool {
+        let deliveredDay = calendar.startOfDay(for: deliveredAt)
+        let ringsDayBefore = calendar.component(.hour, from: deliveredAt) >= reminderHour
+        guard let eatByDay = calendar.date(byAdding: .day, value: ringsDayBefore ? 1 : 0, to: deliveredDay) else { return false }
+        return calendar.startOfDay(for: now) > eatByDay
+    }
+
+    /// The evening before the soonest fridge eat-by still ahead, or that
+    /// morning when the evening is gone, with the batches due that day.
+    /// Frozen boxes don't need one.
     static func nextReminder(
         for batches: [PrepBoxBatch],
         recipes: [String: LibraryRecipe],
         now: Date,
         calendar: Calendar
-    ) -> (fireDate: Date, recipeIDs: [String])? {
+    ) -> (fireDate: Date, eatBy: Date, recipeIDs: [String])? {
         let due = Dictionary(grouping: batches.filter { !$0.isFrozen }) {
             eatBy($0, fridgeDays: recipes[$0.recipeID]?.fridgeDays, calendar: calendar)
         }
         for day in due.keys.sorted() {
-            guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
-                  let fireDate = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
-                  fireDate > now
-            else { continue }
+            guard let fireDate = reminderDate(for: day, now: now, calendar: calendar) else { continue }
             var seen: Set<String> = []
             let ids = (due[day] ?? []).map(\.recipeID).sorted().filter { seen.insert($0).inserted }
-            return (fireDate, ids)
+            return (fireDate, day, ids)
+        }
+        return nil
+    }
+
+    private static func reminderDate(for day: Date, now: Date, calendar: Calendar) -> Date? {
+        if let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
+           let evening = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
+           evening > now {
+            return evening
+        }
+        if let morning = calendar.date(bySettingHour: morningHour, minute: 0, second: 0, of: day), morning > now {
+            return morning
         }
         return nil
     }
