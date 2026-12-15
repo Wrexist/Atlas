@@ -138,7 +138,7 @@ struct WatchEnergyEntryView: View {
 
     /// "About 31 at bedtime", or how old an estimate is, or why it's empty.
     private var detail: String {
-        guard entry.value != nil else { return String(localized: "Open Atlas on iPhone") }
+        guard entry.value != nil else { return String(localized: "Open Winday on iPhone") }
         if entry.isEstimate, let updated = entry.updated {
             return String(localized: "Estimate, updated \(WatchFormat.relative(updated, to: entry.date))")
         }

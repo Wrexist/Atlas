@@ -79,7 +79,7 @@ struct WatchDoseProvider: TimelineProvider {
               let data = try? Data(contentsOf: url),
               let watchData = try? Self.decoder.decode(WatchData.self, from: data).forDisplay(at: date)
         else {
-            // Never synced: "Open Atlas on iPhone", not "No doses today".
+            // Never synced: "Open Winday on iPhone", not "No doses today".
             return WatchDoseEntry(
                 date: date, nextPeptide: "", nextDose: "",
                 nextDoseTime: nil, completedToday: 0, totalToday: 0,
