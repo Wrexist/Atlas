@@ -139,6 +139,15 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertLessThan(stressed.now, calm.now)
     }
 
+    func test_day_highStressWhileFightingIllness_isNotChargedTwice() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.stress = self.stress(.high, from: 0, to: 2)
+            $0.illness = .init(signals: [.restingHeartRate, .wristTemperature], twoNights: false)
+        })
+        XCTAssertEqual(points(day, .stress), 0)
+        XCTAssertLessThan(points(day, .illness), 0)
+    }
+
     func test_day_raisedStress_drainsLessThanHigh() {
         let raised = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.raised, from: 0, to: 2) })
         let high = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.high, from: 0, to: 2) })

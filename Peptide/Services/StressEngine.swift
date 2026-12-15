@@ -55,6 +55,14 @@ enum StressEngine {
     static let currentReach: TimeInterval = 30 * 60
     /// High this long while still earns the Now card's breathing row.
     static let sustainedHighMinutes = 30
+    /// A meal this large raises heart rate for a while as it digests
+    /// (postprandial rise, about 5–10 bpm), so those slots aren't stress.
+    static let largeMealKcal = 500
+    static let mealWindow: TimeInterval = 90 * 60
+    /// Alcohol raises heart rate and lowers HRV while it clears, and after
+    /// two or more drinks for most of the next morning too.
+    static let alcoholTailGrams: Double = 24
+    static let alcoholTail: TimeInterval = 8 * 3600
 
     // MARK: Types
 
@@ -140,6 +148,20 @@ enum StressEngine {
         case asleep
         /// No heart rate from the watch.
         case missing
+        /// Still, but heart rate has another known cause (a big meal,
+        /// alcohol), so the slot isn't scored as stress.
+        case explained(Cause)
+    }
+
+    /// Something other than stress that lifts a still heart rate.
+    enum Cause: String, Sendable, CaseIterable {
+        case meal, alcohol
+    }
+
+    /// A stretch when heart rate has another known cause.
+    struct Explanation: Equatable, Sendable {
+        let interval: DateInterval
+        let cause: Cause
     }
 
     struct Slot: Equatable, Sendable {
@@ -170,6 +192,8 @@ enum StressEngine {
         var sleep: [DateInterval] = []
         var baseline: Baseline?
         var calendar: Calendar = .current
+        /// Stretches to leave unscored (see `explanations`).
+        var explained: [Explanation] = []
     }
 
     enum Status: Equatable, Sendable {
@@ -201,6 +225,11 @@ enum StressEngine {
         let hrvMedian: Double?
 
         var scoredMinutes: Int { minutes.values.reduce(0, +) }
+
+        /// Causes that kept still slots out of the score today.
+        var explainedCauses: [Cause] {
+            Cause.allCases.filter { cause in slots.contains { $0.state == .explained(cause) } }
+        }
         var hasData: Bool { status == .ready && scoredMinutes > 0 }
 
         /// Scored today, or learning from a watch that has started to
@@ -259,6 +288,10 @@ enum StressEngine {
                 raw.append(Slot(start: start, state: state))
                 continue
             case .still(let still):
+                if let explanation = inputs.explained.first(where: { $0.interval.start <= start && start < $0.interval.end }) {
+                    raw.append(Slot(start: start, state: .explained(explanation.cause)))
+                    continue
+                }
                 bpm = still
             }
             let score = Self.score(bpm: bpm, hrv: nearest(daytimeHRV, to: start)?.value, baseline: baseline, center: center)
@@ -357,11 +390,15 @@ enum StressEngine {
         // Drop movement the filters missed, then measure again.
         let kept = still.filter { $0.value <= firstMedian + activityCeilingBPM }
         let values = kept.map(\.value)
-        guard let center = median(values), let spread = mad(values, around: center) else { return nil }
+        guard let center = median(values) else { return nil }
         let days = Set(kept.map { calendar.startOfDay(for: $0.start) }).count
         let byBlock = Dictionary(grouping: kept) { block($0.start, calendar: calendar) }
             .filter { $0.value.count >= minBlockSlots }
             .compactMapValues { median($0.map(\.value)) }
+        // Spread around each slot's own time-of-day normal, so the morning-
+        // to-afternoon swing doesn't widen the scale and blunt the score.
+        let residuals = kept.map { $0.value - (byBlock[block($0.start, calendar: calendar)] ?? center) }
+        guard let spread = mad(residuals, around: median(residuals) ?? 0) else { return nil }
 
         let daytime = hrv
             .filter { reading in reading.value > 0 && !sleep.contains { $0.contains(reading.date) } }
@@ -381,6 +418,30 @@ enum StressEngine {
             slots: kept.count,
             byBlock: byBlock
         )
+    }
+
+    // MARK: Explanations
+
+    /// Stretches when a still heart rate has a known cause other than
+    /// stress: 90 minutes from a meal of `largeMealKcal` or more, and
+    /// alcohol from the first drink until it has cleared, plus
+    /// `alcoholTail` after two or more drinks.
+    static func explanations(
+        meals: [(date: Date, calories: Int)],
+        alcohol: [AlcoholEngine.Dose]
+    ) -> [Explanation] {
+        var result = meals
+            .filter { $0.calories >= largeMealKcal }
+            .map { Explanation(interval: DateInterval(start: $0.date, duration: mealWindow), cause: .meal) }
+        if let first = alcohol.map(\.date).min() {
+            let cleared = AlcoholEngine.clearedAt(alcohol)
+            let total = alcohol.reduce(0) { $0 + $1.grams }
+            let end = total >= alcoholTailGrams ? cleared.addingTimeInterval(alcoholTail) : cleared
+            if end > first {
+                result.append(Explanation(interval: DateInterval(start: first, end: end), cause: .alcohol))
+            }
+        }
+        return result
     }
 
     // MARK: Helpers

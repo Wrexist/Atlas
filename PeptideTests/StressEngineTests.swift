@@ -252,4 +252,48 @@ final class StressEngineTests: XCTestCase {
         let result = day(minutes: 60) { $0.heartRate = buckets(60, from: 0, to: 60) }
         XCTAssertNil(HeroMetricTrio.stressText(result))
     }
+
+    func test_explanations_bigMeal_leavesTheNext90MinutesUnscored() {
+        let explained = StressEngine.explanations(
+            meals: [(date: at(minutes: 30), calories: 800), (date: wake, calories: 200)],
+            alcohol: []
+        )
+        XCTAssertEqual(explained.count, 1)
+        let result = day(minutes: 180) {
+            $0.heartRate = buckets(75, from: 0, to: 180)
+            $0.explained = explained
+        }
+        XCTAssertEqual(result.slots.filter { $0.state == .explained(.meal) }.count, 18)
+        XCTAssertEqual(result.explainedCauses, [.meal])
+        XCTAssertTrue(result.slots.contains { $0.level != nil })
+    }
+
+    func test_explanations_twoDrinks_reachIntoTheNextMorning() {
+        let evening = wake.addingTimeInterval(-10 * 3600)
+        let one = StressEngine.explanations(meals: [], alcohol: [AlcoholEngine.Dose(date: evening, grams: 12)])
+        let two = StressEngine.explanations(meals: [], alcohol: [
+            AlcoholEngine.Dose(date: evening, grams: 12),
+            AlcoholEngine.Dose(date: evening.addingTimeInterval(1800), grams: 12),
+        ])
+        XCTAssertFalse(one[0].interval.contains(wake))
+        XCTAssertTrue(two[0].interval.contains(wake))
+        XCTAssertEqual(two[0].cause, .alcohol)
+    }
+
+    func test_baseline_scaleIgnoresTheTimeOfDaySwing() {
+        // One part of the day sits at 55 and another at 70, each steady:
+        // the spread around each block's own normal is zero, so the scale
+        // stays at its floor instead of the ~11 bpm the swing would give.
+        let mornings = (0..<10).flatMap { dayIndex in
+            buckets(55, from: Double(dayIndex * 1440 + 6 * 60), to: Double(dayIndex * 1440 + 9 * 60))
+        }
+        let afternoons = (0..<10).flatMap { dayIndex in
+            buckets(70, from: Double(dayIndex * 1440 + 15 * 60), to: Double(dayIndex * 1440 + 18 * 60))
+        }
+        let baseline = StressEngine.baseline(
+            heartRate: mornings + afternoons, steps: [], activeEnergy: [], hrv: [],
+            workouts: [], sleep: [], calendar: utc
+        )
+        XCTAssertEqual(baseline?.heartRateScale, StressEngine.minimumHeartRateScale)
+    }
 }

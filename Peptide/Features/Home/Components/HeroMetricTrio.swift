@@ -532,7 +532,13 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             return .percent(hours / sleepTargetHours)
         }()
 
-        let stressDay = await StressService.shared.today(extraWorkouts: Self.runningWorkout(energyContext))
+        let stressDay = await StressService.shared.today(
+            extraWorkouts: Self.runningWorkout(energyContext),
+            explained: StressEngine.explanations(
+                meals: energyContext.meals.map { (date: $0.date, calories: $0.calories) },
+                alcohol: energyContext.alcohol
+            )
+        )
         var energyDay: BodyEnergyEngine.Day?
         if let recoveryScore {
             energyDay = await Self.energyDay(

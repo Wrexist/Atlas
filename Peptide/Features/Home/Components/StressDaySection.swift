@@ -247,12 +247,29 @@ struct StressDaySection: View {
             if let hrv = day.latestHRV, let normal = day.hrvMedian {
                 reason(icon: "waveform.path.ecg", text: Text("Latest HRV \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms"))
             }
+            ForEach(day.explainedCauses, id: \.self) { cause in
+                reason(icon: Self.icon(cause), text: Self.explainedText(cause))
+            }
             if let mismatch = StressEngine.mismatch(day, feltMood: feltMood) {
                 reason(icon: "person.fill.questionmark", text: Self.mismatchText(mismatch))
             }
             if day.slots.contains(where: { $0.state == .recovering }) {
                 reason(icon: "figure.cooldown", text: Text("Grey strip along the bottom: settling after a workout"))
             }
+        }
+    }
+
+    private static func icon(_ cause: StressEngine.Cause) -> String {
+        switch cause {
+        case .meal: "fork.knife"
+        case .alcohol: "wineglass"
+        }
+    }
+
+    private static func explainedText(_ cause: StressEngine.Cause) -> Text {
+        switch cause {
+        case .meal: Text("Left out for 90 min after a big meal: digesting lifts heart rate too")
+        case .alcohol: Text("Left out while alcohol clears: it lifts heart rate too")
         }
     }
 

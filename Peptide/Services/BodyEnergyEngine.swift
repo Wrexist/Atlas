@@ -722,7 +722,9 @@ enum BodyEnergyEngine {
         let illness = illnessDrain(inputs)
         if illness > 0 { result.append((.illness, -illness * minutes / 60)) }
         let slot = StressEngine.key(window.lowerBound.addingTimeInterval(minutes * 30))
-        switch inputs.stress[slot] {
+        // While fighting something off, a raised still heart rate is the
+        // illness the drain above already charges, not stress on top.
+        switch illness > 0 ? nil : inputs.stress[slot] {
         case .high:
             result.append((.stress, -highStressPerHour * minutes / 60))
             return result

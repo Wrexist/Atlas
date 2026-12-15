@@ -24,12 +24,25 @@ final class StressService {
     private var yesterday: (day: Date, highMinutes: Int?)?
     /// Days with a stressed or anxious State of Mind in Health lately.
     private var stressedMoodDays: Set<Date> = []
+    /// Big meals and alcohol from the last caller that knew them (Today),
+    /// kept so readers without the food log (Watch, Now card) score the
+    /// same slots the same way.
+    private var explained: (day: Date, value: [StressEngine.Explanation])?
 
     private init() {}
 
     /// Today's stress from waking to `now`. `extraWorkouts` adds sessions
     /// Health doesn't hold yet, such as one running in Atlas right now.
-    func today(now: Date = .now, extraWorkouts: [StressEngine.Workout] = []) async -> StressEngine.Day {
+    /// `explained` (big meals, alcohol) is remembered for later callers
+    /// that pass nil.
+    func today(
+        now: Date = .now,
+        extraWorkouts: [StressEngine.Workout] = [],
+        explained: [StressEngine.Explanation]? = nil
+    ) async -> StressEngine.Day {
+        if let explained {
+            self.explained = (now, explained)
+        }
         let kit = HealthKitService.shared
         let segments = await kit.recentSleepSegments()
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
@@ -50,6 +63,9 @@ final class StressService {
         inputs.hrv = await hrv.filter { $0.date >= wake }
         inputs.workouts = await workouts.map(Self.workout) + extraWorkouts
         inputs.sleep = Self.asleep(segments).filter { $0.start >= wake }
+        if let explained = self.explained, Calendar.current.isDate(explained.day, inSameDayAs: now) {
+            inputs.explained = explained.value
+        }
         let day = StressEngine.day(inputs)
         newest = (now, day)
         await refreshHistory(now: now)
