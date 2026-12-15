@@ -369,6 +369,8 @@ struct HabitEditSheet: View {
                 tint: tint,
                 firstColumnStart: history.start
             )
+            // Month labels run together past XXL on a phone-width grid.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -727,47 +729,47 @@ struct HabitEditSheet: View {
     }
 
     private var colorRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.sm) {
-                ForEach(HabitTintCatalog.all, id: \.self) { hex in
-                    let isSelected = tintHex == hex
-                    Button {
-                        Haptics.selection()
-                        AppAnimation.with(AppAnimation.springSnappy) { tintHex = hex }
-                    } label: {
-                        ZStack {
-                            Circle()
-                                .fill(HabitTintCatalog.color(for: hex))
-                                .overlay {
-                                    Circle().strokeBorder(
-                                        LinearGradient(colors: [AppColor.cardRim, .clear], startPoint: .top, endPoint: .center),
-                                        lineWidth: 1
-                                    )
-                                }
-                                .frame(width: 32, height: 32)
-                                .appShadow(AppShadow.tileDrop)
-                            if isSelected {
-                                Image(systemName: "checkmark")
-                                    .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
-                                    .foregroundStyle(AppColor.background)
-                                    .transition(.scale.combined(with: .opacity))
+        // A grid like the icons below, so every swatch is in view and the
+        // row sits evenly in its card instead of scrolling off one edge.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40, maximum: 48), spacing: Spacing.sm)],
+                  spacing: Spacing.sm) {
+            ForEach(HabitTintCatalog.all, id: \.self) { hex in
+                let isSelected = tintHex == hex
+                Button {
+                    Haptics.selection()
+                    AppAnimation.with(AppAnimation.springSnappy) { tintHex = hex }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(HabitTintCatalog.color(for: hex))
+                            .overlay {
+                                Circle().strokeBorder(
+                                    LinearGradient(colors: [AppColor.cardRim, .clear], startPoint: .top, endPoint: .center),
+                                    lineWidth: 1
+                                )
                             }
+                            .frame(width: 32, height: 32)
+                            .appShadow(AppShadow.tileDrop)
+                        if isSelected {
+                            Image(systemName: "checkmark")
+                                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
+                                .foregroundStyle(AppColor.background)
+                                .transition(.scale.combined(with: .opacity))
                         }
-                        .padding(Spacing.xxs)
-                        .overlay {
-                            Circle().strokeBorder(isSelected ? AppColor.textPrimary : .clear, lineWidth: 1.5)
-                        }
-                        .scaleEffect(isSelected ? 1.06 : 1)
-                        .minimumHitArea()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(HabitTintCatalog.name(for: hex))
-                    .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                    .padding(Spacing.xxs)
+                    .overlay {
+                        Circle().strokeBorder(isSelected ? AppColor.textPrimary : .clear, lineWidth: 1.5)
+                    }
+                    .scaleEffect(isSelected ? 1.06 : 1)
+                    .minimumHitArea()
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(HabitTintCatalog.name(for: hex))
+                .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
             }
-            .padding(.vertical, Spacing.xxs)
         }
-        .scrollClipDisabled()
+        .padding(.vertical, Spacing.xxs)
     }
 
     private var iconGrid: some View {
