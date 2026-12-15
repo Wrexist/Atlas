@@ -3,11 +3,13 @@ import SwiftUI
 
 /// Today's energy on the Energy sheet: the curve from waking to now with a
 /// dashed run to bedtime, the three numbers that matter (woke with, now,
-/// at bedtime), and what moved it, biggest first, each in points.
+/// at bedtime), a dip coming and the last coffee that leaves sleep alone,
+/// and what moved it, biggest first, each in points.
 struct EnergyDaySection: View {
     let day: BodyEnergyEngine.Day
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(EnergyDipReminderScheduler.enabledKey) private var remindsBeforeDip = true
 
     private static let tint = AppColor.ringRecoveryStart
 
@@ -18,11 +20,19 @@ struct EnergyDaySection: View {
                 chart
                     .frame(height: 140)
                     .accessibilityHidden(true)
+                if let dip = day.dip {
+                    noteRow(Self.dipText(dip), icon: "arrow.down.right")
+                }
                 if let digesting = day.digesting {
-                    digestingRow(digesting)
+                    noteRow(
+                        Text("Still digesting about \(digesting.calories) kcal, until \(digesting.until.formatted(date: .omitted, time: .shortened))"),
+                        icon: "fork.knife"
+                    )
                 }
                 if let caffeine = day.caffeineAtBedtime {
-                    caffeineRow(caffeine)
+                    noteRow(Text("About \(caffeine) mg caffeine left at bedtime can make sleep lighter."), icon: "cup.and.saucer.fill")
+                } else if drinksCaffeine, day.forecast != nil {
+                    noteRow(lastCupText, icon: "cup.and.saucer.fill")
                 }
             }
             .padding(Spacing.md)
@@ -41,6 +51,19 @@ struct EnergyDaySection: View {
                     .padding(.horizontal, Spacing.md)
                     .glassSurface(cornerRadius: Spacing.cardCornerRadius)
                 }
+            }
+
+            SettingsToggleRow(
+                icon: "bell",
+                title: "Heads-up before a dip",
+                subtitle: "Half an hour before, at most once a day",
+                isOn: $remindsBeforeDip
+            )
+            .padding(Spacing.md)
+            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+            .accessibilityIdentifier("energy-dip-reminder")
+            .onChange(of: remindsBeforeDip) { _, on in
+                if !on { EnergyDipReminderScheduler.cancel() }
             }
         }
         .accessibilityIdentifier("energy-day")
@@ -94,33 +117,40 @@ struct EnergyDaySection: View {
         }
     }
 
-    /// Food still on its way into the blood, which keeps hunger off.
-    private func digestingRow(_ digesting: BodyEnergyEngine.Digesting) -> some View {
+    /// A line under the chart: food still on its way into the blood, a
+    /// dip coming, caffeine at bedtime or the last coffee for today.
+    private func noteRow(_ text: Text, icon: String) -> some View {
         Label {
-            Text("Still digesting about \(digesting.calories) kcal, until \(digesting.until.formatted(date: .omitted, time: .shortened))")
+            text
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "fork.knife")
+            Image(systemName: icon)
                 .font(AppFont.caption2)
                 .foregroundStyle(Self.tint)
                 .accessibilityHidden(true)
         }
     }
 
-    /// Caffeine still around at bedtime, which makes sleep lighter.
-    private func caffeineRow(_ milligrams: Int) -> some View {
-        Label {
-            Text("About \(milligrams) mg caffeine left at bedtime can make sleep lighter.")
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "cup.and.saucer.fill")
-                .font(AppFont.caption2)
-                .foregroundStyle(Self.tint)
-                .accessibilityHidden(true)
+    /// Caffeine moved the day, so the user drinks it.
+    private var drinksCaffeine: Bool {
+        day.factors.contains { $0.factor == .caffeine }
+    }
+
+    private var lastCupText: Text {
+        guard let lastCup = day.lastCup else {
+            return Text("Another coffee now would still be in you at bedtime.")
+        }
+        return Text("Last coffee today by \(lastCup.formatted(date: .omitted, time: .shortened)) to sleep well.")
+    }
+
+    static func dipText(_ dip: BodyEnergyEngine.Dip) -> Text {
+        let time = dip.date.formatted(date: .omitted, time: .shortened)
+        switch dip.cause {
+        case .sugar: return Text("A dip around \(time) after the fast carbs. A short walk helps more than a snack.")
+        case .alcohol: return Text("Drowsy around \(time) from the alcohol.")
+        default: return Text("A drowsy spell around \(time) after the big meal. A short walk outside helps.")
         }
     }
 
@@ -143,10 +173,11 @@ struct EnergyDaySection: View {
                     .foregroundStyle(Self.tint)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
             }
-            if let forecast = day.forecast, let last = day.curve.last {
-                ForEach([last, forecast], id: \.date) { reading in
+            if let last = day.curve.last, !day.ahead.isEmpty {
+                ForEach([last] + day.ahead, id: \.date) { reading in
                     LineMark(x: .value("Time", reading.date), y: .value("Energy", reading.value), series: .value("Part", "forecast"))
                         .foregroundStyle(AppColor.textTertiary)
+                        .interpolationMethod(.monotone)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
                 }
             }
@@ -228,6 +259,8 @@ struct EnergyDaySection: View {
         case .meal: "takeoutbag.and.cup.and.straw.fill"
         case .hydration: "drop.fill"
         case .caffeine: "cup.and.saucer.fill"
+        case .alcohol: "wineglass.fill"
+        case .illness: "thermometer.medium"
         case .sleepDebt: "bed.double.fill"
         case .daylight: "sun.max.fill"
         case .rhythm: "clock.arrow.circlepath"
@@ -235,23 +268,26 @@ struct EnergyDaySection: View {
         }
     }
 
-    private static func title(_ factor: BodyEnergyEngine.Factor) -> LocalizedStringKey {
+    /// The factor's name, also used by the weekly recap.
+    static func title(_ factor: BodyEnergyEngine.Factor) -> String {
         switch factor {
-        case .awake: "Time awake"
-        case .training: "Training"
-        case .strain: "Raised heart rate"
-        case .rest: "Calm rest"
-        case .nap: "Nap"
-        case .hunger: "Hunger"
-        case .food: "Food absorbed"
-        case .sugar: "Sugar dip"
-        case .meal: "After a big meal"
-        case .hydration: "Little water"
-        case .caffeine: "Caffeine"
-        case .sleepDebt: "Sleep debt"
-        case .daylight: "Daylight"
-        case .rhythm: "Body clock"
-        case .personal: "Your check-ins"
+        case .awake: String(localized: "Time awake")
+        case .training: String(localized: "Training")
+        case .strain: String(localized: "Raised heart rate")
+        case .rest: String(localized: "Calm rest")
+        case .nap: String(localized: "Nap")
+        case .hunger: String(localized: "Hunger")
+        case .food: String(localized: "Food absorbed")
+        case .sugar: String(localized: "Sugar dip")
+        case .meal: String(localized: "After a big meal")
+        case .hydration: String(localized: "Little water")
+        case .caffeine: String(localized: "Caffeine")
+        case .alcohol: String(localized: "Alcohol")
+        case .illness: String(localized: "Fighting something off")
+        case .sleepDebt: String(localized: "Sleep debt")
+        case .daylight: String(localized: "Daylight")
+        case .rhythm: String(localized: "Body clock")
+        case .personal: String(localized: "Your check-ins")
         }
     }
 
@@ -267,11 +303,13 @@ struct EnergyDaySection: View {
         case .sugar: "Lots of fast carbs can leave you low two to three hours later. Protein, fat and fibre soften it."
         case .meal: "Large and fatty meals make you drowsy for a few hours."
         case .hydration: "Well behind your water goal for the time of day."
-        case .caffeine: "A lift that peaks within an hour and halves about every five hours."
+        case .caffeine: "A lift that peaks within an hour and halves about every five hours. Smaller if you drink it every day, and without it a daily habit weighs on you."
+        case .alcohol: "Drowsy while your body clears it, about a drink an hour or two. After a heavy evening the morning is slower too."
+        case .illness: "Resting heart rate, temperature or breathing rose together last night, so you tire faster today."
         case .sleepDebt: "Short nights earlier this week make every hour cost a little more."
-        case .daylight: "Time outdoors in daylight keeps you a little more alert."
+        case .daylight: "Time outdoors in daylight keeps you a little more alert for about an hour."
         case .rhythm: "Groggy just after waking, a dip in the early afternoon, a second wind before bed."
-        case .personal: "Tuned to how your check-ins rate days like this."
+        case .personal: "Tuned to how energetic your check-ins say you are at times like this."
         }
     }
 }

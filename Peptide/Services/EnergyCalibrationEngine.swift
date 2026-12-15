@@ -1,11 +1,36 @@
 import Foundation
 
-/// Fits the energy model to the user: each daily check-in's energy rating
-/// is set against what the model said when the check-in was first saved,
-/// and the gap, recent days weighing most, becomes a personal offset. Few
+/// Fits the energy model to the user: each daily check-in's "how
+/// energetic are you right now" rating is set against what the model said
+/// at that moment, and the gap, recent days weighing most, becomes a
+/// personal offset. After a month the spread is fitted too, for someone
+/// whose good and bad days differ more, or less, than the model's. Few
 /// days move it little, so one odd day can't swing the ring. Pure;
 /// `EnergyCalibrationLedger` keeps the pairs.
 enum EnergyCalibrationEngine {
+
+    /// How a model reading becomes the user's:
+    /// `reading + offset + (slope - 1) * (reading - pivot)`.
+    struct Personal: Equatable, Sendable {
+        var offset = 0.0
+        var slope = 1.0
+        /// The model's average across the fitted days, so the slope
+        /// stretches readings around the user's usual level.
+        var pivot = 50.0
+
+        static let identity = Personal()
+
+        /// Points added to a model reading.
+        func adjustment(_ reading: Double) -> Double {
+            offset + (slope - 1) * (reading - pivot)
+        }
+
+        /// The model reading behind a personal one, the inverse of
+        /// `reading + adjustment(reading)`.
+        func modelReading(_ personal: Double) -> Double {
+            (personal - offset + (slope - 1) * pivot) / slope
+        }
+    }
 
     struct Pair: Codable, Hashable, Sendable {
         /// The check-in's day, `yyyy-MM-dd`.
@@ -30,15 +55,36 @@ enum EnergyCalibrationEngine {
     static let keep = 60
     /// A check-in this many check-ins back counts half as much as today's.
     static let halfLife = 21.0
+    /// The spread is fitted from this many check-ins, held within
+    /// `slopeRange` and shrunk towards 1 the same way.
+    static let minimumPairsForSlope = 30
+    static let slopeShrink = 30.0
+    static let slopeRange = 0.6...1.4
 
     /// Points to add to the model, or 0 until enough check-ins agree.
     static func offset(_ pairs: [Pair]) -> Double {
-        let gaps = pairs.compactMap { pair in ratingEnergy[pair.rating].map { $0 - pair.modelled } }
-        guard gaps.count >= minimumPairs else { return 0 }
-        let weights = gaps.indices.map { pow(0.5, Double(gaps.count - 1 - $0) / halfLife) }
-        let mean = zip(gaps, weights).reduce(0) { $0 + $1.0 * $1.1 } / weights.reduce(0, +)
-        let trust = Double(gaps.count) / (Double(gaps.count) + shrink)
-        return min(maxOffset, max(-maxOffset, mean * trust))
+        personal(pairs).offset
+    }
+
+    /// The fit for these check-ins: an offset from 7 of them, a slope
+    /// from 30, both shrunk towards no change while they are few.
+    static func personal(_ pairs: [Pair]) -> Personal {
+        let points = pairs.compactMap { pair in ratingEnergy[pair.rating].map { (x: pair.modelled, y: $0) } }
+        let n = Double(points.count)
+        guard points.count >= minimumPairs else { return .identity }
+        let weights = points.indices.map { pow(0.5, Double(points.count - 1 - $0) / halfLife) }
+        let total = weights.reduce(0, +)
+        let meanX = zip(points, weights).reduce(0) { $0 + $1.0.x * $1.1 } / total
+        let meanY = zip(points, weights).reduce(0) { $0 + $1.0.y * $1.1 } / total
+        let offset = min(maxOffset, max(-maxOffset, (meanY - meanX) * n / (n + shrink)))
+        var slope = 1.0
+        let spread = zip(points, weights).reduce(0) { $0 + $1.1 * pow($1.0.x - meanX, 2) }
+        if points.count >= minimumPairsForSlope, spread > 0 {
+            let covariance = zip(points, weights).reduce(0) { $0 + $1.1 * ($1.0.x - meanX) * ($1.0.y - meanY) }
+            let fitted = min(slopeRange.upperBound, max(slopeRange.lowerBound, covariance / spread))
+            slope = 1 + (fitted - 1) * n / (n + slopeShrink)
+        }
+        return Personal(offset: offset, slope: slope, pivot: meanX)
     }
 
     /// The pairs with `pair` added and the oldest dropped. A day already
@@ -54,15 +100,14 @@ enum EnergyCalibrationEngine {
         return (pairs + [pair]).suffix(keep).map { $0 }
     }
 
-    /// What the model said of the day up to `date`, before the check-ins'
-    /// offset: the mean of its readings from waking, since the check-in
-    /// rates how the day has felt, not one moment of it. Nil when a
-    /// reading hit empty or full, where the offset can't be taken back
+    /// What the model said at `date`, before the user's own fit: the
+    /// reading at or just before it, since the check-in asks how
+    /// energetic the user is right now. Nil before waking, or when the
+    /// reading sat at empty or full, where the fit can't be taken back
     /// off exactly.
     static func modelled(_ day: BodyEnergyEngine.Day, at date: Date) -> Double? {
-        let readings = day.curve.filter { $0.date <= date }
-        guard !readings.isEmpty, readings.allSatisfy({ $0.value > 0 && $0.value < 100 }) else { return nil }
-        return readings.reduce(0) { $0 + $1.value } / Double(readings.count) - day.personalOffset
+        guard let reading = day.curve.last(where: { $0.date <= date }), reading.value > 0, reading.value < 100 else { return nil }
+        return day.personal.modelReading(reading.value)
     }
 }
 
@@ -79,5 +124,9 @@ enum EnergyCalibrationLedger {
         let pairs = EnergyCalibrationEngine.recording(pair, into: pairs(in: defaults))
         guard let data = try? JSONEncoder().encode(pairs) else { return }
         defaults.set(data, forKey: key)
+    }
+
+    static func erase(in defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key)
     }
 }

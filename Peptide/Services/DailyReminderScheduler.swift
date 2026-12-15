@@ -49,6 +49,9 @@ enum DailyReminderScheduler {
             await previous?.value
             await replacePending(dataStore: dataStore)
             await BedtimeReminderScheduler.reconcile(dataStore: dataStore)
+            // A pause that starts holds today's dip heads-up too; the
+            // energy refresh plans it again once the pause is over.
+            if PauseEngine.isActive(dataStore.profile.routinePause, now: Date()) { EnergyDipReminderScheduler.cancel() }
             await LabRetestReminderScheduler.reconcile(dataStore: dataStore)
         }
         inFlight = task

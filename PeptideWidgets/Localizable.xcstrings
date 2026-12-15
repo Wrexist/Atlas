@@ -483,6 +483,16 @@
         }
       }
     },
+    "Dip ~%@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dipp ~%@"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "sv": {
@@ -550,6 +560,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avslutad i förtid"
+          }
+        }
+      }
+    },
+    "Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi"
+          }
+        }
+      }
+    },
+    "Energy %lld percent": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld procent"
+          }
+        }
+      }
+    },
+    "Energy %lld percent, about %lld percent at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld procent, ungefär %lld procent kl. %@"
+          }
+        }
+      }
+    },
+    "Energy %lld%%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld %%"
           }
         }
       }
@@ -1207,6 +1257,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppna Atlas för att uppdatera"
+          }
+        }
+      }
+    },
+    "Open Atlas to work it out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att räkna ut den"
+          }
+        }
+      }
+    },
+    "Open Atlas to work out your energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att räkna ut din energi"
           }
         }
       }
@@ -1925,6 +1995,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bockar av vanan"
+          }
+        }
+      }
+    },
+    "Your energy now, a dip coming and how much is left at bedtime.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din energi nu, en kommande dipp och hur mycket som finns kvar vid läggdags."
+          }
+        }
+      }
+    },
+    "~%lld%% at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%lld %% kl. %@"
           }
         }
       }
