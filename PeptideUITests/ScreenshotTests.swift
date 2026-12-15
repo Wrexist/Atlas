@@ -3505,6 +3505,14 @@ final class ScreenshotTests: XCTestCase {
             }
         }
         XCTAssertTrue(element.isHittable)
+        // Then lift it into the upper half, so what opens under it (offset
+        // pills, the tonight line) is in the shot and not under Save.
+        let height = app.windows.firstMatch.frame.height
+        for _ in 0..<6 where element.frame.midY > height * 0.4 {
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)))
+        }
     }
 
     private func marginSwipeUp() {
