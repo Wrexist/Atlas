@@ -2170,13 +2170,16 @@ final class ScreenshotTests: XCTestCase {
 
             // Evening comes before Home, so Floss is opened on the way
             // down; coming back up leaves tiles under the title bar.
+            // The grid is lazy: at large text Floss doesn't exist until
+            // scrolled to, and a frame read mid-scroll can be a neighbour's.
             let floss = app.buttons["template-floss"].firstMatch
-            reveal(floss)
+            XCTAssertTrue(findByScrolling(floss), "The gallery has no Floss")
             let height = app.windows.firstMatch.frame.height
             if floss.frame.maxY > height * 0.8 {
                 drag(by: -(floss.frame.maxY - height * 0.6))
             }
-            floss.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            floss.tap()
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
             let beforeBed = app.buttons[label("beforeBed")].firstMatch
             revealByMargin(beforeBed)
@@ -2191,6 +2194,10 @@ final class ScreenshotTests: XCTestCase {
             reveal(home)
             let sheets = app.buttons["template-bed-sheets"].firstMatch
             reveal(sheets)
+            // Lift the group's heading to the top so the shot shows Home.
+            if home.frame.minY > height * 0.35 {
+                drag(by: -(home.frame.minY - height * 0.18))
+            }
             capture(named: "habit-templates-\(run.name)-03-home")
             app.terminate()
 
