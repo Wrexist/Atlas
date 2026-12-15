@@ -197,10 +197,7 @@ final class SwiftDataRepository {
     /// answer CloudKit can't give leaves the store as it is: never held,
     /// never wiped.
     func refreshCloudAccount() async {
-        // Screenshot mode runs on in-memory demo data, and its UI-test
-        // builds are unsigned: CKContainer raises an uncatchable
-        // missing-entitlement exception there and kills the app.
-        guard !ScreenshotMode.shared.isEnabled else { return }
+        guard !Self.cannotReachCloudKit else { return }
         accountCheckGeneration += 1
         let generation = accountCheckGeneration
         let observed = await observeCloudAccount()
@@ -211,6 +208,19 @@ final class SwiftDataRepository {
         case .unknown(let state):
             if cloudSyncState != .active { cloudSyncState = state }
         }
+    }
+
+    /// UI-test builds are unsigned, so CKContainer raises an uncatchable
+    /// missing-entitlement exception there and kills the app. Screenshot
+    /// mode runs on in-memory demo data; a fresh-install UI test has no
+    /// demo data and says so with `--unsigned-build`.
+    private static var cannotReachCloudKit: Bool {
+        if ScreenshotMode.shared.isEnabled { return true }
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--unsigned-build")
+        #else
+        return false
+        #endif
     }
 
     private enum ObservedCloudAccount {

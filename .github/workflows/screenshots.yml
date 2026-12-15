@@ -28,6 +28,12 @@ on:
         default: ""
         type: string
 
+      render_widgets:
+        description: "Also render the widgets when test_filter is set (a blank filter always renders them)"
+        required: false
+        default: false
+        type: boolean
+
       publish_branch:
         description: "Also force-push the PNGs to this throwaway branch, which must start with screenshots/ (blank = artifact only). Cloud sessions can't download artifacts but can fetch a branch."
         required: false
@@ -59,6 +65,16 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
+
+      - name: Restore DerivedData
+        # Main's build-check cache, restore-only: a capture compiles
+        # incrementally instead of from scratch, and a throwaway run
+        # never evicts the cache PRs depend on.
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: derived-data-${{ runner.os }}-${{ github.sha }}
+          restore-keys: derived-data-${{ runner.os }}-
 
       - name: Install XcodeGen
         uses: ./.github/actions/setup-xcodegen
@@ -92,6 +108,9 @@ jobs:
           echo "id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Validate training logic
+        # Only for a full capture: a filtered run checks one surface and
+        # does not need the training suite or every widget rendered.
+        if: ${{ inputs.test_filter == '' }}
         # pr-checks already gates on these tests. Here they only add
         # context to the captures, so a failure must not stop them.
         continue-on-error: true
@@ -106,6 +125,7 @@ jobs:
             -resultBundlePath TrainingTests.xcresult
 
       - name: Render widgets
+        if: ${{ inputs.test_filter == '' || inputs.render_widgets }}
         # Widget layouts rendered to images; like the training tests,
         # context for the captures, so a failure must not stop them.
         id: widgets
@@ -141,6 +161,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             "-only-testing:PeptideUITests/ScreenshotTests${TEST_FILTER:+/$TEST_FILTER}" \
             -resultBundlePath Screenshots.xcresult
+
+      - name: Collect app crash reports
+        # A capture that finds the home screen means the app died. Its
+        # crash report is the only way to see why from a cloud session,
+        # so copy the app's reports in as .txt (publish keeps .txt).
+        if: failure()
+        run: |
+          mkdir -p screenshots/crashes
+          find ~/Library/Logs/DiagnosticReports -type f \( -name 'Peptide*' -o -name 'Atlas*' -o -name 'Winday*' \) -mmin -90 2>/dev/null \
+            | while read -r f; do cp "$f" "screenshots/crashes/$(basename "$f").txt"; done
+          ls -la screenshots/crashes
 
       - name: Export screenshots from xcresult
         if: always()
@@ -194,7 +225,10 @@ jobs:
             *) echo "::error::publish_branch must start with screenshots/ (got '$BRANCH')"; exit 1 ;;
           esac
           cd out
-          find . -type f ! -name '*.png' ! -name 'manifest.json' -delete
+          # Debug descriptions (.txt) stay: they hold the element tree at
+          # a failed wait, the only clue a cloud session gets to why a
+          # capture failed. Recordings and UI snapshots are dropped.
+          find . -type f ! -name '*.png' ! -name '*.txt' ! -name 'manifest.json' -delete
           git init -q -b "$BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
