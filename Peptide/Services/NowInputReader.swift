@@ -183,7 +183,8 @@ enum NowInputReader {
         let isDeload = isDeloadWeek(dataStore: dataStore, history: history, now: now)
         let inCut = isSteepCut(dataStore: dataStore)
         let skill = calisthenicsSkill(dataStore: dataStore, history: history, library: library, now: now)
-        let basis = [
+        let injury: String = InjuryEngine.restingArea(dataStore.profile.routinePause, now: now, calendar: .current)?.rawValue ?? "-"
+        let basis: [String] = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
             recentWorkFingerprint(history, day: day),
@@ -193,7 +194,7 @@ enum NowInputReader {
             isDeload ? "deload" : "-",
             inCut ? "cut" : "-",
             legsTomorrow ? "legs-tomorrow" : "-",
-            InjuryEngine.restingArea(dataStore.profile.routinePause, now: now, calendar: .current)?.rawValue ?? "-",
+            injury,
             skill.map { "\($0.ladder.rawValue):\($0.stepName):\($0.prescription.sets)x\($0.prescription.perSet)" } ?? "-",
         ].joined(separator: "|")
         // Health's runs land a moment after launch: until then a cached
