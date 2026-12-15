@@ -190,27 +190,36 @@ struct CloseDaySheet: View {
             }
             .font(AppFont.subheadline)
             .foregroundStyle(AppColor.textPrimary)
-            ScrollView(.horizontal, showsIndicators: false) {
+            // Side by side while both fit; stacked at large text sizes,
+            // where a scrolling row cut "Not today" off at the edge.
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.chipSpacing) {
-                    GlassChip("Done", icon: "checkmark", isSelected: summary.isCompletedToday) {
-                        answerDone(habit, wasDone: summary.isCompletedToday)
-                    }
-                    .accessibilityIdentifier("close-day-habit-done")
-                    if offersSkip {
-                        GlassChip("Not today", icon: "moon.zzz", isSelected: summary.isSkippedToday) {
-                            answerSkip(habit, wasSkipped: summary.isSkippedToday)
-                        }
-                        .accessibilityIdentifier("close-day-habit-skip")
-                    }
+                    habitAnswers(habit, summary: summary, offersSkip: offersSkip)
+                }
+                VStack(alignment: .leading, spacing: Spacing.chipSpacing) {
+                    habitAnswers(habit, summary: summary, offersSkip: offersSkip)
                 }
             }
-            .scrollClipDisabled()
             if !offersSkip {
                 Text("Not today is already used this week")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func habitAnswers(_ habit: Habit, summary: HabitsService.Summary, offersSkip: Bool) -> some View {
+        GlassChip("Done", icon: "checkmark", isSelected: summary.isCompletedToday) {
+            answerDone(habit, wasDone: summary.isCompletedToday)
+        }
+        .accessibilityIdentifier("close-day-habit-done")
+        if offersSkip {
+            GlassChip("Not today", icon: "moon.zzz", isSelected: summary.isSkippedToday) {
+                answerSkip(habit, wasSkipped: summary.isSkippedToday)
+            }
+            .accessibilityIdentifier("close-day-habit-skip")
         }
     }
 
