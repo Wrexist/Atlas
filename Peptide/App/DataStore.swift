@@ -3083,6 +3083,56 @@ final class DataStore {
         Task { await rescheduleHabitReminders() }
     }
 
+    // MARK: - Life reminders
+
+    /// Reminders still on the list, soonest first.
+    var openLifeReminders: [LifeReminder] {
+        LifeReminderEngine.open(profile.lifeReminders)
+    }
+
+    func addLifeReminder(_ reminder: LifeReminder) {
+        profile.lifeReminders.append(reminder)
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// Replaces the stored reminder with the same id, stamping the edit
+    /// so a sync keeps it over an older copy.
+    func updateLifeReminder(_ reminder: LifeReminder) {
+        guard let index = profile.lifeReminders.firstIndex(where: { $0.id == reminder.id }) else { return }
+        var updated = reminder
+        updated.updatedAt = Date()
+        profile.lifeReminders[index] = updated
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    func deleteLifeReminder(id: UUID) {
+        profile.lifeReminders.removeAll { $0.id == id }
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// Ticks a reminder off: a one-off leaves the list, a repeating one
+    /// moves to its next date. Returns the reminder as it was, for Undo.
+    @discardableResult
+    func completeLifeReminder(id: UUID, at date: Date = Date()) -> LifeReminder? {
+        guard let index = profile.lifeReminders.firstIndex(where: { $0.id == id }) else { return nil }
+        let previous = profile.lifeReminders[index]
+        profile.lifeReminders[index] = LifeReminderEngine.completed(previous, at: date, calendar: .current)
+        save()
+        Task { await rescheduleHabitReminders() }
+        return previous
+    }
+
+    /// Rings the reminder again `interval` from now.
+    func postponeLifeReminder(id: UUID, by interval: TimeInterval) {
+        guard let index = profile.lifeReminders.firstIndex(where: { $0.id == id }) else { return }
+        profile.lifeReminders[index] = LifeReminderEngine.postponed(profile.lifeReminders[index], by: interval, now: Date())
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
     /// Toggle today's completion for a boolean habit, or bump the
     /// count by one for a countable habit (capped at target). For
     /// custom set-the-exact-value flows (e.g. "I drank 6 glasses"),
@@ -3504,13 +3554,17 @@ final class DataStore {
         NotificationService.shared.scheduleNotifications(for: activeProtocols, loggedSlots: loggedDoseSlots)
     }
 
-    /// Re-plans habit reminders against the current habits and today's
+    /// Re-plans habit reminders, and the life reminders beside them,
+    /// against the current habits and today's
     /// completions. Habit reminders are per-habit opt-in (gated on
     /// `Habit.reminderTime != nil`) rather than the global
     /// `doseRemindersEnabled` switch — setting a reminder time on a habit
     /// is already an explicit opt-in.
     func rescheduleHabitReminders() async {
         await NotificationService.shared.scheduleHabitReminders(for: activeHabits, entries: profile.habitEntries)
+        // Rides every habit re-plan (launch, foreground, edits) so a
+        // reminder past the 12 scheduled ones moves up as others ring.
+        await NotificationService.shared.scheduleLifeReminders(profile.lifeReminders)
         // A habit ticked off cancels its put-off reminder too.
         await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
     }

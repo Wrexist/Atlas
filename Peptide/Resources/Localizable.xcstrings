@@ -70303,12 +70303,542 @@
         }
       }
     },
+    "How often": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur ofta"
+          }
+        }
+      }
+    },
+    "Some days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vissa dagar"
+          }
+        }
+      }
+    },
+    "Exact": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exakt"
+          }
+        }
+      }
+    },
+    "Remind me at an exact time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig en exakt tid"
+          }
+        }
+      }
+    },
+    "Tap the chosen time again to turn the reminder off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på vald tid igen för att stänga av påminnelsen."
+          }
+        }
+      }
+    },
+    "Count toward a number": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna mot ett antal"
+          }
+        }
+      }
+    },
+    "Off: one tap marks it done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av: ett tryck bockar av den."
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utseende"
+          }
+        }
+      }
+    },
+    "Shows the icon and color choices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar ikon- och färgvalen"
+          }
+        }
+      }
+    },
+    "Reminder %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse %@"
+          }
+        }
+      }
+    },
+    "Goal %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål %lld"
+          }
+        }
+      }
+    },
+    "No reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen påminnelse"
+          }
+        }
+      }
+    },
     "Your daily mood and notes show up here.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ditt humör och dina anteckningar för varje dag visas här."
+          }
+        }
+      }
+    },
+    "Monthly on the last day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje månad, sista dagen"
+          }
+        }
+      }
+    },
+    "Monthly on day %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje månad, dag %lld"
+          }
+        }
+      }
+    },
+    "Trash": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sopor"
+          }
+        }
+      }
+    },
+    "Shopping": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handla"
+          }
+        }
+      }
+    },
+    "Laundry": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvätt"
+          }
+        }
+      }
+    },
+    "Bills": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkningar"
+          }
+        }
+      }
+    },
+    "Phone call": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samtal"
+          }
+        }
+      }
+    },
+    "Haircut": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klippning"
+          }
+        }
+      }
+    },
+    "Mark done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som klar"
+          }
+        }
+      }
+    },
+    "Today %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag %@"
+          }
+        }
+      }
+    },
+    "Tomorrow %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I morgon %@"
+          }
+        }
+      }
+    },
+    "In %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %lld days"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Om %lld dag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Om %lld dagar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Overdue %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Overdue %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Overdue %lld days"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Försenad %lld dag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Försenad %lld dagar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aldrig"
+          }
+        }
+      }
+    },
+    "Interval": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervall"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje vecka"
+          }
+        }
+      }
+    },
+    "Add reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till påminnelse"
+          }
+        }
+      }
+    },
+    "New reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny påminnelse"
+          }
+        }
+      }
+    },
+    "Edit reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera påminnelse"
+          }
+        }
+      }
+    },
+    "What to remember": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad vill du komma ihåg?"
+          }
+        }
+      }
+    },
+    "Shows the icon choices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar ikonvalen"
+          }
+        }
+      }
+    },
+    "Pick": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj"
+          }
+        }
+      }
+    },
+    "Date and time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum och tid"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upprepa"
+          }
+        }
+      }
+    },
+    "In 15 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om 15 min"
+          }
+        }
+      }
+    },
+    "In 1 hour": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om 1 timme"
+          }
+        }
+      }
+    },
+    "Tonight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I kväll"
+          }
+        }
+      }
+    },
+    "Every %lld days, counted from the day you tick it off.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld day, counted from the day you tick it off."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld days, counted from the day you tick it off."
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Efter %lld dag, räknat från dagen du bockar av den."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Efter %lld dagar, räknat från dagen du bockar av den."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Last": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sista"
+          }
+        }
+      }
+    },
+    "Delete reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera påminnelse"
+          }
+        }
+      }
+    },
+    "Delete this reminder?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera påminnelsen?"
+          }
+        }
+      }
+    },
+    "Done: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klart: %@"
           }
         }
       }

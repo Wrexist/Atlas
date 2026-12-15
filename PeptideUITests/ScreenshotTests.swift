@@ -1870,6 +1870,147 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The habit editor on one page: an existing habit's record and its
+    /// read-back, each section in turn, the exact-time wheel, the per-week
+    /// count, the goal counter and the look choices; then a new habit.
+    func test_captureHabitEditor() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "edit": "Redigera vana", "new": "Ny vana", "add": "Lägg till",
+              "perWeek": "Per vecka", "goal": "Räkna mot ett antal", "look": "Utseende", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
+              "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
+              "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
+            XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
+            capture(named: "habit-editor-\(run.name)-00-list")
+
+            floss.tap()
+            XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
+            capture(named: "habit-editor-\(run.name)-01-top")
+            // The fixture's 21:45 is an exact time, so its wheel is open.
+            app.swipeUp()
+            capture(named: "habit-editor-\(run.name)-02-schedule-reminder")
+
+            let perWeek = app.buttons[label("perWeek")].firstMatch
+            reveal(perWeek)
+            perWeek.tap()
+            capture(named: "habit-editor-\(run.name)-03-per-week")
+
+            let goal = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label("goal"))).firstMatch
+            reveal(goal)
+            goal.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-editor-\(run.name)-04-goal")
+
+            // The open time wheel fills the middle at XXXL and eats a
+            // centred swipe, so scroll from the sheet's side margin.
+            let look = app.staticTexts[label("look")].firstMatch
+            XCTAssertTrue(look.waitForExistence(timeout: 10))
+            for _ in 0..<12 where !look.isHittable { marginSwipeUp() }
+            XCTAssertTrue(look.isHittable, "Couldn't scroll to the Look section")
+            marginSwipeUp()
+            capture(named: "habit-editor-\(run.name)-05-look")
+            marginSwipeUp()
+            capture(named: "habit-editor-\(run.name)-06-bottom")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newHabit = app.buttons[label("new")].firstMatch
+            XCTAssertTrue(newHabit.waitForExistence(timeout: 5), "The add menu didn't open")
+            newHabit.tap()
+            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "New habit didn't open the editor")
+            app.typeText("Brush teeth")
+            capture(named: "habit-editor-\(run.name)-07-new")
+            app.terminate()
+        }
+    }
+
+    /// Reminders under the habits: the list with its section, the add
+    /// menu, a new reminder with each repeat, and an existing one.
+    func test_captureLifeReminders() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "add": "Lägg till", "newReminder": "Ny påminnelse", "editReminder": "Redigera påminnelse",
+              "interval": "Intervall", "monthly": "Månadsvis", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let bills = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pay bills'")).firstMatch
+            XCTAssertTrue(findByScrolling(bills), "The fixture's reminders didn't load")
+            capture(named: "life-reminders-\(run.name)-00-list")
+
+            scrollToTop()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newReminder = app.buttons[label("newReminder")].firstMatch
+            XCTAssertTrue(newReminder.waitForExistence(timeout: 5), "The add menu didn't open")
+            capture(named: "life-reminders-\(run.name)-01-menu")
+            newReminder.tap()
+            XCTAssertTrue(app.navigationBars[label("newReminder")].waitForExistence(timeout: 5), "New reminder didn't open the editor")
+            // Return puts the keyboard away so the When and Repeat
+            // sections are in view, not hidden behind it.
+            app.typeText("Water the plants\n")
+            capture(named: "life-reminders-\(run.name)-02-new")
+
+            let interval = app.buttons[label("interval")].firstMatch
+            reveal(interval)
+            interval.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "life-reminders-\(run.name)-03-interval")
+
+            let monthly = app.buttons[label("monthly")].firstMatch
+            reveal(monthly)
+            monthly.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-04-monthly")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let sheets = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Change bed sheets'")).firstMatch
+            XCTAssertTrue(findByScrolling(sheets))
+            sheets.tap()
+            XCTAssertTrue(app.navigationBars[label("editReminder")].waitForExistence(timeout: 5), "Tapping a reminder didn't open its editor")
+            capture(named: "life-reminders-\(run.name)-05-edit")
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-06-edit-bottom")
+            app.terminate()
+        }
+    }
+
     func test_captureSymmetrySheets() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)
@@ -3332,6 +3473,15 @@ final class ScreenshotTests: XCTestCase {
         if app.buttons["workout-options"].waitForExistence(timeout: 3) {
             discardActiveWorkout()
         }
+    }
+
+    /// Scrolls a sheet up by dragging in its left margin, clear of
+    /// wheels and other controls that would take a centred swipe.
+    private func marginSwipeUp() {
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: end)
     }
 
     private func reveal(_ element: XCUIElement) {

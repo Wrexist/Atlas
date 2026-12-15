@@ -295,6 +295,9 @@ enum HabitIconCatalog {
         // misc
         "sparkles", "sun.max.fill", "flame.fill", "bolt.fill",
         "shoeprints.fill", "fork.knife",
+        // home & errands, for reminders
+        "house.fill", "washer.fill", "trash.fill", "cart.fill",
+        "creditcard.fill", "phone.fill", "scissors",
     ]
 
     /// Spoken name for an icon in the picker. VoiceOver would otherwise
@@ -333,6 +336,13 @@ enum HabitIconCatalog {
         case "bolt.fill":                           String(localized: "Energy")
         case "shoeprints.fill":                     String(localized: "Walking")
         case "fork.knife":                          String(localized: "Meals")
+        case "house.fill":                          String(localized: "Home")
+        case "washer.fill":                         String(localized: "Laundry")
+        case "trash.fill":                          String(localized: "Trash")
+        case "cart.fill":                           String(localized: "Shopping")
+        case "creditcard.fill":                     String(localized: "Bills")
+        case "phone.fill":                          String(localized: "Phone call")
+        case "scissors":                            String(localized: "Haircut")
         default:                                    String(localized: "Icon")
         }
     }
@@ -365,6 +375,24 @@ enum HabitTintCatalog {
     ]
 
     static let all: [UInt32] = swatches.map(\.hex)
+
+    /// Spoken name for a swatch, so VoiceOver can tell them apart.
+    static func name(for hex: UInt32) -> String {
+        switch hex {
+        case 0xCF7272: String(localized: "Red")
+        case 0xE89BC4: String(localized: "Pink")
+        case 0xC59FFF: String(localized: "Violet")
+        case 0x9B72CF: String(localized: "Purple")
+        case 0x6B8AFF: String(localized: "Blue")
+        case 0x4CB8C4: String(localized: "Cyan")
+        case 0x5BC489: String(localized: "Green")
+        case 0xD4A844: String(localized: "Amber")
+        case 0xFFB347: String(localized: "Orange")
+        case 0xCFA68B: String(localized: "Brown")
+        case 0x8E9499: String(localized: "Graphite")
+        default:       String(localized: "Color")
+        }
+    }
 
     /// The adaptive colour for a stored tint. A hex outside the catalog
     /// (older data) renders as-is in both schemes.

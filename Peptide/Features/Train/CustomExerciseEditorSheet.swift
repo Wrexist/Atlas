@@ -61,6 +61,7 @@ struct CustomExerciseEditorSheet: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
+                        .editorMenuPicker()
                     }
                     EditorLabeledRow("Equipment") {
                         Picker("Equipment", selection: $equipment) {
@@ -71,6 +72,7 @@ struct CustomExerciseEditorSheet: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
+                        .editorMenuPicker()
                     }
                 }
 

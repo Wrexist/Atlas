@@ -328,6 +328,7 @@ struct FridgeItemEditor: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .editorMenuPicker()
             }
         }
     }
