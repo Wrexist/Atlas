@@ -25,6 +25,7 @@ enum DeviceLocalData {
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
         CarryOverNote.eraseAll()
+        LiveDayScore.erase()
         BedtimeReminderScheduler.cancel()
         EnergyDipReminderScheduler.eraseAll()
         EnergyCalibrationLedger.erase()

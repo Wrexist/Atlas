@@ -975,6 +975,7 @@ struct HomeView: View {
                 checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
+                consumeCloseDayDeepLink()
                 Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
@@ -989,6 +990,9 @@ struct HomeView: View {
             }
             .onChange(of: appState.pendingWeeklyRecap) { _, _ in
                 consumeWeeklyDeepLink()
+            }
+            .onChange(of: appState.pendingCloseDay) { _, _ in
+                consumeCloseDayDeepLink()
             }
             .onChange(of: appState.pendingWaterToast, initial: true) { _, _ in
                 consumePendingWaterToast()
@@ -1412,6 +1416,12 @@ struct HomeView: View {
             )
         }
         .scrollReveal()
+        // Kept for the evening close reminder, planned when the app
+        // leaves the foreground.
+        .onChange(of: liveDayResult?.score, initial: true) { _, score in
+            guard isViewingToday else { return }
+            LiveDayScore.save(score, on: Date())
+        }
 
         if GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) {
             VStack(spacing: Spacing.sm) {
@@ -1892,6 +1902,11 @@ struct HomeView: View {
             review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
             levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil
         )
+    }
+
+    /// Today's result as it stands, before the close's questions.
+    private var liveDayResult: DayResult? {
+        DayScoreEngine.result(dayScoreInput(on: Date(), loggedEverything: nil))
     }
 
     /// The day's facts for its result, read fresh so habits answered in
@@ -2901,6 +2916,14 @@ struct HomeView: View {
 
     private func isCurrentWeek(_ weekStart: String) -> Bool {
         WeeklySummaryService.shared.cached(in: dataStore.profile, for: Date())?.weekStart == weekStart
+    }
+
+    /// Honours the evening close reminder's `peptidex://close/today`.
+    private func consumeCloseDayDeepLink() {
+        guard appState.pendingCloseDay else { return }
+        appState.pendingCloseDay = false
+        backToToday()
+        closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
     }
 
     /// Honours the `peptidex://weekly/current` deep-link. Sets the

@@ -792,6 +792,17 @@
         }
       }
     },
+    "Close the day in 30 seconds.": {
+      "comment": "Evening close reminder body when the day has no result yet",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta dagen på 30 sekunder."
+          }
+        }
+      }
+    },
     "Feels doable?": {
       "localizations": {
         "sv": {
@@ -1082,6 +1093,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Veckans plan: %@"
+          }
+        }
+      }
+    },
+    "Today so far: %lld. Close the day in 30 seconds.": {
+      "comment": "Evening close reminder body: the day's result when the reminder was planned, e.g. Today so far: 68. Close the day in 30 seconds.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen hittills: %lld. Avsluta dagen på 30 sekunder."
           }
         }
       }
