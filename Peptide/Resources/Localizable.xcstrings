@@ -213,6 +213,17 @@
         }
       }
     },
+    "%@ steps: %lld of %lld days": {
+      "comment": "Weekly plan progress on Today",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ steg: %lld av %lld dagar"
+          }
+        }
+      }
+    },
     "%@ usually around %@ on days off": {
       "localizations": {
         "sv": {
@@ -425,6 +436,17 @@
         }
       }
     },
+    "%lld of %lld sessions": {
+      "comment": "Weekly plan progress on Today",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld pass"
+          }
+        }
+      }
+    },
     "%lld of %lld sessions at target": {
       "localizations": {
         "sv": {
@@ -491,6 +513,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld s"
+          }
+        }
+      }
+    },
+    "%lld sessions": {
+      "comment": "Weekly plan wish: training sessions this week",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pass"
           }
         }
       }
@@ -668,6 +701,621 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mängd %@"
+          }
+        }
+      }
+    },
+    "Feels doable?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Känns det görbart?"
+          }
+        }
+      }
+    },
+    "In bed by %@ %lld nights": {
+      "comment": "Weekly plan wish",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I säng %@ %lld kvällar"
+          }
+        }
+      }
+    },
+    "In bed by %@: %lld of %lld nights": {
+      "comment": "Weekly plan progress on Today",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I säng %@: %lld av %lld kvällar"
+          }
+        }
+      }
+    },
+    "Keep this plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll planen"
+          }
+        }
+      }
+    },
+    "Late evenings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sena kvällar"
+          }
+        }
+      }
+    },
+    "Low energy or mood": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg energi eller låg stämning"
+          }
+        }
+      }
+    },
+    "Make it smaller": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör det mindre"
+          }
+        }
+      }
+    },
+    "Not in the mood": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte sugen"
+          }
+        }
+      }
+    },
+    "Phone scrolling": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilscroll"
+          }
+        }
+      }
+    },
+    "Pick one goal for the week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett mål för veckan"
+          }
+        }
+      }
+    },
+    "Pick your if-then plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj din om-så-plan"
+          }
+        }
+      }
+    },
+    "Plan again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera om"
+          }
+        }
+      }
+    },
+    "Plan something new": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera något nytt"
+          }
+        }
+      }
+    },
+    "Plan the week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera veckan"
+          }
+        }
+      }
+    },
+    "Protein target %lld days": {
+      "comment": "Weekly plan wish",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteinmålet %lld dagar"
+          }
+        }
+      }
+    },
+    "Protein target: %lld of %lld days": {
+      "comment": "Weekly plan progress on Today",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteinmålet: %lld av %lld dagar"
+          }
+        }
+      }
+    },
+    "Reached this week's plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nådde veckans plan"
+          }
+        }
+      }
+    },
+    "This week's plan: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckans plan: %@"
+          }
+        }
+      }
+    },
+    "Too tired to start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För trött för att börja"
+          }
+        }
+      }
+    },
+    "Walk %@ steps %lld days": {
+      "comment": "Weekly plan wish",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gå %@ steg %lld dagar"
+          }
+        }
+      }
+    },
+    "What could get in the way?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad kan komma i vägen?"
+          }
+        }
+      }
+    },
+    "When I come home tired, I eat a yogurt or cottage cheese first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag kommer hem trött äter jag en yoghurt eller keso först."
+          }
+        }
+      }
+    },
+    "When I don't feel like cooking, I build the meal around eggs or tuna.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag inte är sugen på att laga mat bygger jag måltiden kring ägg eller tonfisk."
+          }
+        }
+      }
+    },
+    "When I don't feel like going to bed, I dim the lights and read one page.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag inte är sugen på att lägga mig dämpar jag ljuset och läser en sida."
+          }
+        }
+      }
+    },
+    "When I don't feel like training, I put my shoes on and start for 5 minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag inte är sugen på att träna tar jag på skorna och kör i 5 minuter."
+          }
+        }
+      }
+    },
+    "When I don't feel like walking, I walk just to the end of the street.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag inte är sugen på att gå går jag bara till slutet av gatan."
+          }
+        }
+      }
+    },
+    "When I feel low in the evening, I make a cup of tea and dim the lights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag känner mig nere på kvällen gör jag en kopp te och dämpar ljuset."
+          }
+        }
+      }
+    },
+    "When I feel low, I step outside and walk for 10 minutes first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag känner mig nere går jag ut och promenerar i 10 minuter först."
+          }
+        }
+      }
+    },
+    "When I feel too tired after work, I do just the first warm-up set.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag känner mig för trött efter jobbet gör jag bara första uppvärmningssetet."
+          }
+        }
+      }
+    },
+    "When I finish lunch, I walk for 10 minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag har ätit lunch promenerar jag i 10 minuter."
+          }
+        }
+      }
+    },
+    "When I get home and put my bag down, I change into gym clothes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag kommer hem och ställer ned väskan byter jag till träningskläder."
+          }
+        }
+      }
+    },
+    "When I get home late, I eat the protein part of dinner first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag kommer hem sent äter jag proteindelen av middagen först."
+          }
+        }
+      }
+    },
+    "When I get home, I leave my phone in the hallway and change clothes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag kommer hem lämnar jag mobilen i hallen och byter om."
+          }
+        }
+      }
+    },
+    "When I get into bed, I put my phone face down out of reach.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag lägger mig lägger jag mobilen upp och ned utom räckhåll."
+          }
+        }
+      }
+    },
+    "When I leave in the morning, I walk to a stop further away.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag går hemifrån på morgonen går jag till en hållplats längre bort."
+          }
+        }
+      }
+    },
+    "When I make a phone call, I take it walking.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag ringer ett samtal tar jag det gående."
+          }
+        }
+      }
+    },
+    "When I make breakfast, I add a protein source first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag gör frukost lägger jag till en proteinkälla först."
+          }
+        }
+      }
+    },
+    "When I notice I'm tired in the evening, I start brushing my teeth.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag märker att jag är trött på kvällen börjar jag borsta tänderna."
+          }
+        }
+      }
+    },
+    "When I open the fridge, I take the protein first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag öppnar kylen tar jag proteinet först."
+          }
+        }
+      }
+    },
+    "When I pack for the day, I put a protein snack in my bag.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag packar inför dagen lägger jag ett proteinmellanmål i väskan."
+          }
+        }
+      }
+    },
+    "When I pick up my phone after work, I open my workout first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag tar upp mobilen efter jobbet öppnar jag passet först."
+          }
+        }
+      }
+    },
+    "When I reach for my phone at snack time, I grab a protein snack first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag sträcker mig efter mobilen vid mellanmålet tar jag ett proteinmellanmål först."
+          }
+        }
+      }
+    },
+    "When I reach for my phone to scroll, I put on a podcast and go out instead.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag tar upp mobilen för att scrolla sätter jag på en podd och går ut i stället."
+          }
+        }
+      }
+    },
+    "When I sit down to eat, I log the meal before I scroll.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag sätter mig och äter loggar jag måltiden innan jag scrollar."
+          }
+        }
+      }
+    },
+    "When I think about skipping, I start the first exercise and decide after it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag funderar på att hoppa över börjar jag med första övningen och bestämmer mig efter den."
+          }
+        }
+      }
+    },
+    "When I travel home, I get off one stop early.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag åker hem går jag av en hållplats tidigare."
+          }
+        }
+      }
+    },
+    "When I wake up on a training day, I put my gym bag by the door.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag vaknar en träningsdag ställer jag träningsväskan vid dörren."
+          }
+        }
+      }
+    },
+    "When I'm too tired to cook, I take a ready protein meal from the fridge.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jag är för trött för att laga mat tar jag en färdig proteinmåltid ur kylen."
+          }
+        }
+      }
+    },
+    "When dinner is done, I lay out tomorrow's clothes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När middagen är klar lägger jag fram morgondagens kläder."
+          }
+        }
+      }
+    },
+    "When dinner is done, I put my shoes on before I sit down.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När middagen är klar tar jag på skorna innan jag sätter mig."
+          }
+        }
+      }
+    },
+    "When it's half an hour before bed, I put my phone to charge outside the bedroom.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När det är en halvtimme till läggdags laddar jag mobilen utanför sovrummet."
+          }
+        }
+      }
+    },
+    "When my energy dips at work, I take the stairs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När energin dippar på jobbet tar jag trapporna."
+          }
+        }
+      }
+    },
+    "When my energy is low, I do a short 20-minute session.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När energin är låg kör jag ett kort pass på 20 minuter."
+          }
+        }
+      }
+    },
+    "When my energy is low, I have a protein shake instead of skipping the meal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När energin är låg tar jag en proteinshake i stället för att hoppa över måltiden."
+          }
+        }
+      }
+    },
+    "When my lunch break starts, I book my session time for the day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När lunchen börjar bokar jag in en tid för dagens pass."
+          }
+        }
+      }
+    },
+    "When my lunch break starts, I walk for the first 15 minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När lunchen börjar promenerar jag de första 15 minuterna."
+          }
+        }
+      }
+    },
+    "When my mind is busy at night, I write down one thing for tomorrow and turn off the light.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När tankarna snurrar på kvällen skriver jag ned en sak inför morgondagen och släcker."
+          }
+        }
+      }
+    },
+    "When my mood is low, I step outside for a 10-minute walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När stämningen är låg går jag ut på en promenad på 10 minuter."
+          }
+        }
+      }
+    },
+    "When the bedtime reminder rings, I start my evening routine.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När läggdagspåminnelsen ringer börjar jag min kvällsrutin."
+          }
+        }
+      }
+    },
+    "When the bedtime reminder rings, I turn off the TV.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När läggdagspåminnelsen ringer stänger jag av tv:n."
+          }
+        }
+      }
+    },
+    "When the episode ends, I stand up and go to the bathroom.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När avsnittet tar slut reser jag mig och går till badrummet."
           }
         }
       }

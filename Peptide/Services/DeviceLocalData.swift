@@ -13,6 +13,7 @@ enum DeviceLocalData {
         LabReportStorage.deleteAll()
         HealthJournalStore.shared.deleteAll()
         WinsJournalStore.shared.deleteAll()
+        WeeklyIntentionStore.shared.deleteAll()
         WeeklyPrepStore.shared.deleteAll()
         PantryStore.shared.deleteAll()
         ShoppingListStore.shared.deleteAll()

@@ -203,6 +203,9 @@ struct HomeView: View {
         var missedDays: [Date] = []
         /// Today's facts for the wins card and the close.
         var wins = WinsEngine.Context()
+        /// This week's plan from the check-in, counted so far. Nil on a
+        /// past day or a week without a plan.
+        var weekPlan: WeeklyIntentionEngine.Progress?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -327,6 +330,9 @@ struct HomeView: View {
         // when nothing is left: the card re-picks its rows each minute, and
         // the done row shows this once the last one runs out.
         let tomorrow = nowInput.flatMap { _ in NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist) }
+        let weekPlan = isViewingToday ? weekPlanProgress(now: reference) : nil
+        var wins = winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+        wins.weeklyPlanMet = weekPlan?.metToday ?? false
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -346,7 +352,8 @@ struct HomeView: View {
             now: nowInput,
             tomorrow: tomorrow,
             missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
-            wins: winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+            wins: wins,
+            weekPlan: weekPlan
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -568,6 +575,8 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             refreshDerived()
         }
+        // The week's plan lives outside the store; the wins card counts it.
+        .onChange(of: WeeklyIntentionStore.shared.intentions) { refreshDerived() }
         .sheet(item: $closeDayPrompt) { $0.sheet }
         .sheet(isPresented: $showProgramStart) {
             ProgramStartSheet()
@@ -1171,11 +1180,12 @@ struct HomeView: View {
             )
             .sectionAppear(index: appearIndex)
         }
-        if let weeklyCheckIn, WeeklyCheckInEngine.isCheckInDay(Date(), calendar: .current) {
+        if let weeklyCheckIn, showsWeeklyCheckIn(on: Date()) {
             WeeklyCheckInCard(
                 checkIn: weeklyCheckIn,
                 unit: dataStore.profile.bodyMetrics.unit,
-                onLogWeight: { showWeightSheet = true }
+                onLogWeight: { showWeightSheet = true },
+                planInputs: dataStore.weeklyPlanInputs()
             )
             .transition(.opacity.combined(with: .scale(0.98)))
             .sectionAppear(index: appearIndex)
@@ -1393,6 +1403,8 @@ struct HomeView: View {
         TimelineView(.everyMinute) { timeline in
             TodayWinsCard(
                 context: derived.wins,
+                weekPlan: derived.weekPlan,
+                showsIfThen: showsIfThen(at: timeline.date),
                 offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
                 onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
             )
@@ -1677,6 +1689,36 @@ struct HomeView: View {
         if WinsFixture.isRequested { return WinsFixture.pinnedMinute }
         #endif
         return NowActionEngine.minuteOfDay(date)
+    }
+
+    /// The check-in sits on Today at the turn of the week; a
+    /// `--weekly-plan-fixture` run shows it any day.
+    private func showsWeeklyCheckIn(on date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        return WeeklyCheckInEngine.isCheckInDay(date, calendar: .current)
+    }
+
+    /// The plan's if-then joins the wins card in the evening, or once
+    /// today's work and the commute home are over.
+    private func showsIfThen(at date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        let afterWork = HabitAnchorEngine.minute(
+            for: .afterWork(minutes: 0), on: date, work: dataStore.profile.workSchedule, calendar: .current
+        )
+        return WeeklyIntentionEngine.showsIfThen(minuteOfDay: NowActionEngine.minuteOfDay(date), afterWorkMinute: afterWork)
+    }
+
+    /// This week's plan counted from the week's workouts, meals, steps
+    /// and nights.
+    private func weekPlanProgress(now: Date) -> WeeklyIntentionEngine.Progress? {
+        let calendar = Calendar.current
+        guard let intention = WeeklyIntentionStore.shared.intention(forWeekOf: now, calendar: calendar) else { return nil }
+        let facts = dataStore.weeklyPlanFacts(steps: stepBuckets, sleepStarts: recentNights.map(\.start))
+        return WeeklyIntentionEngine.progress(intention, facts: facts, now: now, calendar: calendar)
     }
 
     private func asksOneGoodThing(on date: Date, calendar: Calendar) -> Bool {
