@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ added": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ extra"
+          }
+        }
+      }
+    },
     "%@ asleep": {
       "localizations": {
         "sv": {
@@ -11,12 +21,42 @@
         }
       }
     },
+    "%@ assist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ assistans"
+          }
+        }
+      }
+    },
     "%@ kcal · %lld g protein": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ kcal · %lld g protein"
+          }
+        }
+      }
+    },
+    "%@ per hand": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per hand"
+          }
+        }
+      }
+    },
+    "%@ per side": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per sida"
           }
         }
       }
@@ -191,6 +231,16 @@
         }
       }
     },
+    "%lld of %lld doses taken, next one overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld doser tagna, nästa försenad"
+          }
+        }
+      }
+    },
     "%lld of %lld sets done": {
       "localizations": {
         "sv": {
@@ -277,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "/%lld"
+          }
+        }
+      }
+    },
+    "About %lld at bedtime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runt %lld vid läggdags"
           }
         }
       }
@@ -391,26 +451,6 @@
         }
       }
     },
-    "Biological Age %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biologisk ålder %@"
-          }
-        }
-      }
-    },
-    "Biological Age —": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biologisk ålder —"
-          }
-        }
-      }
-    },
     "Biological Age": {
       "localizations": {
         "sv": {
@@ -421,12 +461,32 @@
         }
       }
     },
+    "Biological Age %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder %@"
+          }
+        }
+      }
+    },
     "Biological Age %@, %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Biologisk ålder %@, %@"
+          }
+        }
+      }
+    },
+    "Biological Age —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder —"
           }
         }
       }
@@ -507,6 +567,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klar"
+          }
+        }
+      }
+    },
+    "Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi"
+          }
+        }
+      }
+    },
+    "Energy %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %@"
+          }
+        }
+      }
+    },
+    "Energy %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld"
+          }
+        }
+      }
+    },
+    "Energy now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi just nu"
+          }
+        }
+      }
+    },
+    "Energy unavailable": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi saknas"
+          }
+        }
+      }
+    },
+    "Energy —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi –"
+          }
+        }
+      }
+    },
+    "Estimate, updated %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattning, uppdaterad %@"
           }
         }
       }
@@ -771,6 +901,36 @@
         }
       }
     },
+    "Open Atlas on iPhone to load last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
+          }
+        }
+      }
+    },
+    "Overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad"
+          }
+        }
+      }
+    },
+    "Overdue · %@ · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad · %@ · %@"
+          }
+        }
+      }
+    },
     "Paused · %@": {
       "localizations": {
         "sv": {
@@ -867,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilar, %lld av %lld set klara"
+          }
+        }
+      }
+    },
+    "Shows your next scheduled dose at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar din nästa schemalagda dos med en blick."
           }
         }
       }
@@ -1081,6 +1251,16 @@
         }
       }
     },
+    "Your body's energy now and where it's heading by bedtime.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppens energi just nu och vart den är på väg till läggdags."
+          }
+        }
+      }
+    },
     "Your workout in progress, or this week's training.": {
       "localizations": {
         "sv": {
@@ -1097,96 +1277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "schemalagd idag"
-          }
-        }
-      }
-    },
-    "%@ added": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ extra"
-          }
-        }
-      }
-    },
-    "%@ assist": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ assistans"
-          }
-        }
-      }
-    },
-    "%@ per hand": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ per hand"
-          }
-        }
-      }
-    },
-    "%@ per side": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ per sida"
-          }
-        }
-      }
-    },
-    "Open Atlas on iPhone to load last night": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
-          }
-        }
-      }
-    },
-    "Overdue": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Försenad"
-          }
-        }
-      }
-    },
-    "Overdue · %@ · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Försenad · %@ · %@"
-          }
-        }
-      }
-    },
-    "%lld of %lld doses taken, next one overdue": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av %lld doser tagna, nästa försenad"
-          }
-        }
-      }
-    },
-    "Shows your next scheduled dose at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visar din nästa schemalagda dos med en blick."
           }
         }
       }

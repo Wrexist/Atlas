@@ -2290,6 +2290,7 @@ struct HomeView: View {
             recordEnergyCheckIn(snapshot.energyDay)
             if let day = snapshot.energyDay { EnergyHistory.record(day, on: day.wake) }
             EnergyWidgetPublisher.publish(snapshot.energyDay)
+            dataStore.updateWatchEnergy(snapshot.energyDay)
             await EnergyDipReminderScheduler.reconcile(day: snapshot.energyDay, pause: dataStore.profile.routinePause)
         }
         await presentMorningSleepIfNew()

@@ -2976,6 +2976,7 @@ final class DataStore {
             profile.healthConnected = false
             save()
             EnergyWidgetPublisher.publish(nil)
+            updateWatchEnergy(nil)
             ActivityRingsPublisher.shared.stop()
             await refreshWatchVitals()
             return true
@@ -3957,6 +3958,8 @@ final class DataStore {
     /// What the last refresh resolved from, so a Profile edit to age, sex,
     /// height, weight or labs re-resolves instead of waiting for tomorrow.
     @ObservationIgnored private var biologicalAgeInputs: Int?
+    /// The energy curve last sent to the Watch.
+    @ObservationIgnored private var watchEnergy: EnergyWidgetSnapshot?
 
     /// Biological Age from the profile and Health, as the Biology tab
     /// shows it.
@@ -4178,8 +4181,32 @@ final class DataStore {
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
             hapticsEnabled: profile.hapticFeedbackEnabled,
             biologicalAge: watchBiologicalAge,
-            dayPlan: widgetDayPlan
+            dayPlan: widgetDayPlan,
+            // Until Today computes energy after a relaunch, the widget's
+            // stored curve stands in, so this push doesn't wipe the Watch's.
+            energy: watchEnergy ?? EnergyWidgetPublisher.storedToday()
         )
+    }
+
+    /// Hands the Watch today's energy curve, but only when it tells a new
+    /// story (`EnergyWidgetPublisher.isClose`): each push that changes it
+    /// reloads the complications, which watchOS budgets.
+    /// At most one complication reload an hour for an unchanged curve.
+    static let watchEnergyRefresh: TimeInterval = 60 * 60
+
+    func updateWatchEnergy(_ day: BodyEnergyEngine.Day?, now: Date = Date()) {
+        let snapshot = day.map { EnergyWidgetPublisher.snapshot($0, now: now) }
+        switch (watchEnergy, snapshot) {
+        case (nil, nil): return
+        // A close curve is skipped, but not past `watchEnergyRefresh`: the
+        // complication marks a reading older than 90 min as an estimate, and
+        // a re-measured curve should clear that mark.
+        case let (stored?, fresh?) where EnergyWidgetPublisher.isClose(stored, fresh)
+            && now.timeIntervalSince(stored.updated) < Self.watchEnergyRefresh: return
+        default: break
+        }
+        watchEnergy = snapshot
+        updateWatchData()
     }
 
     /// Build the compact nutrition snapshot the Watch app renders.

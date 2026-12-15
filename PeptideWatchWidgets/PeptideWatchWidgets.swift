@@ -565,6 +565,7 @@ struct PeptideWatchWidgetsBundle: WidgetBundle {
         WatchHealthHabitsWidget()
         WatchTrainingHabitsWidget()
         WatchRecoveryWidget()
+        WatchEnergyWidget()
         WatchSleepWidget()
         WatchBiologicalAgeWidget()
         WatchWorkoutWidget()
