@@ -24,7 +24,7 @@ enum TodayDayEngine {
         /// Health step count against the daily goal.
         case steps
         case overview
-        /// Goal countdown and Atlas Score — where the user stands now.
+        /// Today's wins, goal countdown and Atlas Score — where the user stands now.
         case momentum
         /// Ask Atlas and protocol discovery rows.
         case explore

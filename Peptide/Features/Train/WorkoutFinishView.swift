@@ -104,6 +104,11 @@ struct WorkoutFinishView: View {
                         }.buttonStyle(ScalePressStyle()).accessibilityIdentifier("recap-weekly")
                     }
                     .sectionAppear(index: 5)
+                    // Below everything the recap reports: optional, and
+                    // only right after the save.
+                    if celebratesSave {
+                        RecapSavorRow(day: summary.session.dayAnchor)
+                    }
                     if store.metadataUnavailable {
                         Text("Exercise metadata is unavailable. Your saved sets are still shown.").font(AppFont.subheadline)
                         Button("Retry exercise metadata") { Task { await store.load() } }.frame(minHeight: Spacing.minimumHitTarget)

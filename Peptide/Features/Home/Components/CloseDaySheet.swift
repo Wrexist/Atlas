@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The evening's 30-second close, opened from Today's Now card: tomorrow's
-/// workout, tomorrow's prep box and tonight's bedtime, each one row of
-/// chips with the likely answer already picked. Closing with the defaults
-/// is one tap.
+/// The evening's 30-second close, opened from Today's Now card or the
+/// wins card: a one-line look back at today's wins, then tomorrow's workout,
+/// tomorrow's prep box and tonight's bedtime, each one row of chips with
+/// the likely answer already picked. Closing with the defaults is one tap.
 struct CloseDaySheet: View {
     struct Option: Identifiable, Equatable {
         let id: UUID
@@ -34,6 +34,10 @@ struct CloseDaySheet: View {
     var earliestBedtime: Int?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
     let tomorrowPlan: [TomorrowPlanEngine.Item]
+    /// Today's wins, shown first; none leaves the section out.
+    var wins: [WinsEngine.Win] = []
+    /// "One good thing today" on its two evenings a week.
+    var asksOneGoodThing = false
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -63,6 +67,8 @@ struct CloseDaySheet: View {
     /// Each open habit's count when the sheet opened, which taking an
     /// answer back puts back.
     @State private var countsBefore: [UUID: Int] = [:]
+    /// Kept only when Close the day is tapped, and only if written.
+    @State private var goodThing = ""
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -80,9 +86,17 @@ struct CloseDaySheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                header
-                if !shownPlan.isEmpty {
-                    timeline
+                Text("Close the day")
+                    .font(AppFont.title3)
+                    .foregroundStyle(AppColor.textPrimary)
+                if !wins.isEmpty || asksOneGoodThing {
+                    CloseDayWinsSection(wins: wins, asksOneGoodThing: asksOneGoodThing, goodThing: $goodThing)
+                }
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    planHeader
+                    if !shownPlan.isEmpty {
+                        timeline
+                    }
                 }
                 if !openHabits.isEmpty {
                     openHabitsSection
@@ -110,7 +124,7 @@ struct CloseDaySheet: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    section("Bed tonight") { bedtimeChips }
+                    section("Bed tonight", focus: bedtime) { bedtimeChips }
                     if let catchUp, bedtime == catchUp.bedtime {
                         catchUpLine(catchUp)
                     }
@@ -139,7 +153,8 @@ struct CloseDaySheet: View {
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
-            .padding(.bottom, Spacing.lg)
+            // Past the footer's fade, so the last row rests on solid ground.
+            .padding(.bottom, Spacing.xxl)
         }
         // Pinned, so the one-tap close shows at the medium detent too
         // instead of sitting below the fold.
@@ -156,7 +171,9 @@ struct CloseDaySheet: View {
         .onAppear(perform: pickDefaults)
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
-        .liquidGlassPresentation(detents: [.medium, .large])
+        // The good-thing field would push tomorrow's plan below a medium
+        // sheet's fold, so on its evenings the sheet opens full height.
+        .liquidGlassPresentation(detents: asksOneGoodThing ? [.large] : [.medium, .large])
     }
 
     private var openHabits: [Habit] {
@@ -311,11 +328,9 @@ struct CloseDaySheet: View {
         }
     }
 
-    private var header: some View {
+    /// Heads the planning half, below the look back at today.
+    private var planHeader: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Close the day")
-                .font(AppFont.title3)
-                .foregroundStyle(AppColor.textPrimary)
             Text("Decide tonight, and tomorrow starts without choices.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
@@ -384,16 +399,26 @@ struct CloseDaySheet: View {
         }
     }
 
-    private func section<Chips: View>(_ title: LocalizedStringKey, @ViewBuilder chips: () -> Chips) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+    /// `focus` is the id of the chip to keep in view, so a long row never
+    /// hides the current choice off-screen.
+    private func section<Chips: View>(_ title: LocalizedStringKey, focus: Int? = nil, @ViewBuilder chips: () -> Chips) -> some View {
+        // Built here: ScrollViewReader's closure escapes, `chips` doesn't.
+        let row = HStack(spacing: Spacing.chipSpacing) { chips() }
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(title)
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.chipSpacing) { chips() }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    row
+                }
+                .scrollClipDisabled()
+                .onChange(of: focus, initial: true) { _, id in
+                    guard let id else { return }
+                    proxy.scrollTo(id, anchor: .center)
+                }
             }
-            .scrollClipDisabled()
         }
     }
 
@@ -458,6 +483,7 @@ struct CloseDaySheet: View {
             GlassChip(verbatim: Self.label(minute, on: closedOn), isSelected: bedtime == minute) {
                 bedtime = minute
             }
+            .id(minute)
         }
     }
 
@@ -500,6 +526,7 @@ struct CloseDaySheet: View {
         asksIfComplete = asksAboutIncomplete && asks
         settleOpenHabits()
         carryOver = CarryOverNote.written(at: Date()) ?? ""
+        goodThing = WinsJournalStore.shared.day(on: closedOn)?.oneGoodThing ?? ""
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay
@@ -529,6 +556,9 @@ struct CloseDaySheet: View {
         Haptics.success()
         if asksForCarryOver {
             CarryOverNote.save(carryOver, writtenAt: Date())
+        }
+        if asksOneGoodThing {
+            WinsJournalStore.shared.setOneGoodThing(goodThing, on: closedOn)
         }
         onSave(EveningClose(
             closedOn: Calendar.current.startOfDay(for: closedOn),

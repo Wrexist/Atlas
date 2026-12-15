@@ -58108,16 +58108,6 @@
         }
       }
     },
-    "Shows once you earn Atlas Score or set a goal date": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visas när du har samlat Atlas-poäng eller satt ett måldatum"
-          }
-        }
-      }
-    },
     "Shows once you log a meal, water or a check-in, or set a calorie target": {
       "localizations": {
         "sv": {
@@ -71889,6 +71879,259 @@
           "stringUnit": {
             "state": "translated",
             "value": "Träna som planerat, men dra ner om det känns tyngre än vanligt."
+          }
+        }
+      }
+    },
+    "%lld wins": {
+      "comment": "Today's wins header count, shown from 3 wins",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vinster"
+          }
+        }
+      }
+    },
+    "Add a win": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till vinst"
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "comment": "Today's wins: wins past the first five",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "och %lld till"
+          }
+        }
+      }
+    },
+    "Cooked at home": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagade mat hemma"
+          }
+        }
+      }
+    },
+    "Finished a workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genomförde ett pass"
+          }
+        }
+      }
+    },
+    "Finishing it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att fullfölja"
+          }
+        }
+      }
+    },
+    "Got outside": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var ute en stund"
+          }
+        }
+      }
+    },
+    "Kept calories on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höll kalorierna på målet"
+          }
+        }
+      }
+    },
+    "Logged your first meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade dagens första måltid"
+          }
+        }
+      }
+    },
+    "Name a win": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en vinst"
+          }
+        }
+      }
+    },
+    "One good thing today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bra sak idag"
+          }
+        }
+      }
+    },
+    "Pump": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pump"
+          }
+        }
+      }
+    },
+    "Reached your protein target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nådde ditt proteinmål"
+          }
+        }
+      }
+    },
+    "Reached your step goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nådde ditt stegmål"
+          }
+        }
+      }
+    },
+    "Reached your water goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nådde ditt vattenmål"
+          }
+        }
+      }
+    },
+    "Set a personal record": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satte ett personbästa"
+          }
+        }
+      }
+    },
+    "Stretched": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stretchade"
+          }
+        }
+      }
+    },
+    "The day is open. One small win: a 10-minute walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen är öppen. En liten vinst: en promenad på 10 min."
+          }
+        }
+      }
+    },
+    "The day is open. One small win: today's workout.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen är öppen. En liten vinst: dagens pass."
+          }
+        }
+      }
+    },
+    "Today's wins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens vinster"
+          }
+        }
+      }
+    },
+    "Took a walk": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tog en promenad"
+          }
+        }
+      }
+    },
+    "Went to bed as planned": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick och la dig som planerat"
+          }
+        }
+      }
+    },
+    "What felt best?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad kändes bäst?"
+          }
+        }
+      }
+    },
+    "Write one line, if you like": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en rad om du vill"
+          }
+        }
+      }
+    },
+    "%lld wins today": {
+      "comment": "Close-the-day line summing up today's wins, shown from 3 wins",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vinster idag"
           }
         }
       }
