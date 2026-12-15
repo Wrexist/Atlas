@@ -2193,8 +2193,13 @@ final class ScreenshotTests: XCTestCase {
             let sheets = app.buttons["template-bed-sheets"].firstMatch
             reveal(sheets)
             // Lift the group's heading to the top so the shot shows Home.
+            // From the side margin: a drag that starts on a tile opens it.
             if home.frame.minY > height * 0.35 {
-                drag(by: -(home.frame.minY - height * 0.18))
+                let window = app.windows.firstMatch
+                let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(
+                    CGVector(dx: 0, dy: -(home.frame.minY - height * 0.18))
+                ), withVelocity: .slow, thenHoldForDuration: 0.3)
             }
             capture(named: "habit-templates-\(run.name)-03-home")
             app.terminate()
