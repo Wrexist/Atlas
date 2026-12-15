@@ -67,7 +67,7 @@ enum PrimaryReasonEngine {
             case .catchUp: true
             case .onTrack: hasProtocols
             case .welcome, .connectHealth, .other, .strongRecovery, .weakRecovery,
-                 .shortSleep, .habitsDue, .weeklyReview: false
+                 .shortSleep, .habitsDue, .weeklyReview, .selfCompassion, .sleepMood: false
             }
         }
     }
@@ -108,8 +108,6 @@ enum PrimaryReasonEngine {
     // type-level doc comment on why these are re-walked rather than
     // re-derived.
     private static let strongRecoveryFloor = 75
-    private static let weakRecoveryCeiling = 40
-    private static let shortSleepCeiling: Double = 6.0
     private static let lateInDayHour = 18
 
     static func pick(context: Context) -> Reason {
@@ -135,15 +133,20 @@ enum PrimaryReasonEngine {
         }
 
         let isStrongRecovery = (cc.recoveryScore ?? Int.min) >= strongRecoveryFloor
-        let isWeakRecovery = (cc.recoveryScore ?? Int.max) <= weakRecoveryCeiling
-        let isShortSleep = cc.sleepHours.map { $0 > 0 && $0 < shortSleepCeiling } ?? false
 
-        // Tier: CRITICAL — a genuine rest/safety signal. `isStrongRecovery`
-        // is excluded from the short-sleep half exactly as
-        // CoachingMessageEngine's cascade does (its short-sleep branch is
-        // only reachable once strong AND weak recovery have both failed).
-        if isWeakRecovery || (!isStrongRecovery && isShortSleep) {
+        // Tier: CRITICAL — a genuine rest/safety signal: weak recovery, or
+        // a short night unless recovery is strong. The same predicate the
+        // cascade gates its morning line on.
+        if CoachingMessageEngine.hasSafetySignal(cc) {
             return Reason(message: coaching, priority: .critical)
+        }
+
+        // Tier: HIGH-VALUE ACTION — the morning line about yesterday.
+        // CoachingMessageEngine only returns it once the safety tier above
+        // has passed. It is ahead of habits because it shows only in the
+        // morning, once a day, and habits are due on most mornings.
+        if coaching.kind == .selfCompassion {
+            return Reason(message: coaching, priority: .highValueAction)
         }
 
         // Tier: HIGH-VALUE ACTION — habits are due and none are done yet.

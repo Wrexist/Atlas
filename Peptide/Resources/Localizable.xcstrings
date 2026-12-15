@@ -72255,6 +72255,176 @@
           }
         }
       }
+    },
+    "Call 1177": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring 1177"
+          }
+        }
+      }
+    },
+    "Call 112": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring 112"
+          }
+        }
+      }
+    },
+    "Hides this until tomorrow": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Döljer det här till i morgon"
+          }
+        }
+      }
+    },
+    "If it's acute, call 112.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om det är akut, ring 112."
+          }
+        }
+      }
+    },
+    "It helps to talk to someone: 1177 or someone you trust.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det hjälper att prata med någon: 1177 eller någon du litar på."
+          }
+        }
+      }
+    },
+    "Mind Självmordslinjen 90101": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mind Självmordslinjen 90101"
+          }
+        }
+      }
+    },
+    "Need support?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behöver du stöd?"
+          }
+        }
+      }
+    },
+    "Pick up to two words.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj upp till två ord."
+          }
+        }
+      }
+    },
+    "Put it into words": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätt ord på det"
+          }
+        }
+      }
+    },
+    "Short sleep can flatten mood.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort sömn kan platta till humöret."
+          }
+        }
+      }
+    },
+    "That happens in every training block. Smallest next step: today's plan as written, or a 10-minute walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det händer i varje träningsperiod. Minsta nästa steg: dagens plan som den står, eller en promenad på 10 min."
+          }
+        }
+      }
+    },
+    "That happens to everyone who tracks food. Smallest next step: protein with your next meal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det händer alla som loggar mat. Minsta nästa steg: protein till nästa måltid."
+          }
+        }
+      }
+    },
+    "That's physiology, not you. Cap intensity today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är fysiologi, inte du. Håll nere intensiteten idag."
+          }
+        }
+      }
+    },
+    "That's physiology, not you. Rest day today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är fysiologi, inte du. Vilodag idag."
+          }
+        }
+      }
+    },
+    "Yesterday's protein came in under target.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gårdagens protein hamnade under målet."
+          }
+        }
+      }
+    },
+    "Yesterday's session didn't fit.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gårdagens pass fick inte plats."
+          }
+        }
+      }
+    },
+    "Your mood has been low for a while. It helps to talk to someone: 1177 or someone you trust.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humöret har varit lågt ett tag. Det hjälper att prata med någon: 1177 eller någon du litar på."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

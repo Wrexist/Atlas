@@ -11,11 +11,17 @@ import SwiftUI
 /// the time-to-save vs. resetting to 3 every time. For an existing
 /// check-in (the user tapped the card again to edit), pre-fills
 /// with that day's stored values.
+///
+/// Under the mood row, up to two feeling words: shown at once when mood
+/// is "Okay" or lower, else behind "Put it into words". They are kept on
+/// this phone in the health journal, never on the synced check-in.
 struct OutcomeCheckInSheet: View {
     let date: Date
     let initial: OutcomeEntry?
     let previousEntry: OutcomeEntry?
-    let onSave: (OutcomeEntry) -> Void
+    /// The words already named for `date`.
+    let initialFeelings: [Feeling]
+    let onSave: (OutcomeEntry, [Feeling]) -> Void
     let onCancel: () -> Void
 
     @State private var energy: Int = 3
@@ -24,6 +30,8 @@ struct OutcomeCheckInSheet: View {
     @State private var mood: Int = 3
     @State private var focus: Int = 3
     @State private var note: String = ""
+    @State private var feelings: [Feeling] = []
+    @State private var showsFeelingWords = false
     @State private var didHydrate: Bool = false
     /// The values the sheet opened with, so a stray swipe can't throw
     /// away five ratings and a typed note.
@@ -33,7 +41,7 @@ struct OutcomeCheckInSheet: View {
     @State private var carriedEnergy: Int?
 
     private var currentValues: [String] {
-        [energy, sleepQuality, recovery, mood, focus].map(String.init) + [note]
+        [energy, sleepQuality, recovery, mood, focus].map(String.init) + [note] + feelings.map(\.rawValue)
     }
 
     private var hasChanges: Bool { didHydrate && currentValues != openedValues }
@@ -100,6 +108,7 @@ struct OutcomeCheckInSheet: View {
                 OutcomeLevelRow(dimension: .recovery, value: $recovery)
                 Divider().overlay(AppColor.glassBorder)
                 OutcomeLevelRow(dimension: .mood, value: $mood)
+                FeelingWordsRow(mood: mood, selection: $feelings, isExpanded: $showsFeelingWords)
                 Divider().overlay(AppColor.glassBorder)
                 OutcomeLevelRow(dimension: .focus, value: $focus)
             }
@@ -132,6 +141,7 @@ struct OutcomeCheckInSheet: View {
     private func hydrate() {
         guard !didHydrate else { return }
         didHydrate = true
+        feelings = initialFeelings
         if let initial {
             energy = initial.energy
             sleepQuality = initial.sleepQuality
@@ -170,7 +180,7 @@ struct OutcomeCheckInSheet: View {
             updatedAt: Date(),
             energyCarriedOver: carriedEnergy == energy ? true : nil
         )
-        onSave(entry)
+        onSave(entry, feelings)
     }
 
     private static let dayFormatter: DateFormatter = {
@@ -179,6 +189,65 @@ struct OutcomeCheckInSheet: View {
         f.timeStyle = .none
         return f
     }()
+}
+
+/// Up to two feeling words, as neutral chips: no word is coloured, so
+/// naming "Stressed" reads no different from naming "Calm".
+private struct FeelingWordsRow: View {
+    let mood: Int
+    @Binding var selection: [Feeling]
+    @Binding var isExpanded: Bool
+
+    private var showsWords: Bool {
+        isExpanded || !selection.isEmpty || Feeling.showsWordsUpfront(mood: mood)
+    }
+
+    var body: some View {
+        Group {
+            if showsWords {
+                words.transition(.contentAppear)
+            } else {
+                putIntoWordsButton
+            }
+        }
+        .padding(.bottom, Spacing.sm)
+        .appAnimation(AppAnimation.springSnappy, value: showsWords)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Pick up to two words.")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+            FlowLayout(spacing: Spacing.chipSpacing) {
+                ForEach(Feeling.allCases) { feeling in
+                    GlassChip(verbatim: feeling.title, isSelected: selection.contains(feeling)) {
+                        selection = Feeling.toggled(feeling, in: selection)
+                        Haptics.selection()
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("feeling-words")
+    }
+
+    private var putIntoWordsButton: some View {
+        Button {
+            isExpanded = true
+        } label: {
+            Text("Put it into words")
+                .font(AppFont.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColor.accentPrimary)
+                .frame(minHeight: Spacing.minimumHitTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("feeling-words-open")
+    }
 }
 
 /// One rating: the dimension, its rating in words, and five bars rising

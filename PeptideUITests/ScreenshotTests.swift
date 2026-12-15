@@ -747,6 +747,45 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The kind check-in: yesterday's self-compassion line and the low-mood
+    /// support card on Today, the check-in with two feeling words named,
+    /// and Profile's "Need support?" sheet. `--kind-fixture` seeds the
+    /// words, puts the line on Today ahead of recovery and sleep, and shows
+    /// the support card.
+    func test_captureKindCheckIn() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extraArguments: ["--kind-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("coaching-card", named: "kind-line-\(appearance)")
+            captureCard("low-mood-support", named: "kind-support-card-\(appearance)")
+
+            let checkIn = app.buttons["daily-check-in-card"].firstMatch
+            if findByScrolling(checkIn) {
+                let midline = app.windows.firstMatch.frame.midY
+                drag(by: midline - checkIn.frame.midY)
+                checkIn.tap()
+                let words = app.descendants(matching: .any)["feeling-words"].firstMatch
+                XCTAssertTrue(words.waitForExistence(timeout: 5), "The check-in didn't show the feeling words")
+                reveal(words)
+                capture(named: "kind-check-in-\(appearance)")
+                closeSheet("Cancel")
+            }
+
+            scrollToTop()
+            let profile = app.buttons["open-profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let support = app.buttons["profile-support"].firstMatch
+            XCTAssertTrue(findByScrolling(support), "Profile has no Need support? row")
+            support.tap()
+            let resources = app.descendants(matching: .any)["support-resources"].firstMatch
+            XCTAssertTrue(resources.waitForExistence(timeout: 5), "The support sheet didn't open")
+            capture(named: "kind-support-sheet-\(appearance)")
+            app.terminate()
+        }
+    }
+
     /// Rest and recovery: the close after a late shift, last night's note
     /// on the morning's Now card, the minimum day's own part, leftover
     /// boxes after a serving, the next blood test and the Away kit.
@@ -3911,6 +3950,8 @@ final class ScreenshotTests: XCTestCase {
             "-hasCompletedOnboarding", "NO",
             "-onboarding.lastPage.v2", String(onboardingPage),
             "-appDisplayMode", "dark",
+            // Unsigned test build: keeps CloudKit from killing the app.
+            "--unsigned-build",
         ]
         app.launch()
         app.dismissOverlaysIfNeeded()

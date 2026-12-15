@@ -74,6 +74,12 @@ final class DataStore {
     private(set) var recentDives: [ImportedCardioWorkout] = [] {
         didSet { revision &+= 1 }
     }
+    /// The days Health had any workout on over the same window, as of
+    /// the last read that worked. Nil before the first one, without
+    /// Health, or after Health couldn't be read on every try so far.
+    private(set) var externalWorkoutRead: ExternalWorkoutRead? {
+        didSet { revision &+= 1 }
+    }
     /// One read at a time: an older read finishing last would put back
     /// runs a newer one had already replaced.
     @ObservationIgnored private var recentRunsTask: Task<Void, Never>?
@@ -4470,12 +4476,14 @@ final class DataStore {
     private func refreshRecentRuns() async {
         let workouts: [ImportedCardioWorkout]
         if profile.healthConnected {
-            let read = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
+            let read = await HealthKitService.shared.externalWorkoutsIfRead(days: RunPlanEngine.windowDays)
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read)
+            if let read { recordExternalWorkoutRead(read, now: Date(), calendar: .current) }
+            workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read ?? [])
         } else {
+            if externalWorkoutRead != nil { externalWorkoutRead = nil }
             workouts = []
         }
         let runs = workouts.filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
@@ -4490,6 +4498,15 @@ final class DataStore {
         if NowInputEngine.divedToday(dives, now: now, calendar: .current) != wasDiveDay {
             await DailyReminderScheduler.reconcile(dataStore: self)
         }
+    }
+
+    /// Every type counts, not only runs and rides. Stored only when the
+    /// days change or the last read was before today, so a re-read of
+    /// the same workouts doesn't bump `revision`.
+    private func recordExternalWorkoutRead(_ workouts: [ImportedCardioWorkout], now: Date, calendar: Calendar) {
+        let read = ExternalWorkoutRead(workouts, at: now, calendar: calendar)
+        if let stored = externalWorkoutRead, stored.days == read.days, stored.isFresh(now: now, calendar: calendar) { return }
+        externalWorkoutRead = read
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's
