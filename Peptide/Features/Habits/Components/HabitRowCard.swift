@@ -134,9 +134,11 @@ struct HabitRowCard: View {
             : String(localized: "\(summary.currentStreak) day streak")
     }
 
-    /// The streak only once there is one, as the detail line shows it.
+    /// The streak only once there is one, as the detail line shows it,
+    /// and a reminder tied to the day, as the detail line names it.
     private var accessibilityText: String {
         var parts = [habit.name, todayStatus]
+        if habit.reminderTime != nil, let anchor = habit.reminderAnchor { parts.append(anchor.title) }
         if summary.currentStreak > 0 { parts.append(streakLabel) }
         parts.append(totalDaysLabel)
         return parts.joined(separator: ". ") + "."
