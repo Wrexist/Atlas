@@ -1655,6 +1655,42 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The Energy and Sleep sheets from Today's rings: charts first, the
+    /// why at the foot with "Read more" opened, in Swedish light/dark,
+    /// English and at AX XXXL.
+    func test_captureEnergySleepSheets() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            for ring in ["recovery", "sleep"] {
+                launch(appearance: run.appearance, extraArguments: run.arguments)
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+                app.dismissOverlaysIfNeeded()
+                let button = app.buttons["hero-ring-\(ring)"].firstMatch
+                XCTAssertTrue(button.waitForExistence(timeout: 15))
+                if findByScrolling(button) { button.tap() }
+                Thread.sleep(forTimeInterval: 1.5)
+                captureScrolled(prefix: "sheets-\(run.name)-\(ring)", maxPages: 6)
+                let more = app.buttons["hero-explainer-more"].firstMatch
+                if more.waitForExistence(timeout: 3) {
+                    more.tap()
+                    Thread.sleep(forTimeInterval: 0.8)
+                    app.swipeUp()
+                    capture(named: "sheets-\(run.name)-\(ring)-more")
+                }
+                app.terminate()
+            }
+        }
+    }
+
     /// Batch A of the glance refresh: Today's Daily goals and Atlas Score,
     /// the Meals macro card, and Profile's level card, each brought
     /// mid-screen and captured as a card.
