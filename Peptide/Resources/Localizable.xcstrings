@@ -71303,16 +71303,6 @@
         }
       }
     },
-    "Grey strip along the bottom: settling after a workout": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grå rand längs botten: återhämtning efter träning"
-          }
-        }
-      }
-    },
     "Your body ran high while you felt fine. Body and feelings often disagree, and both are real.": {
       "localizations": {
         "sv": {
@@ -71539,6 +71529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Under %lld dagar följer den inte tydligt det mående du loggar. Läs den som en signal bland flera."
+          }
+        }
+      }
+    },
+    "Measured only while you sit still. Walking, workouts and the time after them (the grey strip along the bottom) are left out, so this is your body's stress, not how busy you were.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäts bara när du sitter still. Promenader, pass och tiden efter dem (den grå randen längs botten) räknas inte, så det här är kroppens stress, inte hur mycket du hade att göra."
           }
         }
       }

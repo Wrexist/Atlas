@@ -69,8 +69,9 @@ struct HeroMetricDetailSheet: View {
                             connectHealth()
                         }
                     }
-                    explainer
+                    // Today's numbers first; the long "why" reads as background below.
                     detailContent
+                    explainer
                 }
                 .padding(Spacing.screenPadding)
                 .readableContentWidth()

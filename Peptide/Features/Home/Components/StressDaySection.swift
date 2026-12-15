@@ -39,7 +39,9 @@ struct StressDaySection: View {
                 case .calibrating(let days):
                     calibrating(days: days)
                 }
-                Text("Measured only while you sit still. Walking, workouts and the time after them are left out, so this is your body's stress, not how busy you were.")
+                (day.slots.contains { $0.state == .recovering }
+                    ? Text("Measured only while you sit still. Walking, workouts and the time after them (the grey strip along the bottom) are left out, so this is your body's stress, not how busy you were.")
+                    : Text("Measured only while you sit still. Walking, workouts and the time after them are left out, so this is your body's stress, not how busy you were."))
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -70,10 +72,17 @@ struct StressDaySection: View {
             .accessibilityIdentifier("stress-breathe")
         } else {
             Button { showsBreathing = true } label: {
-                label
-                    .font(AppFont.footnote.weight(.medium))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .frame(minHeight: Spacing.minimumHitTarget, alignment: .leading)
+                HStack(spacing: Spacing.xs) {
+                    label
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.caption2.weight(.semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .font(AppFont.footnote.weight(.medium))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(minHeight: Spacing.minimumHitTarget, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.96))
             .accessibilityIdentifier("stress-breathe")
@@ -231,7 +240,7 @@ struct StressDaySection: View {
     private static var xAxis: some AxisContent {
         // Every second hour, two digits, so the span reads at a glance.
         AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
-            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+            AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .abbreviated)))
                 .foregroundStyle(AppColor.textTertiary)
         }
     }
@@ -276,9 +285,6 @@ struct StressDaySection: View {
                 reason(icon: "chart.bar.xaxis", text: readings < Self.thinReadings
                     ? Text("Only \(readings) heart-rate readings while still so far today, so this is a rough read")
                     : Text("From \(readings) heart-rate readings while you sat still"))
-            }
-            if day.slots.contains(where: { $0.state == .recovering }) {
-                reason(icon: "figure.cooldown", text: Text("Grey strip along the bottom: settling after a workout"))
             }
         }
     }
