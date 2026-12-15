@@ -1,0 +1,170 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "416BA5F6-25BC-4A40-8251-8243346AE989.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_8E63420E-AB57-405C-9670-F3875403BFE7.txt",
+        "timestamp" : 1797373133.271
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "641C7150-F927-4E21-8FF1-2CAABD7D4969.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_3369427E-1674-4343-BFC8-B204C876C42B.txt",
+        "timestamp" : 1797373132.331
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "07BD0601-1AB8-415F-B97E-5655E05DEC86.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_83754BD7-E859-4F12-A0BD-6CCE0398D9A2.txt",
+        "timestamp" : 1797373131.275
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "6A2AE94E-A100-4CD9-83C7-FC2C1EE24BC6.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_CE545ADF-C6E4-4954-8832-8C1AE8471AB3.txt",
+        "timestamp" : 1797373130.266
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "8FCA2559-A53B-46DB-84E3-3B027FDBB928.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_584F141F-DE1F-447D-9DB8-603A16FF0A34.txt",
+        "timestamp" : 1797373129.269
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3A575AC7-F6A3-4E66-BB7F-C7500D1704C3.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_47340061-98E9-4B45-B6B3-A3D63736FB19.txt",
+        "timestamp" : 1797373128.269
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "1FA25A2B-C542-471C-8F09-27A47046376A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_B508DE28-5F83-4E9D-B4F7-69CBA23F8FC9.txt",
+        "timestamp" : 1797373127.272
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A62437D9-408E-4A02-84FD-2236446BC1B4.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_54FADD34-FA88-49F2-AB82-F62719364850.txt",
+        "timestamp" : 1797373126.302
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C0C13A2F-9C11-4598-B508-78BD355ECCB1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_BDA728CF-62AF-4F38-B12C-C6E94E54321C.txt",
+        "timestamp" : 1797373125.269
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2AE7E0FA-AFEB-4FD7-869F-4A9B1754BC33.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_AA07BFF1-0393-4B7F-8C9B-F798C4283846.txt",
+        "timestamp" : 1797373124.302
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5ACCE770-5E54-44C4-9020-0291B9DAC3FC.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_E5404895-9848-4626-BD4D-78C10D3F16BA.txt",
+        "timestamp" : 1797373123.271
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C216AAF9-E4E5-4ECF-971F-767D6A24A81E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_041198BB-3482-4C76-9BB7-EE1EB401B724.txt",
+        "timestamp" : 1797373122.355
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "7205738C-0425-4522-9542-9CFAACCACA2E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_F45ECC9A-95C4-4C3C-BEFD-EC0EE1CB9205.txt",
+        "timestamp" : 1797373121.302
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DD66CC03-1FE3-4361-9CB6-36391D22C62B.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_A17CE55B-3F5E-4F8C-8EA7-0DA5BCEA156D.txt",
+        "timestamp" : 1797373120.273
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "1A07872A-A172-44DF-AAC6-74363D27237F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Let's go\" Button`_0_72A6C2FB-4421-44BD-A677-32486A2FC1C9.txt",
+        "timestamp" : 1797373119.307
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "4D6695A4-F416-4A8B-BF79-B3222635BD8C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.apple_0_100B365F-53E0-4FC9-AD44-D283F5A4CEA4.springboard",
+        "timestamp" : 1797373113.156
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E84310EC-34A1-4690-AB4B-DAF0EC2E35F8",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-15 at 10.18.33 PM",
+        "timestamp" : 1797373113.156
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "6C5D99BB-9EAF-4F77-8029-1B07A031E907.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-15 at 10.17.44 PM.mp4",
+        "timestamp" : 1797373064.853
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureOnboarding()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureOnboarding"
+  }
+]

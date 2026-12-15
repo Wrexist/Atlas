@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.peptidesai.app'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"Let's go" IN identifiers'
