@@ -712,6 +712,29 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Today's wins with two wins the user added and the evening's Close
+    /// the day, then the close opening on those wins and "One good thing
+    /// today". `--wins-fixture` seeds the wins, pins the card at 21:00 and
+    /// asks for the one good thing whatever the weekday.
+    func test_captureTodayWins() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extraArguments: ["--wins-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("wins-card", named: "today-wins-\(appearance)")
+            let close = app.buttons["wins-close-day"].firstMatch
+            reveal(close)
+            close.tap()
+            let wins = app.descendants(matching: .any)["close-day-wins"].firstMatch
+            XCTAssertTrue(wins.waitForExistence(timeout: 5), "The close didn't open on today's wins")
+            capture(named: "today-wins-close-\(appearance)")
+            let goodThing = app.descendants(matching: .any)["close-day-good-thing"].firstMatch
+            reveal(goodThing)
+            capture(named: "today-wins-good-thing-\(appearance)")
+            app.terminate()
+        }
+    }
+
     /// Rest and recovery: the close after a late shift, last night's note
     /// on the morning's Now card, the minimum day's own part, leftover
     /// boxes after a serving, the next blood test and the Away kit.

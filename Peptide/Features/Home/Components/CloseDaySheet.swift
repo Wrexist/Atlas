@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The evening's 30-second close, opened from Today's Now card: tomorrow's
-/// workout, tomorrow's prep box and tonight's bedtime, each one row of
-/// chips with the likely answer already picked. Closing with the defaults
-/// is one tap.
+/// The evening's 30-second close, opened from Today's Now card or the
+/// wins card: a look back at today's wins, then tomorrow's workout,
+/// tomorrow's prep box and tonight's bedtime, each one row of chips with
+/// the likely answer already picked. Closing with the defaults is one tap.
 struct CloseDaySheet: View {
     struct Option: Identifiable, Equatable {
         let id: UUID
@@ -34,6 +34,10 @@ struct CloseDaySheet: View {
     var earliestBedtime: Int?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
     let tomorrowPlan: [TomorrowPlanEngine.Item]
+    /// Today's wins, shown first; none leaves the section out.
+    var wins: [WinsEngine.Win] = []
+    /// "One good thing today" on its two evenings a week.
+    var asksOneGoodThing = false
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -63,6 +67,8 @@ struct CloseDaySheet: View {
     /// Each open habit's count when the sheet opened, which taking an
     /// answer back puts back.
     @State private var countsBefore: [UUID: Int] = [:]
+    /// Kept only when Close the day is tapped, and only if written.
+    @State private var goodThing = ""
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -81,6 +87,9 @@ struct CloseDaySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header
+                if !wins.isEmpty || asksOneGoodThing {
+                    CloseDayWinsSection(wins: wins, asksOneGoodThing: asksOneGoodThing, goodThing: $goodThing)
+                }
                 if !shownPlan.isEmpty {
                     timeline
                 }
@@ -500,6 +509,7 @@ struct CloseDaySheet: View {
         asksIfComplete = asksAboutIncomplete && asks
         settleOpenHabits()
         carryOver = CarryOverNote.written(at: Date()) ?? ""
+        goodThing = WinsJournalStore.shared.day(on: closedOn)?.oneGoodThing ?? ""
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay
@@ -529,6 +539,7 @@ struct CloseDaySheet: View {
         if asksForCarryOver {
             CarryOverNote.save(carryOver, writtenAt: Date())
         }
+        WinsJournalStore.shared.close(oneGoodThing: asksOneGoodThing ? goodThing : nil, at: Date())
         onSave(EveningClose(
             closedOn: Calendar.current.startOfDay(for: closedOn),
             routineID: isRestDay ? nil : routineID,

@@ -44,7 +44,7 @@ enum TodaySection: String, CaseIterable, Identifiable, Sendable {
         case .movement: String(localized: "Training")
         case .steps: String(localized: "Steps")
         case .overview: String(localized: "Overview")
-        case .momentum: String(localized: "Your goal")
+        case .momentum: String(localized: "Today's wins")
         case .explore: String(localized: "Explore")
         case .timeline: String(localized: "Your day")
         case .healthMonitor: String(localized: "Health monitor")
@@ -63,7 +63,7 @@ enum TodaySection: String, CaseIterable, Identifiable, Sendable {
         case .movement: "figure.run"
         case .steps: "figure.walk"
         case .overview: "square.grid.2x2"
-        case .momentum: "flag.checkered"
+        case .momentum: "star"
         case .explore: "text.magnifyingglass"
         case .timeline: "calendar.day.timeline.left"
         case .healthMonitor: "waveform.path.ecg"

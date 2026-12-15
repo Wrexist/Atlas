@@ -1,0 +1,198 @@
+import SwiftUI
+
+/// Today's wins: what the user did today, in a short list, with one tap
+/// to add a win of their own and, in the evening, to close the day. The
+/// count joins the header from three wins; an empty day names one small
+/// next step instead of a zero.
+struct TodayWinsCard: View {
+    let context: WinsEngine.Context
+    /// True from 19:00, when "Close the day" joins the card.
+    let offersClose: Bool
+    let onCloseDay: () -> Void
+
+    @State private var store = WinsJournalStore.shared
+    @State private var isAdding = false
+
+    private var wins: [WinsEngine.Win] {
+        WinsEngine.wins(context, added: store.day(on: Date())?.added ?? [])
+    }
+
+    var body: some View {
+        let wins = self.wins
+        return VStack(spacing: Spacing.sm) {
+            HomeSectionHeader(title: "Today's wins", marked: true) {
+                if WinsEngine.showsCount(wins) {
+                    Text("\(wins.count) wins", comment: "Today's wins header count, shown from 3 wins")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .rollingNumber(wins.count)
+                }
+            }
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                if wins.isEmpty {
+                    Text(WinsEngine.suggestion(context).line)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("wins-empty")
+                } else {
+                    WinsList(wins: wins, onRemove: remove)
+                }
+                if isAdding {
+                    AddWinField { text in add(text) }
+                        .transition(.contentAppear)
+                } else {
+                    addButton
+                }
+                if offersClose {
+                    closeButton
+                }
+            }
+            .padding(Spacing.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("wins-card")
+        }
+        .appAnimation(AppAnimation.settle, value: isAdding)
+        .appAnimation(AppAnimation.springSnappy, value: wins.count)
+    }
+
+    private var addButton: some View {
+        Button {
+            Haptics.impact(.light)
+            isAdding = true
+        } label: {
+            Label("Add a win", systemImage: "plus")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .frame(minHeight: Spacing.minimumHitTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.scalePress)
+        .accessibilityIdentifier("wins-add")
+    }
+
+    private var closeButton: some View {
+        Button {
+            Haptics.impact(.light)
+            onCloseDay()
+        } label: {
+            Label("Close the day", systemImage: "moon.stars")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .glassControl(.capsule)
+        }
+        .buttonStyle(.scalePress)
+        .accessibilityIdentifier("wins-close-day")
+    }
+
+    private func add(_ text: String) {
+        Haptics.success()
+        store.addWin(text)
+        isAdding = false
+    }
+
+    private func remove(_ win: WinsEngine.Win) {
+        guard case .added(let id) = win.kind else { return }
+        store.removeWin(id: id)
+    }
+}
+
+/// Up to five wins, then "and N more". With `onRemove`, a win the user
+/// added can be removed from its context menu.
+struct WinsList: View {
+    let wins: [WinsEngine.Win]
+    var onRemove: ((WinsEngine.Win) -> Void)?
+
+    var body: some View {
+        let hidden = wins.count - WinsEngine.visibleLimit
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            ForEach(wins.prefix(WinsEngine.visibleLimit)) { win in
+                row(win)
+            }
+            if hidden > 0 {
+                Text("and \(hidden) more", comment: "Today's wins: wins past the first five")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ win: WinsEngine.Win) -> some View {
+        let label = Label {
+            Text(verbatim: win.title)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: win.systemImage)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.accentPrimary)
+        }
+        .accessibilityElement(children: .combine)
+        if let remove = removeAction(for: win) {
+            label.contextMenu {
+                Button("Remove", systemImage: "trash", role: .destructive, action: remove)
+            }
+        } else {
+            label
+        }
+    }
+
+    /// Only a win the user added can be taken back.
+    private func removeAction(for win: WinsEngine.Win) -> (() -> Void)? {
+        guard case .added = win.kind, let onRemove else { return nil }
+        return { onRemove(win) }
+    }
+}
+
+/// A short line or a one-tap suggestion; either adds the win.
+private struct AddWinField: View {
+    let onAdd: (String) -> Void
+
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(spacing: Spacing.sm) {
+                GlassTextField(
+                    placeholder: "Name a win",
+                    text: $text,
+                    icon: nil,
+                    characterLimit: 60,
+                    focus: $isFocused,
+                    label: "Add a win"
+                )
+                .font(AppFont.body)
+                .submitLabel(.done)
+                .onSubmit { submit() }
+                .accessibilityIdentifier("wins-add-field")
+                Button("Add") { submit() }
+                    .font(AppFont.subheadline.weight(.semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .frame(minHeight: Spacing.minimumHitTarget)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("wins-add-save")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.chipSpacing) {
+                    ForEach(WinsEngine.addSuggestions, id: \.self) { suggestion in
+                        GlassChip(verbatim: suggestion, isSelected: false) { onAdd(suggestion) }
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+        .onAppear { isFocused = true }
+    }
+
+    private func submit() {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        onAdd(trimmed)
+    }
+}

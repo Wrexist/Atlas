@@ -505,6 +505,17 @@
         }
       }
     },
+    "%lld wins": {
+      "comment": "Today's wins header count, shown from 3 wins",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vinster"
+          }
+        }
+      }
+    },
     "%lld × %lld reps": {
       "localizations": {
         "sv": {
@@ -595,6 +606,16 @@
         }
       }
     },
+    "Add a win": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till vinst"
+          }
+        }
+      }
+    },
     "Add food": {
       "localizations": {
         "sv": {
@@ -647,6 +668,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mängd %@"
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "comment": "Today's wins: wins past the first five",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "och %lld till"
           }
         }
       }
@@ -982,6 +1014,16 @@
         }
       }
     },
+    "Name a win": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en vinst"
+          }
+        }
+      }
+    },
     "New step unlocked": {
       "localizations": {
         "sv": {
@@ -1078,6 +1120,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vet inte"
+          }
+        }
+      }
+    },
+    "One good thing today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bra sak idag"
           }
         }
       }
@@ -1372,6 +1424,16 @@
         }
       }
     },
+    "Today's wins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens vinster"
+          }
+        }
+      }
+    },
     "Took a walk": {
       "localizations": {
         "sv": {
@@ -1432,6 +1494,16 @@
         }
       }
     },
+    "What felt best?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad kändes bäst?"
+          }
+        }
+      }
+    },
     "Where are you now?": {
       "localizations": {
         "sv": {
@@ -1448,6 +1520,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "Write one line, if you like": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en rad om du vill"
           }
         }
       }
