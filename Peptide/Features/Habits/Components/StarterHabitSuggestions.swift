@@ -94,14 +94,14 @@ struct StarterHabitSuggestions: View {
     }
 }
 
-/// Vertical "quick start" list for the Habits tab's empty state: one row per
-/// starter with an add glyph, so every option is visible without a sideways
-/// scroll. Presentational — the parent supplies `onPick`.
-struct StarterHabitList: View {
-    /// Five rows fill the empty tab without scrolling, so the supplement
-    /// starter is left to Today's chip row, which lists every starter.
-    var templates: [HabitTemplate] = Array(HabitTemplate.starters.prefix(5))
-    let onPick: (HabitTemplate) -> Void
+/// Vertical "quick start" list for the Habits tab's empty state: one row
+/// per featured template with an add glyph, so every option is visible
+/// without a sideways scroll, and a last row into the whole library.
+/// Presentational: the parent adds the habit or opens its editor.
+struct HabitTemplateList: View {
+    var templates: [HabitCatalogTemplate] = HabitTemplateCatalog.featured
+    let onPick: (HabitCatalogTemplate) -> Void
+    let onSeeAll: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -112,26 +112,23 @@ struct StarterHabitList: View {
                 .foregroundStyle(AppColor.textSecondary)
 
             VStack(spacing: 0) {
-                ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
-                    if index > 0 {
-                        Divider()
-                            .overlay(AppColor.glassBorder)
-                            .padding(.horizontal, Spacing.cardPadding)
-                    }
+                ForEach(templates) { template in
                     row(template)
+                    divider
                 }
+                seeAllRow
             }
             .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         }
     }
 
-    /// The schedule only tells starters apart when they differ; the same
-    /// "Daily" under every row was noise.
-    private var showsSchedule: Bool {
-        Set(templates.map(\.schedule)).count > 1
+    private var divider: some View {
+        Divider()
+            .overlay(AppColor.glassBorder)
+            .padding(.horizontal, Spacing.cardPadding)
     }
 
-    private func row(_ template: HabitTemplate) -> some View {
+    private func row(_ template: HabitCatalogTemplate) -> some View {
         Button {
             AppAnimation.with(AppAnimation.springSnappy) { onPick(template) }
         } label: {
@@ -139,14 +136,12 @@ struct StarterHabitList: View {
                 IconTile(template.iconSymbol)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(template.name)
+                    Text(template.title)
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    if showsSchedule {
-                        Text(template.schedule.displayName)
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
+                    Text(template.summary)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
                 }
                 .multilineTextAlignment(.leading)
 
@@ -162,6 +157,30 @@ struct StarterHabitList: View {
             .contentShape(.rect)
         }
         .buttonStyle(.cardPress)
-        .accessibilityLabel("Add habit: \(template.name)")
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(template.opensEditor ? Text("Opens it to check the reminder") : Text("Adds it to your habits"))
+        .accessibilityIdentifier("template-\(template.id)")
+    }
+
+    private var seeAllRow: some View {
+        Button(action: onSeeAll) {
+            HStack(spacing: Spacing.md) {
+                IconTile("square.grid.2x2")
+                Text("See all templates")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Spacing.cardPadding)
+            .padding(.vertical, Spacing.md)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.cardPress)
+        .accessibilityIdentifier("see-all-templates")
     }
 }

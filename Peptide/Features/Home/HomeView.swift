@@ -202,6 +202,8 @@ struct HomeView: View {
         var tomorrow: TrainingWhyEngine.Tomorrow?
         /// Days missed before today, for the welcome-back line.
         var missedDays: [Date] = []
+        /// Today's facts for the wins card and the close.
+        var wins = WinsEngine.Context()
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -344,7 +346,8 @@ struct HomeView: View {
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
             now: nowInput,
             tomorrow: tomorrow,
-            missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : []
+            missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
+            wins: winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -1371,12 +1374,24 @@ struct HomeView: View {
         )
     }
 
-    /// Momentum — goal countdown for users who committed to a target
-    /// date, and the earned Atlas Score (level / tier / progress). The
-    /// goal half is guarded so its header never sits alone when no goal
-    /// date is set.
+    /// Momentum — today's wins first, then the goal countdown for users
+    /// who committed to a target date, and the earned Atlas Score (level /
+    /// tier / progress). The wins live here rather than in a card of their
+    /// own, so Today gains no section. The goal half is guarded so its
+    /// header never sits alone when no goal date is set.
     @ViewBuilder
     private var momentumSection: some View {
+        // Ticks each minute so "Close the day" joins at 19:00 even when
+        // nothing else redraws Today.
+        TimelineView(.everyMinute) { timeline in
+            TodayWinsCard(
+                context: derived.wins,
+                offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
+                onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
+            )
+        }
+        .scrollReveal()
+
         if GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) {
             VStack(spacing: Spacing.sm) {
                 HomeSectionHeader(title: "Your goal", marked: true)
@@ -1470,8 +1485,6 @@ struct HomeView: View {
             return String(localized: "Turn on Weekly recap in Profile")
         case .weeklyRecap where !shouldShowWeeklyRecapOnToday:
             return String(localized: "Shows on Sundays and Mondays")
-        case .momentum where !GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) && dataStore.momentum.score == 0:
-            return String(localized: "Shows once you earn Atlas Score or set a goal date")
         case .overview where !(derived.overview?.hasAnySignal ?? false):
             return String(localized: "Shows once you log a meal, water or a check-in, or set a calorie target")
         case .timeline where derived.timeline.isEmpty:
@@ -1647,6 +1660,55 @@ struct HomeView: View {
         RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }
     }
 
+    /// The wins card's clock; a `--wins-fixture` run sits at 21:00.
+    private func winsMinute(at date: Date) -> Int {
+        #if DEBUG
+        if WinsFixture.isRequested { return WinsFixture.pinnedMinute }
+        #endif
+        return NowActionEngine.minuteOfDay(date)
+    }
+
+    private func asksOneGoodThing(on date: Date, calendar: Calendar) -> Bool {
+        #if DEBUG
+        if WinsFixture.isRequested { return true }
+        #endif
+        return WinsEngine.promptKind(for: date, calendar: calendar) == .oneGoodThing
+    }
+
+    /// Today's wins as facts the day already holds. A past day's card
+    /// doesn't show, so it reads empty there.
+    private func winsContext(
+        checklist: TodayChecklistEngine.State,
+        habits: HabitsHeroSnapshot,
+        workoutDone: Bool,
+        on day: Date
+    ) -> WinsEngine.Context {
+        guard isViewingToday else { return WinsEngine.Context() }
+        let calendar = Calendar.current
+        let consumption = dataStore.consumption(for: day)
+        let targets = dataStore.profile.nutritionTargets
+        let lastNight = recentNights.last(where: { calendar.isDate($0.end, inSameDayAs: day) })
+        let plan = EveningClose.plan(for: day, calendar: calendar)
+        var context = WinsEngine.Context()
+        context.workoutDone = workoutDone
+        // No workout today, no record set today: skips the fetch.
+        context.personalRecordSet = workoutDone
+            && WinsEngine.personalRecordSet(dataStore.personalRecordsForBackup(), on: day, calendar: calendar)
+        context.proteinTargetHit = WinsEngine.proteinTargetHit(eatenG: consumption.proteinG, targetG: targets?.proteinG)
+        context.caloriesInRange = WinsEngine.caloriesInRange(eaten: consumption.caloriesKcal, target: targets?.calories)
+        context.waterTargetHit = checklist.tracksWater && checklist.isDone(.water)
+        context.stepsTargetHit = checklist.steps != nil && checklist.isDone(.steps)
+        context.inBedByPlan = WinsEngine.inBedByPlan(
+            closedOn: plan?.closedOn, plannedBedtime: plan?.bedtimeMinute, sleepStart: lastNight?.start, calendar: calendar
+        )
+        context.firstMealLogged = !checklist.loggedMeals.isEmpty
+        context.habitsDone = habits.items.filter(\.isCompleted).map { item in
+            WinsEngine.Context.DoneHabit(id: item.habit.id, name: item.habit.name, systemImage: item.habit.iconSymbol)
+        }
+        context.workoutPlanned = checklist.isTrainingDay
+        return context
+    }
+
     /// Fridge boxes still good on `day`, soonest eat-by first, by name.
     private func freshBoxes(on day: Date) -> [CloseDaySheet.Option] {
         let prep = WeeklyPrepStore.shared
@@ -1735,7 +1797,9 @@ struct HomeView: View {
                 schedule: work,
                 on: tomorrow,
                 calendar: calendar
-            )
+            ),
+            wins: WinsEngine.wins(derived.wins, added: WinsJournalStore.shared.day(on: now)?.added ?? []),
+            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar)
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder;

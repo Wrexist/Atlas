@@ -712,6 +712,41 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Today's wins with two wins the user added and the evening's Close
+    /// the day, then the close opening on those wins in one line and "One
+    /// good thing today" with a win picked, in English and Swedish.
+    /// `--wins-fixture` seeds the wins, pins the card at 21:00 and
+    /// asks for the one good thing whatever the weekday.
+    func test_captureTodayWins() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("wins-card", named: "today-wins-\(run.name)")
+            let close = app.buttons["wins-close-day"].firstMatch
+            reveal(close)
+            close.tap()
+            let wins = app.descendants(matching: .any)["close-day-wins"].firstMatch
+            XCTAssertTrue(wins.waitForExistence(timeout: 5), "The close didn't open on today's wins")
+            capture(named: "today-wins-close-\(run.name)")
+            // A win picked as the good thing, so the capture shows the
+            // filled field and the selected chip.
+            let suggestion = app.buttons["close-day-good-thing-suggestion"].firstMatch
+            XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "No suggestion chip under the good-thing field")
+            reveal(suggestion)
+            suggestion.tap()
+            XCTAssertTrue(suggestion.isSelected, "The tapped suggestion didn't show as picked")
+            capture(named: "today-wins-good-thing-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// Rest and recovery: the close after a late shift, last night's note
     /// on the morning's Now card, the minimum day's own part, leftover
     /// boxes after a serving, the next blood test and the Away kit.
@@ -2178,6 +2213,91 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "life-reminders-\(run.name)-05-edit")
             app.swipeUp()
             capture(named: "life-reminders-\(run.name)-06-edit-bottom")
+            app.terminate()
+        }
+    }
+
+    /// The template library: the add menu's first item, the gallery's top
+    /// with its 3-to-5 line, Floss opened in the editor with Before bed
+    /// chosen, the Home group (the fixture's bed sheets show as added), and
+    /// the empty Habits tab's featured templates.
+    func test_captureHabitTemplates() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "add": "Lägg till", "fromTemplates": "Från mallar", "templates": "Mallar",
+              "new": "Ny vana", "beforeBed": "Påminn mig före läggdags", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "add": "Add", "fromTemplates": "From templates", "templates": "Templates",
+              "new": "New habit", "beforeBed": "Remind me before bed", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "add": "Add", "fromTemplates": "From templates", "templates": "Templates",
+              "new": "New habit", "beforeBed": "Remind me before bed", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let fromTemplates = app.buttons[label("fromTemplates")].firstMatch
+            XCTAssertTrue(fromTemplates.waitForExistence(timeout: 5), "The add menu has no From templates")
+            capture(named: "habit-templates-\(run.name)-00-menu")
+
+            fromTemplates.tap()
+            XCTAssertTrue(app.navigationBars[label("templates")].waitForExistence(timeout: 5), "From templates didn't open the library")
+            capture(named: "habit-templates-\(run.name)-01-gallery")
+
+            // Evening comes before Home, so Floss is opened on the way
+            // down; coming back up leaves tiles under the title bar.
+            // The grid is lazy: at large text Floss doesn't exist until
+            // scrolled to, and a frame read mid-scroll can be a neighbour's.
+            let floss = app.buttons["template-floss"].firstMatch
+            // Tap it where scrolling found it: a drag inside the sheet
+            // left its reported frame behind and the tap missed.
+            XCTAssertTrue(findByScrolling(floss), "The gallery has no Floss")
+            floss.tap()
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
+            let beforeBed = app.buttons[label("beforeBed")].firstMatch
+            revealByMargin(beforeBed)
+            // The chip's selected trait doesn't always reach XCUI, so the
+            // shot is the check that Before bed is chosen.
+            capture(named: "habit-templates-\(run.name)-02-floss")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let home = app.descendants(matching: .any)["template-group-home"].firstMatch
+            reveal(home)
+            let sheets = app.buttons["template-bed-sheets"].firstMatch
+            reveal(sheets)
+            // Lift the group's heading to the top so the shot shows Home.
+            // From the side margin: a drag that starts on a tile opens it.
+            if home.frame.minY > height * 0.35 {
+                let window = app.windows.firstMatch
+                let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(
+                    CGVector(dx: 0, dy: -(home.frame.minY - height * 0.18))
+                ), withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            capture(named: "habit-templates-\(run.name)-03-home")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let emptyTab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(emptyTab.waitForExistence(timeout: 10))
+            emptyTab.tap()
+            let seeAll = app.buttons["see-all-templates"].firstMatch
+            XCTAssertTrue(findByScrolling(seeAll), "The empty Habits tab didn't list templates")
+            capture(named: "habit-templates-\(run.name)-04-empty")
             app.terminate()
         }
     }
