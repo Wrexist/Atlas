@@ -225,6 +225,10 @@ struct WatchData: Codable, Equatable, Sendable {
     /// Today's meal and workout times, for the complications' Smart
     /// Stack relevance. Nil from an older phone build.
     let dayPlan: WidgetDayPlan?
+    /// Today's energy and its expected curve to bedtime, so the Energy
+    /// complication steps along it between pushes. Nil from an older phone
+    /// build and before the phone has worked energy out today.
+    let energy: EnergyWidgetSnapshot?
 
     var compliance: Double {
         totalToday > 0 ? Double(completedToday) / Double(totalToday) : 0
@@ -258,7 +262,8 @@ struct WatchData: Codable, Equatable, Sendable {
         syncedWorkoutIDs: [UUID]? = nil,
         accent: ThemeAccent? = nil,
         biologicalAge: WatchBiologicalAgeSnapshot? = nil,
-        dayPlan: WidgetDayPlan? = nil
+        dayPlan: WidgetDayPlan? = nil,
+        energy: EnergyWidgetSnapshot? = nil
     ) {
         self.todayEntries = todayEntries
         self.completedToday = completedToday
@@ -288,6 +293,7 @@ struct WatchData: Codable, Equatable, Sendable {
         self.accent = accent
         self.biologicalAge = biologicalAge
         self.dayPlan = dayPlan
+        self.energy = energy
     }
 
     init(from decoder: Decoder) throws {
@@ -320,6 +326,8 @@ struct WatchData: Codable, Equatable, Sendable {
         accent = try c.decodeIfPresent(ThemeAccent.self, forKey: .accent)
         biologicalAge = try c.decodeIfPresent(WatchBiologicalAgeSnapshot.self, forKey: .biologicalAge)
         dayPlan = try c.decodeIfPresent(WidgetDayPlan.self, forKey: .dayPlan)
+        // An unreadable curve shouldn't cost the rest of the snapshot.
+        energy = try? c.decodeIfPresent(EnergyWidgetSnapshot.self, forKey: .energy)
     }
 
     /// The same snapshot with a new dose list — what an optimistic Watch
@@ -371,13 +379,15 @@ struct WatchData: Codable, Equatable, Sendable {
 
     /// Whether moving from `previous` to this snapshot changes what the
     /// complications are mostly glanced at for: the dose count, a workout
-    /// starting or ending, or a new Biological Age. Set edits mid-workout
-    /// don't count.
+    /// starting or ending, a new Biological Age, or a new energy curve
+    /// (the phone only sends one when it moved; see
+    /// `DataStore.updateWatchEnergy`). Set edits mid-workout don't count.
     func changesComplications(from previous: WatchData) -> Bool {
         completedToday != previous.completedToday
             || totalToday != previous.totalToday
             || workout?.sessionId != previous.workout?.sessionId
             || biologicalAge != previous.biologicalAge
+            || energy != previous.energy
     }
 
     /// A workout whose last push is this old ended without its final
@@ -452,6 +462,7 @@ struct WatchData: Codable, Equatable, Sendable {
         case accent
         case biologicalAge
         case dayPlan
+        case energy
     }
 
     static let empty = WatchData(

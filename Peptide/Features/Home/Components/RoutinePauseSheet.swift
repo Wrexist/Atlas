@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Pause for sickness, travel or time off, turned on by the user, never
+/// Pause for sickness, an injury, travel or time off, turned on by the user, never
 /// guessed. Meal, weigh-in, workout, habit, supplement, fridge, prep box
 /// and Sunday reminders hold until the day picked; dose reminders keep
 /// ringing. Opened from Settings → Reminders and the evening close.
@@ -12,6 +12,8 @@ struct RoutinePauseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var reason: RoutinePause.Reason = .sick
+    /// Where it hurts, for an injury; nil pauses training like sickness.
+    @State private var area: RoutinePause.InjuryArea?
     @State private var days = PauseEngine.defaultDays
     @State private var untilTurnedOn = false
 
@@ -23,6 +25,7 @@ struct RoutinePauseSheet: View {
                     runningCard(pause)
                 } else {
                     reasonSection
+                    if reason == .injured { areaSection }
                     lengthSection
                 }
             }
@@ -44,7 +47,7 @@ struct RoutinePauseSheet: View {
             Text("Pause")
                 .font(AppFont.title3)
                 .foregroundStyle(AppColor.textPrimary)
-            Text("Sick, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.")
+            Text("Sick, injured, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -65,11 +68,37 @@ struct RoutinePauseSheet: View {
             chips {
                 ForEach(RoutinePause.Reason.allCases, id: \.self) { option in
                     GlassChip(option.title, icon: option.systemImage, isSelected: reason == option) {
-                        reason = option
+                        AppAnimation.with(AppAnimation.springSmooth) { reason = option }
                     }
                 }
             }
         }
+    }
+
+    /// An injury placed on one area keeps the rest of training going: the
+    /// plan and the session builder leave that area out until a week after.
+    private var areaSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Where")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            FlowLayout(spacing: Spacing.chipSpacing) {
+                ForEach(RoutinePause.InjuryArea.allCases, id: \.self) { option in
+                    GlassChip(option.title, isSelected: area == option) {
+                        area = area == option ? nil : option
+                    }
+                    .accessibilityIdentifier("pause-area-\(option.rawValue)")
+                }
+            }
+            (area == nil
+                ? Text("Pick an area to keep training the rest of your body. Without one, training rests too.")
+                : Text("Training goes on around it. The plan and the session builder leave it out until a week after you're back."))
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .transition(.opacity)
     }
 
     private var lengthSection: some View {
@@ -138,7 +167,7 @@ struct RoutinePauseSheet: View {
         } else {
             PrimaryCTAButton(title: "Pause reminders", icon: "pause.fill") {
                 Haptics.success()
-                dataStore.startPause(reason, days: chosenDays, startsTomorrow: startsTomorrow)
+                dataStore.startPause(reason, area: reason == .injured ? area : nil, days: chosenDays, startsTomorrow: startsTomorrow)
                 dismiss()
             }
             .accessibilityIdentifier("pause-start")
@@ -165,6 +194,7 @@ extension RoutinePause.Reason {
         case .sick: "Sick"
         case .travel: "Travel"
         case .timeOff: "Time off"
+        case .injured: "Injured"
         }
     }
 
@@ -173,6 +203,19 @@ extension RoutinePause.Reason {
         case .sick: "bed.double.fill"
         case .travel: "airplane"
         case .timeOff: "sun.max.fill"
+        case .injured: "bandage.fill"
+        }
+    }
+}
+
+extension RoutinePause.InjuryArea {
+    var title: LocalizedStringKey {
+        switch self {
+        case .shoulder: "Shoulder"
+        case .armWrist: "Arm or wrist"
+        case .back: "Back or neck"
+        case .hipKnee: "Hip or knee"
+        case .ankle: "Ankle or foot"
         }
     }
 }

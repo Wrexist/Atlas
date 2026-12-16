@@ -1,13 +1,19 @@
 import Foundation
 
-/// A pause the user turns on himself when sick, travelling or off: the
+/// A pause the user turns on himself when sick, injured, travelling or off: the
 /// routine reminders hold until `resumeAt`, and paused days count neither
 /// for nor against the minimum day or a streak. Never guessed: a wrong
 /// automatic pause would mute reminders without anyone noticing. Dose
 /// reminders are never part of it.
 struct RoutinePause: Codable, Equatable, Sendable {
     enum Reason: String, Codable, CaseIterable, Sendable {
-        case sick, travel, timeOff
+        case sick, travel, timeOff, injured
+    }
+
+    /// The part of the body an injury keeps out of training. Training
+    /// goes on around it: only the muscles it moves rest.
+    enum InjuryArea: String, Codable, CaseIterable, Sendable {
+        case shoulder, armWrist, back, hipKnee, ankle
     }
 
     var reason: Reason
@@ -22,9 +28,11 @@ struct RoutinePause: Codable, Equatable, Sendable {
     var dayKeys: Set<String>
     /// The newer pause wins a sync, like the work hours.
     var updatedAt: Date
+    /// Set only for an injury the user placed; nil rests the whole routine.
+    var area: InjuryArea? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case reason, start, resumeAt, dayKeys, updatedAt
+        case reason, start, resumeAt, dayKeys, updatedAt, area
     }
 
     /// Sorted, so equal values encode to equal bytes and the profile blob
@@ -36,5 +44,6 @@ struct RoutinePause: Codable, Equatable, Sendable {
         try container.encode(resumeAt, forKey: .resumeAt)
         try container.encode(dayKeys.sorted(), forKey: .dayKeys)
         try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encodeIfPresent(area, forKey: .area)
     }
 }

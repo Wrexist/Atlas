@@ -103,6 +103,7 @@ extension BiologyBriefEngine {
         case .sick:    "sick"
         case .travel:  "travelling"
         case .timeOff: "time off"
+        case .injured: "injured"
         }
     }
 

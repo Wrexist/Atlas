@@ -44,6 +44,8 @@ struct TrainOverviewView: View {
     /// Working sets per muscle since Monday, for the sets-vs-target line
     /// under the map. Memoised with `frequencies`.
     @State private var weeklySets: [SessionBuilderEngine.Target: Int] = [:]
+    /// "Fresh today": recovered muscles and the ones still recovering.
+    @State private var freshMuscles: FreshMusclesEngine.Summary?
     @AppStorage("experienceLevel") private var storedExperience = "beginner"
     /// The day the cached engine output was built for, so a tab left open
     /// across midnight (or a Monday) rebuilds instead of showing yesterday.
@@ -69,11 +71,10 @@ struct TrainOverviewView: View {
     @SceneStorage("train.overview.details") private var showsTrainingDetails = false
     @State private var showsMapInfo = false
     @State private var bodyFacing: BodyFacing = .both
-    @State private var showsSessionBuilder = false
-    /// The muscle Today's plan picked for the builder Today asked for;
-    /// nil when the user opened it here.
-    @State private var builderFocus: SessionBuilderEngine.Target?
-    @State private var builderMinutes: Int?
+    /// The open session builder: the muscle Today's plan or the fresh
+    /// card picked and the minutes Today asked for; nil fields when the
+    /// user opened it here.
+    @State private var builderRequest: BuilderRequest?
     /// The builder's routine, started once its sheet has finished dismissing.
     @State private var builtWorkout: (routine: Routine, linksRoutine: Bool)?
 
@@ -122,6 +123,12 @@ struct TrainOverviewView: View {
                 }
                 startWorkoutButton
                     .sectionAppear(index: 1)
+                if let freshMuscles, sessionService.activeSession == nil {
+                    FreshMusclesCard(summary: freshMuscles) { target in
+                        builderRequest = BuilderRequest(focus: target)
+                    }
+                    .sectionAppear(index: 1)
+                }
                 CalisthenicsTrainSection(history: allSessions)
                     .sectionAppear(index: 1)
                 recentWorkoutsCard
@@ -153,18 +160,18 @@ struct TrainOverviewView: View {
         .onChange(of: appState?.pendingSessionBuilder ?? false, initial: true) { _, pending in
             guard pending else { return }
             appState?.pendingSessionBuilder = false
-            builderFocus = appState?.pendingSessionBuilderFocus
-            builderMinutes = appState?.pendingSessionBuilderMinutes
+            builderRequest = BuilderRequest(
+                focus: appState?.pendingSessionBuilderFocus,
+                minutes: appState?.pendingSessionBuilderMinutes
+            )
             appState?.pendingSessionBuilderFocus = nil
             appState?.pendingSessionBuilderMinutes = nil
-            showsSessionBuilder = true
         }
-        .sheet(isPresented: $showsSessionBuilder, onDismiss: {
-            builderFocus = nil
-            builderMinutes = nil
-            startBuiltWorkout()
-        }) {
-            SessionBuilderSheet(initialFocus: builderFocus, initialMinutes: builderMinutes) { routine, linksRoutine in
+        // An item sheet, so the focus travels with the presentation: with
+        // a Bool the sheet could build before the focus state landed and
+        // open with no muscle picked.
+        .sheet(item: $builderRequest, onDismiss: startBuiltWorkout) { request in
+            SessionBuilderSheet(initialFocus: request.focus, initialMinutes: request.minutes) { routine, linksRoutine in
                 builtWorkout = (routine, linksRoutine)
             }
         }
@@ -187,12 +194,20 @@ struct TrainOverviewView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in refreshIfDayChanged() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshIfDayChanged() }
+            if phase == .active {
+                refreshIfDayChanged()
+                refreshFreshMuscles()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         }
         .onChange(of: dataStore.profile.program) { _, _ in refreshPlannedDeload() }
+        // Readiness and Health's runs land a moment after launch; the card
+        // re-reads them so it agrees with the builder it opens.
+        .onChange(of: sessionService.readiness.level) { _, _ in refreshFreshMuscles() }
+        .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
+        .onChange(of: dataStore.profile.routinePause) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
         .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }
@@ -277,7 +292,7 @@ struct TrainOverviewView: View {
     @ViewBuilder
     private var startWorkoutButton: some View {
         if sessionService.activeSession == nil {
-            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)
+            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions, pause: dataStore.profile.routinePause)
             VStack(spacing: Spacing.sm) {
                 if let nextRoutine {
                     PrimaryCTAButton(title: "Start \(nextRoutine.name)", icon: "play.fill", shape: .rounded) {
@@ -306,7 +321,7 @@ struct TrainOverviewView: View {
     private var planWorkoutCTA: some View {
         PrimaryCTAButton(title: "Plan a workout", icon: "wand.and.stars", shape: .rounded) {
             Haptics.impact(.medium)
-            showsSessionBuilder = true
+            builderRequest = BuilderRequest()
         }
         .accessibilityIdentifier("train-build-workout")
     }
@@ -331,7 +346,7 @@ struct TrainOverviewView: View {
         if showsPlan {
             GlassButton(title: "Plan a workout", icon: "wand.and.stars", style: .secondary, fillsRow: true) {
                 Haptics.impact(.medium)
-                showsSessionBuilder = true
+                builderRequest = BuilderRequest()
             }
             .accessibilityIdentifier("train-build-workout")
         }
@@ -346,14 +361,29 @@ struct TrainOverviewView: View {
         planned id: UUID?,
         from routines: [Routine],
         history: [WorkoutSession],
+        pause: RoutinePause? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> Routine? {
+        let routine: Routine?
         if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }),
            !history.contains(where: { $0.routineID == id && calendar.isDate($0.startedAt, inSameDayAs: now) }) {
-            return planned
+            routine = planned
+        } else {
+            routine = suggestedRoutine(from: routines, history: history, on: now, calendar: calendar)
         }
-        return suggestedRoutine(from: routines, history: history, on: now, calendar: calendar)
+        guard let routine, !hitsInjury(routine, pause: pause, now: now, calendar: calendar) else { return nil }
+        return routine
+    }
+
+    /// True when `routine` leans on an area an injury keeps resting, so no
+    /// surface offers it and the day's plan trains around the injury.
+    static func hitsInjury(_ routine: Routine, pause: RoutinePause?, now: Date, calendar: Calendar) -> Bool {
+        let resting = InjuryEngine.restingTargets(pause, now: now, calendar: calendar)
+        guard !resting.isEmpty else { return false }
+        let library = ExerciseLibrary.shared
+        let trains = Set(routine.exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
+        return InjuryEngine.routineHitsInjury(trains: trains, resting: resting)
     }
 
     /// The routine usually trained on `day`'s weekday (see
@@ -439,9 +469,31 @@ struct TrainOverviewView: View {
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
         weeklySets = WeeklySetTargetEngine.weeklySets(from: sessions, library: library)
+        refreshFreshMuscles()
         refreshPlannedDeload()
         plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         refreshedDay = Calendar.current.startOfDay(for: .now)
+    }
+
+    /// Read as the session builder reads it, so a chip opens a builder that
+    /// agrees the muscle is fresh. Muscles recover by the hour, so this
+    /// also runs each time the app comes forward.
+    private func refreshFreshMuscles() {
+        let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
+        let recovery = MuscleRecoveryEngine.recovery(
+            from: allSessions,
+            library: library,
+            readiness: adapts ? sessionService.readiness.level : nil,
+            cardio: dataStore.recentRunsAndRides ?? []
+        )
+        let resting = InjuryEngine.restingTargets(dataStore.profile.routinePause, now: .now, calendar: .current)
+        let states = SessionBuilderEngine.states(
+            recovery: InjuryEngine.applying(resting, to: recovery),
+            weekly: WeeklyMuscleHeatmap.frequencies(from: allSessions, library: library)
+        )
+        AppAnimation.with(AppAnimation.springSmooth) {
+            freshMuscles = FreshMusclesEngine.fixture ?? FreshMusclesEngine.summary(states: states)
+        }
     }
 
     private func refreshIfDayChanged() {
@@ -695,9 +747,15 @@ struct TrainOverviewView: View {
         }
     }
 
+    struct BuilderRequest: Identifiable {
+        let id = UUID()
+        var focus: SessionBuilderEngine.Target?
+        var minutes: Int?
+    }
+
     private var quickStartRoutines: [Routine] {
         // Without the routine the primary button already offers.
-        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)?.id
+        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions, pause: dataStore.profile.routinePause)?.id
         let own = routineStore.routines.filter { !$0.exercises.isEmpty && $0.id != suggested }
         guard own.isEmpty else { return Array(own.prefix(Self.quickStartCount)) }
         return Self.starterRoutines

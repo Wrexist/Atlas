@@ -37,6 +37,7 @@ enum PauseEngine {
     /// running now had planned from the first day on are replaced.
     static func start(
         _ reason: RoutinePause.Reason,
+        area: RoutinePause.InjuryArea? = nil,
         days: Int,
         startsTomorrow: Bool = false,
         now: Date,
@@ -55,7 +56,8 @@ enum PauseEngine {
             start: startsTomorrow ? first : now,
             resumeAt: resumeDay(startsTomorrow: startsTomorrow, days: length, now: now, calendar: calendar),
             dayKeys: earlier.union(covered),
-            updatedAt: now
+            updatedAt: now,
+            area: reason == .injured ? area : nil
         )
     }
 

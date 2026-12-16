@@ -1759,6 +1759,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The coaching card's morning paragraph under the At a glance trio,
+    /// in Swedish light/dark, English and at AX XXXL.
+    func test_captureMorningBrief() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let card = app.descendants(matching: .any)["coaching-card"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                attach(card.screenshot(), named: "brief-\(run.name)-01-card")
+            }
+            capture(named: "brief-\(run.name)-02-today")
+            app.terminate()
+        }
+    }
+
     /// The morning sleep sheet: mid-charge, settled, and scrolled to the
     /// night card, in Swedish light/dark, English and at AX XXXL.
     func test_captureMorningSleep() {
@@ -2956,6 +2984,38 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The week's energy balance line under the day's macros on Meals,
+    /// from the seeded six past days; Swedish dark and light, English dark
+    /// and the largest accessibility size.
+    func test_captureEnergyBalance() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let line = app.buttons["meals-energy-balance"]
+            XCTAssertTrue(line.waitForExistence(timeout: 10))
+            if !line.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "balance-\(variant.name)-01-meals")
+            line.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "balance-\(variant.name)-02-targets")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.
@@ -4122,5 +4182,113 @@ final class ScreenshotTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// The pause sheet with "Injured" picked and an area chosen, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureInjuryPause() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let profile = app.buttons["open-profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let settings = app.buttons["open-settings"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            settings.tap()
+            let row = app.buttons["settings-pause"].firstMatch
+            XCTAssertTrue(findByScrolling(row), "pause row not found")
+            row.tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            capture(named: "injury-\(run.name)-00-sheet")
+            let injured = app.buttons.matching(NSPredicate(format: "label IN %@", ["Injured", "Skadad"])).firstMatch
+            XCTAssertTrue(injured.waitForExistence(timeout: 5))
+            injured.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-01-injured")
+            let knee = app.buttons["pause-area-hipKnee"].firstMatch
+            if findByScrolling(knee) { knee.tap() }
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-02-area")
+            app.terminate()
+        }
+    }
+
+    /// Train's "Fresh today" card, and the builder a chip opens, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureFreshMuscles() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments + ["--fresh-muscles-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "fresh-\(run.name)-00-train")
+            let card = app.descendants(matching: .any)["fresh-muscles"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "fresh-\(run.name)-01-card")
+                let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fresh-'")).firstMatch
+                if chip.exists {
+                    chip.tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                    capture(named: "fresh-\(run.name)-02-builder")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// Today's Health monitor on a morning breathing rate sits above the
+    /// user's range: the extra tile next to HRV, RHR and sleep. Swedish
+    /// dark and light, English dark and the largest accessibility size.
+    func test_captureHealthMonitor() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let monitor = app.otherElements["health-monitor"]
+            var swipes = 0
+            while !(monitor.exists && monitor.isHittable) && swipes < 14 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(monitor.exists)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "monitor-\(variant.name)-01-today")
+            app.terminate()
+        }
     }
 }

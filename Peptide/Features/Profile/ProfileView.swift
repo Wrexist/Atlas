@@ -158,6 +158,7 @@ struct ProfileView: View {
                             .foregroundStyle(AppColor.textPrimary)
                     }
                     .accessibilityLabel("Settings")
+                    .accessibilityIdentifier("open-settings")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

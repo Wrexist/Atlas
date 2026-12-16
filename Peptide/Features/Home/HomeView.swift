@@ -1167,10 +1167,12 @@ struct HomeView: View {
             // cross-fades in rather than swapping text in place.
             CoachingCard(
                 message: reason.message,
-                rephrasedBody: derived.coachingFacts.flatMap { summaryService.text(for: $0) },
+                rephrasedBody: morningBrief(for: reason.message)
+                    ?? derived.coachingFacts.flatMap { summaryService.text(for: $0) },
                 onAction: isViewingToday ? { handleCoachingAction($0, proxy: proxy) } : nil
             )
                 .id(reason.message.title)
+                .accessibilityIdentifier("coaching-card")
                 .transition(.opacity.combined(with: .scale(0.98)))
                 .sectionAppear(index: appearIndex)
                 .task(id: derived.coachingFacts) {
@@ -1499,7 +1501,7 @@ struct HomeView: View {
     /// grid) when there's not enough HealthKit history to render a
     /// meaningful range.
     private var healthMonitorSection: some View {
-        HealthMonitorGrid(snapshot: healthRange)
+        HealthMonitorGrid(snapshot: healthRange, unit: dataStore.profile.bodyMetrics.unit)
             .scrollReveal()
     }
 
@@ -1526,7 +1528,7 @@ struct HomeView: View {
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
             return String(localized: "Needs Apple Health")
-        case .healthMonitor where healthRange.hrv == nil && healthRange.rhr == nil && healthRange.sleep == nil:
+        case .healthMonitor where healthRange.isEmpty:
             return String(localized: "Shows after a week of Apple Health data")
         default:
             return nil
@@ -1802,7 +1804,9 @@ struct HomeView: View {
         let work = dataStore.profile.workSchedule
         // A paused day, or one whose work leaves no room for a session,
         // starts as rest.
-        let trainingTomorrow = !TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+        let pausedTomorrow = TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+            && !InjuryEngine.trainsAround(dataStore.profile.routinePause)
+        let trainingTomorrow = !pausedTomorrow
             && TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
@@ -1989,7 +1993,9 @@ struct HomeView: View {
     /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
     private func nextRoutine(on day: Date) -> Routine? {
-        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        let routine = TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        guard let routine, !TrainOverviewView.hitsInjury(routine, pause: dataStore.profile.routinePause, now: day, calendar: .current) else { return nil }
+        return routine
     }
 
     private func handleNowAction(_ kind: NowActionEngine.Kind) {
@@ -2461,6 +2467,26 @@ struct HomeView: View {
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
+    /// The morning's paragraph tying last night to the card's advice, in
+    /// place of the advice alone. Only for the recovery and sleep messages:
+    /// a task card (habits due, connect Health) keeps its own line.
+    private func morningBrief(for message: CoachingMessageEngine.CoachingMessage) -> String? {
+        switch message.kind {
+        case .strongRecovery, .weakRecovery, .shortSleep, .onTrack: break
+        case .welcome, .connectHealth, .other, .catchUp, .habitsDue, .weeklyReview, .selfCompassion, .sleepMood: return nil
+        }
+        // The capture runs at any hour, so it reads a demo morning.
+        let demo = ScreenshotMode.shared.isEnabled ? MorningBriefEngine.demoMorning(on: Date()) : nil
+        return MorningBriefEngine.paragraph(.init(
+            now: demo?.now ?? Date(),
+            lastNight: demo?.night ?? recentNights.last,
+            sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+            recovery: heroSnapshot.recoveryComponents,
+            advice: message.body,
+            advicePushes: message.kind == .strongRecovery
+        ))
+    }
+
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
         OnDeviceSummaryEngine.coaching(reason.message, context: buildCoachingContext())
     }
@@ -2517,6 +2543,7 @@ struct HomeView: View {
             recordEnergyCheckIn(snapshot.energyDay)
             if let day = snapshot.energyDay { EnergyHistory.record(day, on: day.wake) }
             EnergyWidgetPublisher.publish(snapshot.energyDay)
+            dataStore.updateWatchEnergy(snapshot.energyDay)
             await EnergyDipReminderScheduler.reconcile(day: snapshot.energyDay, pause: dataStore.profile.routinePause)
         }
         await presentMorningSleepIfNew()
@@ -2733,7 +2760,7 @@ struct HomeView: View {
         // "Sync complete" only when the refresh brought something new.
         // Firing on any non-empty result announced a sync on every tab
         // return, and stacked on top of an achievement toast.
-        let hasData = healthRange.hrv != nil || healthRange.rhr != nil || healthRange.sleep != nil
+        let hasData = !healthRange.isEmpty
         defer { if hasData { hasLoadedHealthRange = true } }
         if hasData && hasLoadedHealthRange && healthRange != previous && achievementService.latestUnlock == nil {
             showSyncToast = true
