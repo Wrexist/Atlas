@@ -263,4 +263,23 @@ final class DailyReminderSchedulerTests: XCTestCase {
         XCTAssertNil(diveRest(on: monday(17), dives: [workout(.swimming, endingAt: monday(9))], now: monday(10)))
         XCTAssertNil(diveRest(on: monday(17), dives: [workout(.diving, endingAt: monday(9))], plansDay: false, now: monday(10)))
     }
+
+    // MARK: - Rest or walk day
+
+    func test_restOrWalkDayToday_quietsTheWorkoutReminderEvenAfterTrainWasPicked() {
+        let rest = DailyReminderScheduler.plannedRest(
+            for: monday(17), closed: false, dives: [], plansDay: true, restAdvised: true, now: monday(8), calendar: calendar
+        )
+        XCTAssertEqual(rest, true)
+        XCTAssertTrue(DailyReminderScheduler.isAlreadyDone(
+            .workout, day: monday(17), profile: .fresh, trainedDays: [], plannedRest: rest, calendar: calendar
+        ))
+    }
+
+    func test_restOrWalkDayToday_leavesTomorrowsReminder() {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: monday(17)) ?? monday(17)
+        XCTAssertNil(DailyReminderScheduler.plannedRest(
+            for: tomorrow, closed: nil, dives: [], plansDay: true, restAdvised: true, now: monday(8), calendar: calendar
+        ))
+    }
 }

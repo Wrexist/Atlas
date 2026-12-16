@@ -1778,7 +1778,8 @@ struct HomeView: View {
         context.habitsDone = habits.items.filter(\.isCompleted).map { item in
             WinsEngine.Context.DoneHabit(id: item.habit.id, name: item.habit.name, systemImage: item.habit.iconSymbol)
         }
-        context.workoutPlanned = checklist.isTrainingDay
+        // A rest or walk day suggests the walk, as the Now card does.
+        context.workoutPlanned = checklist.isTrainingDay && !DailyReminderScheduler.isRestAdvised(dataStore: dataStore)
         return context
     }
 
@@ -1965,7 +1966,9 @@ struct HomeView: View {
         input.isPaused = TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
         input.workoutDone = workoutDone
         input.workoutPlanned = checklist?.isTrainingDay ?? false
-        input.plannedRest = EveningClose.plannedRest(for: day, calendar: calendar) == true
+        // A rest or walk day from raised overnight readings is a rest day
+        // too: resting as asked never costs the Move part.
+        input.plannedRest = DailyReminderScheduler.plannedRest(for: day, dataStore: dataStore, calendar: calendar) == true
         input.steps = checklist?.steps
         input.stepGoal = checklist?.stepGoal ?? StepGoalEngine.defaultGoal
         input.proteinEatenG = consumption.proteinG
@@ -2735,12 +2738,19 @@ struct HomeView: View {
               !isPresentingSheet,
               !Self.isAnotherPromptShowing
         else { return }
+        // This morning's readings, so the sheet's line agrees with the
+        // Now card's lighter day; the wait can let another prompt in.
+        await sessionService.refreshReadiness()
+        guard appState.selectedTab == .today, !isPresentingSheet, !Self.isAnotherPromptShowing else { return }
         MorningSleepLedger.markShown(night)
         morningSummary = MorningSleepEngine.summary(
             night: night,
             // The energy ring's own number, so the sheet and Today agree.
             energy: heroSnapshot.energy.isAvailable ? heroSnapshot.energy.displayPercent : nil,
-            targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+            targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+            // The same lighter day the Now card plans from, once Health's
+            // readings for this morning are in.
+            lighterDay: sessionService.lighterDay
         )
     }
 

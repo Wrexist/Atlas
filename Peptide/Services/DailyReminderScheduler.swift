@@ -124,6 +124,7 @@ enum DailyReminderScheduler {
         }
         budgetCounts[.daily] = planned.count
         let dives = dataStore.recentDives
+        let restAdvisedToday = isRestAdvised(dataStore: dataStore, calendar: calendar)
         let supplementReminders = SupplementEngine.reminderPlan(
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
             limit: NotificationService.budgetRoom(for: .supplement, pending: budgetCounts),
@@ -136,7 +137,8 @@ enum DailyReminderScheduler {
             isTrainingOff: { day in
                 Self.isTrainingOff(
                     day, profile: profile, trainingWeekdays: trainingWeekdays,
-                    trainedDays: trainedDays, thisWeek: thisWeek, dives: dives, calendar: calendar
+                    trainedDays: trainedDays, thisWeek: thisWeek, dives: dives,
+                    restAdvisedToday: restAdvisedToday, calendar: calendar
                 )
             }
         )
@@ -236,16 +238,25 @@ enum DailyReminderScheduler {
     /// The evening close's pick for `day` (see `EveningClose.plannedRest`),
     /// or rest once a dive ended today: the dive day quiets today's
     /// workout reminder the way "Not today" does, while Today plans the
-    /// day around it (`TrainingPreferences.plansDay`).
+    /// day around it (`TrainingPreferences.plansDay`). A rest or walk day
+    /// from two nights of raised readings quiets it too: the Now card
+    /// asks for no workout then.
     static func plannedRest(for day: Date, dataStore: DataStore, now: Date = Date(), calendar: Calendar) -> Bool? {
         plannedRest(
             for: day,
             closed: EveningClose.plannedRest(for: day, calendar: calendar),
             dives: dataStore.recentDives,
             plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true,
+            restAdvised: calendar.isDate(day, inSameDayAs: now) && isRestAdvised(dataStore: dataStore, now: now, calendar: calendar),
             now: now,
             calendar: calendar
         )
+    }
+
+    /// Today is a rest or walk day by the same lighter day the Now card
+    /// plans from (`LighterDayEngine.Reason.advisesRest`).
+    static func isRestAdvised(dataStore: DataStore, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        NowInputReader.lighterDay(dataStore: dataStore, now: now, calendar: calendar)?.advisesRest ?? false
     }
 
     /// `plannedRest(for:dataStore:)` from its parts. Only today: a dive
@@ -255,12 +266,13 @@ enum DailyReminderScheduler {
         closed: Bool?,
         dives: [ImportedCardioWorkout],
         plansDay: Bool,
+        restAdvised: Bool = false,
         now: Date,
         calendar: Calendar
     ) -> Bool? {
-        let diveDay = plansDay && calendar.isDate(day, inSameDayAs: now)
-            && NowInputEngine.divedToday(dives, now: now, calendar: calendar)
-        return diveDay ? true : closed
+        let isToday = calendar.isDate(day, inSameDayAs: now)
+        let diveDay = plansDay && isToday && NowInputEngine.divedToday(dives, now: now, calendar: calendar)
+        return diveDay || (isToday && restAdvised) ? true : closed
     }
 
     /// A workout already running covers today's "Training day" reminder:
@@ -282,11 +294,13 @@ enum DailyReminderScheduler {
         trainedDays: [Date],
         thisWeek: (week: DateInterval, count: Int)?,
         dives: [ImportedCardioWorkout] = [],
+        restAdvisedToday: Bool = false,
         calendar: Calendar
     ) -> Bool {
         let picked = plannedRest(
             for: day, closed: EveningClose.plannedRest(for: day, calendar: calendar), dives: dives,
-            plansDay: profile.trainingPreferences?.plansDay ?? true, now: Date(), calendar: calendar
+            plansDay: profile.trainingPreferences?.plansDay ?? true, restAdvised: restAdvisedToday,
+            now: Date(), calendar: calendar
         )
         let offWeekday = !trainingWeekdays.isEmpty && picked != false
             && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
@@ -307,6 +321,7 @@ enum DailyReminderScheduler {
             trainedDays: dataStore.hasTrained(on: today, calendar: calendar) ? [today] : [],
             thisWeek: dataStore.trainedDaysInWeek(of: today, calendar: calendar),
             dives: dataStore.recentDives,
+            restAdvisedToday: isRestAdvised(dataStore: dataStore, now: now, calendar: calendar),
             calendar: calendar
         )
     }

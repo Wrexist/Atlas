@@ -206,6 +206,7 @@ struct TrainOverviewView: View {
         // Readiness and Health's runs land a moment after launch; the card
         // re-reads them so it agrees with the builder it opens.
         .onChange(of: sessionService.readiness.level) { _, _ in refreshFreshMuscles() }
+        .onChange(of: sessionService.lighterDay) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.profile.routinePause) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
@@ -491,8 +492,10 @@ struct TrainOverviewView: View {
             recovery: InjuryEngine.applying(resting, to: recovery),
             weekly: WeeklyMuscleHeatmap.frequencies(from: allSessions, library: library)
         )
+        // A rest or walk day offers nothing to train, as the Now card asks.
+        let restDay = sessionService.lighterDay?.advisesRest ?? false
         AppAnimation.with(AppAnimation.springSmooth) {
-            freshMuscles = FreshMusclesEngine.fixture ?? FreshMusclesEngine.summary(states: states)
+            freshMuscles = FreshMusclesEngine.fixture ?? (restDay ? nil : FreshMusclesEngine.summary(states: states))
         }
     }
 

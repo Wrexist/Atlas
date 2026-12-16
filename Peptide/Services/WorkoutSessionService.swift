@@ -1243,9 +1243,15 @@ final class WorkoutSessionService {
         let lighter = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: assessment, now: day) }
         guard assessment != readiness || lighter != lighterDay else { return }
         let before = activeAdjustment
+        let restChanged = (lighter?.advisesRest ?? false) != (lighterDay?.advisesRest ?? false)
         readiness = assessment
         lighterDay = lighter
         reseedUntouchedSets(from: before)
+        // A rest or walk day quiets today's workout reminder; one that
+        // starts or ends re-plans it.
+        if restChanged, let store = DataStore.current {
+            Task { await DailyReminderScheduler.reconcile(dataStore: store) }
+        }
     }
 
     private nonisolated static func loadLastReadiness(from defaults: UserDefaults = .standard) -> ReadinessEngine.Reading? {

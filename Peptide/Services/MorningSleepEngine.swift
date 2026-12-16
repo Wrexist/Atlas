@@ -11,6 +11,17 @@ enum MorningSleepEngine {
         case charged, steady, low
     }
 
+    /// What today's plan asks of training, so the sheet never says
+    /// "push" on a day the Now card plans lighter or as rest.
+    enum Plan: Equatable, Sendable {
+        case asPlanned, lighter, rest
+
+        init(_ lighterDay: LighterDayEngine.Reason?) {
+            guard let lighterDay else { self = .asPlanned; return }
+            self = lighterDay.advisesRest ? .rest : .lighter
+        }
+    }
+
     struct Summary: Equatable, Sendable, Identifiable {
         let night: SleepScoreEngine.Night
         let sleepScore: Int
@@ -18,6 +29,7 @@ enum MorningSleepEngine {
         /// history, when the sheet leads with the sleep score instead.
         let energy: Int?
         let targetHours: Double
+        var plan: Plan = .asPlanned
 
         var id: Date { night.end }
         var energyLevel: Energy? { energy.map(MorningSleepEngine.energyLevel) }
@@ -52,13 +64,38 @@ enum MorningSleepEngine {
         return night.start > lastShownEnd
     }
 
-    static func summary(night: SleepScoreEngine.Night, energy: Int?, targetHours: Double) -> Summary {
+    /// `lighterDay` is the one the Now card plans from (`NowInputReader`).
+    static func summary(
+        night: SleepScoreEngine.Night,
+        energy: Int?,
+        targetHours: Double,
+        lighterDay: LighterDayEngine.Reason? = nil
+    ) -> Summary {
         Summary(
             night: night,
             sleepScore: SleepScoreEngine.score(night, targetHours: targetHours),
             energy: energy.map { min(100, max(0, $0)) },
-            targetHours: targetHours
+            targetHours: targetHours,
+            plan: Plan(lighterDay)
         )
+    }
+
+    /// The sheet's line under the greeting. The plan wins over the energy
+    /// ring: a charged body after a late shift still gets the lighter day.
+    enum Headline: Equatable, Sendable {
+        case charged, steady, low, goodNight, shortNight, lighterPlan, restDay
+    }
+
+    static func headline(_ summary: Summary) -> Headline {
+        switch (summary.plan, summary.energyLevel) {
+        case (.rest, _): return .restDay
+        case (.lighter, .low): return .low
+        case (.lighter, _): return .lighterPlan
+        case (.asPlanned, .charged): return .charged
+        case (.asPlanned, .steady): return .steady
+        case (.asPlanned, .low): return .low
+        case (.asPlanned, nil): return summary.sleepScore >= 75 ? .goodNight : .shortNight
+        }
     }
 
     static func energyLevel(_ score: Int) -> Energy {
