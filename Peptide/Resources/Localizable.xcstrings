@@ -112,6 +112,17 @@
         }
       }
     },
+    "%@ held %lld days in a row.": {
+      "comment": "Day result: a part earned several days running, e.g. Protein held 4 days in a row.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ höll %lld dagar i rad."
+          }
+        }
+      }
+    },
     "%@ is already done today.": {
       "comment": "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.",
       "localizations": {
@@ -249,6 +260,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ var lägre än vanligt. Ett enstaka värde är ofta bara brus."
+          }
+        }
+      }
+    },
+    "%@ went to plan today.": {
+      "comment": "Day result: the day's strongest part, e.g. Protein went to plan today.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gick enligt plan idag."
           }
         }
       }
@@ -612,6 +634,28 @@
         }
       }
     },
+    "+%lld points · Level %lld": {
+      "comment": "Day result chip when closing the day crossed a Winday Score level, e.g. +48 points · Level 7",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld poäng · Nivå %lld"
+          }
+        }
+      }
+    },
+    "+%lld vs your 7-day average": {
+      "comment": "Day result chip, e.g. +8 vs your 7-day average",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld mot ditt 7-dagarssnitt"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -738,12 +782,52 @@
         }
       }
     },
+    "Best this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst den här veckan"
+          }
+        }
+      }
+    },
     "Feels doable?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Känns det görbart?"
+          }
+        }
+      }
+    },
+    "For tomorrow": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför i morgon"
+          }
+        }
+      }
+    },
+    "Good day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra dag"
+          }
+        }
+      }
+    },
+    "Hard days happen to everyone. Tomorrow, one small step is enough.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunga dagar händer alla. I morgon räcker ett litet steg."
           }
         }
       }
@@ -758,6 +842,17 @@
         }
       }
     },
+    "Logging": {
+      "comment": "Day result part: meals logged",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggning"
+          }
+        }
+      }
+    },
     "Low energy or mood": {
       "localizations": {
         "sv": {
@@ -768,12 +863,82 @@
         }
       }
     },
+    "Make bedtime easier: start winding down earlier.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör läggdags lättare: börja varva ner tidigare."
+          }
+        }
+      }
+    },
+    "Make calories easier: plan tomorrow's lunch tonight.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör kalorierna lättare: planera morgondagens lunch i kväll."
+          }
+        }
+      }
+    },
+    "Make habits easier: pair one with something you already do.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör vanorna lättare: koppla en till något du redan gör."
+          }
+        }
+      }
+    },
+    "Make it easier": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör det lättare"
+          }
+        }
+      }
+    },
     "Make it smaller": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Gör det mindre"
+          }
+        }
+      }
+    },
+    "Make logging easier: log each meal as you eat it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör loggningen lättare: logga varje måltid när du äter."
+          }
+        }
+      }
+    },
+    "Make movement easier: decide when it happens.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör rörelsen lättare: bestäm när den blir av."
+          }
+        }
+      }
+    },
+    "Make protein easier: have one ready.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör proteinet lättare: ha något redo."
           }
         }
       }
@@ -870,6 +1035,47 @@
         }
       }
     },
+    "Strong day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stark dag"
+          }
+        }
+      }
+    },
+    "The day counts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen räknas"
+          }
+        }
+      }
+    },
+    "Closing the day was a step too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att stänga dagen var också ett steg."
+          }
+        }
+      }
+    },
+    "Done anyway: %@": {
+      "comment": "Day result on a low day, followed by the day's wins separated by middle dots, e.g. Done anyway: Took a walk · Logged your first meal",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjort ändå: %@"
+          }
+        }
+      }
+    },
     "This week's plan: %@": {
       "localizations": {
         "sv": {
@@ -880,12 +1086,53 @@
         }
       }
     },
+    "Today's result": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens resultat"
+          }
+        }
+      }
+    },
+    "Today's result: %lld of 100, %@": {
+      "comment": "VoiceOver summary of the day's result, e.g. Today's result: 72 of 100, Strong day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens resultat: %lld av 100, %@"
+          }
+        }
+      }
+    },
     "Too tired to start": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "För trött för att börja"
+          }
+        }
+      }
+    },
+    "Top day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toppdag"
+          }
+        }
+      }
+    },
+    "Went well": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick bra"
           }
         }
       }
@@ -1140,12 +1387,34 @@
         }
       }
     },
+    "When it's %@ tonight, put the phone away and go to bed.": {
+      "comment": "Day result next step, e.g. When it's 22:30 tonight, put the phone away and go to bed.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När klockan är %@ i kväll, lägg undan telefonen och gå och lägg dig."
+          }
+        }
+      }
+    },
     "When it's half an hour before bed, I put my phone to charge outside the bedroom.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "När det är en halvtimme till läggdags laddar jag mobilen utanför sovrummet."
+          }
+        }
+      }
+    },
+    "When lunch comes tomorrow, eat %@ first.": {
+      "comment": "Day result next step naming tomorrow's prep box, e.g. When lunch comes tomorrow, eat Chicken and rice first.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När det är lunch i morgon, ät %@ först."
           }
         }
       }
@@ -1216,6 +1485,77 @@
           "stringUnit": {
             "state": "translated",
             "value": "När avsnittet tar slut reser jag mig och går till badrummet."
+          }
+        }
+      }
+    },
+    "When tomorrow's rest day starts, take a 10-minute walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När vilodagen börjar i morgon, ta en promenad på 10 minuter."
+          }
+        }
+      }
+    },
+    "When you brush your teeth tomorrow morning, do one habit right after.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du borstat tänderna i morgon bitti, gör en vana direkt efter."
+          }
+        }
+      }
+    },
+    "When you eat breakfast tomorrow, start with the protein.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du äter frukost i morgon, börja med proteinet."
+          }
+        }
+      }
+    },
+    "When you finish a meal tomorrow, log it with a photo.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du ätit klart en måltid i morgon, logga den med en bild."
+          }
+        }
+      }
+    },
+    "When you get dressed tomorrow, pack your bag for %@.": {
+      "comment": "Day result next step, e.g. When you get dressed tomorrow, pack your bag for Push A.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du klär på dig i morgon, packa väskan för %@."
+          }
+        }
+      }
+    },
+    "When you log breakfast tomorrow, plan lunch at the same time.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du loggar frukosten i morgon, planera lunchen samtidigt."
+          }
+        }
+      }
+    },
+    "When you wake up tomorrow, set the time for your workout.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du vaknar i morgon, bestäm tiden för passet."
           }
         }
       }

@@ -1854,7 +1854,10 @@ struct HomeView: View {
                 calendar: calendar
             ),
             wins: WinsEngine.wins(derived.wins, added: WinsJournalStore.shared.day(on: now)?.added ?? []),
-            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar)
+            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar),
+            dayResult: { tomorrow, loggedEverything in
+                recordDayResult(tomorrow: tomorrow, loggedEverything: loggedEverything)
+            }
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder;
@@ -1865,6 +1868,76 @@ struct HomeView: View {
                 await dataStore.rescheduleHabitReminders()
             }
         }
+    }
+
+    /// Scores the day just closed, keeps the result in the wins journal
+    /// and banks its points. Nil on a paused or empty day, which closes as
+    /// before.
+    private func recordDayResult(tomorrow: DayReviewEngine.Tomorrow, loggedEverything: Bool?) -> DayResultView.Model? {
+        let now = Date()
+        guard var result = DayScoreEngine.result(dayScoreInput(on: now, loggedEverything: loggedEverything)) else { return nil }
+        let journal = WinsJournalStore.shared
+        let previous = journal.results(before: now, count: 6)
+        let lastWeek = journal.results(before: now, count: 7).compactMap { $0?.score }
+        let comparison = DayScoreEngine.comparison(score: result.score, earlier: journal.scores(before: now), lastWeek: lastWeek)
+        result.closedAt = now
+        journal.setDayResult(result, on: now)
+        let banked = dataStore.bankClosedDay()
+        let level = MomentumEngine.level(for: banked.after)
+        let crossed = level > MomentumEngine.level(for: banked.before)
+        let wins = WinsEngine.wins(derived.wins, added: journal.day(on: now)?.added ?? []).map(\.title)
+        return DayResultView.Model(
+            result: result,
+            comparison: comparison,
+            review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
+            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil
+        )
+    }
+
+    /// The day's facts for its result, read fresh so habits answered in
+    /// the close count.
+    private func dayScoreInput(on day: Date, loggedEverything: Bool?) -> DayScoreEngine.Input {
+        let calendar = Calendar.current
+        let profile = dataStore.profile
+        let consumption = dataStore.consumption(for: day)
+        let checklist = derived.checklist
+        let habits = HabitsHeroSnapshot.build(
+            activeHabits: dataStore.activeHabits,
+            entries: profile.habitEntries,
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys,
+            on: day
+        )
+        let doses = dataStore.todayEntries
+        var input = DayScoreEngine.Input()
+        input.isPaused = TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
+        input.workoutDone = derived.wins.workoutDone
+        input.workoutPlanned = checklist?.isTrainingDay ?? false
+        input.plannedRest = EveningClose.plannedRest(for: day, calendar: calendar) == true
+        input.steps = checklist?.steps
+        input.stepGoal = checklist?.stepGoal ?? StepGoalEngine.defaultGoal
+        input.proteinEatenG = consumption.proteinG
+        input.proteinTargetG = profile.nutritionTargets?.proteinG
+        input.caloriesEaten = consumption.caloriesKcal
+        input.calorieTarget = profile.nutritionTargets?.calories
+        input.mealsLogged = checklist?.loggedMeals.count ?? 0
+        input.loggedEverything = loggedEverything
+        input.bedtimeMinutesLate = lastNightBedtimeMinutesLate(on: day, calendar: calendar)
+        input.habitsDue = habits.dueCount
+        input.habitsDone = habits.doneCount
+        input.dosesDue = doses.count
+        input.dosesDone = doses.filter(\.completed).count
+        return input
+    }
+
+    /// Last night's sleep start against the bedtime picked at its close.
+    private func lastNightBedtimeMinutesLate(on day: Date, calendar: Calendar) -> Int? {
+        guard let plan = EveningClose.plan(for: day, calendar: calendar) else { return nil }
+        let lastNight = recentNights.last(where: { calendar.isDate($0.end, inSameDayAs: day) })
+        return DayScoreEngine.bedtimeMinutesLate(
+            planned: WinsEngine.plannedBedtimeDate(closedOn: plan.closedOn, minute: plan.bedtimeMinute, calendar: calendar),
+            sleepStart: lastNight?.start
+        )
     }
 
     /// The routine suggested for `day`: the same pick, from the same

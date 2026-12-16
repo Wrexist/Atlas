@@ -125,6 +125,48 @@ final class WinsJournalStoreTests: XCTestCase {
         XCTAssertEqual(day.dayKey, HealthJournalEntry.dayKey(for: Date(timeIntervalSinceReferenceDate: 0), calendar: .current))
     }
 
+    func test_decode_dayResultMissing_readsWithoutResult() throws {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","day":0,"dayKey":"2001-01-01","oneGoodThing":"Sunny walk"}]"#
+
+        let day = try XCTUnwrap(JSONDecoder().decode([WinsDay].self, from: Data(json.utf8)).first)
+
+        XCTAssertNil(day.dayResult)
+        XCTAssertEqual(day.oneGoodThing, "Sunny walk")
+    }
+
+    func test_decode_unreadableDayResult_keepsTheRestOfTheDay() throws {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","day":0,"oneGoodThing":"Sunny walk","dayResult":{"score":70,"band":"legendary","credits":[]}}]"#
+
+        let day = try XCTUnwrap(JSONDecoder().decode([WinsDay].self, from: Data(json.utf8)).first)
+
+        XCTAssertNil(day.dayResult)
+        XCTAssertEqual(day.oneGoodThing, "Sunny walk")
+    }
+
+    func test_setDayResult_afterRelaunch_keepsScoreAndCredits() {
+        let result = DayResult(
+            score: 72,
+            band: .strong,
+            credits: [DayScoreEngine.PartCredit(part: .protein, credit: 0.9)],
+            closedAt: evening
+        )
+        WinsJournalStore(fileURL: fileURL).setDayResult(result, on: evening, calendar: stockholm)
+
+        let day = WinsJournalStore(fileURL: fileURL).day(on: evening, calendar: stockholm)
+
+        XCTAssertEqual(day?.dayResult, result)
+    }
+
+    func test_results_dayNotClosed_isNilInItsPlace() {
+        let store = WinsJournalStore(fileURL: fileURL)
+        let twoDaysAgo = stockholm.date(byAdding: .day, value: -2, to: evening)!
+        let result = DayResult(score: 55, band: .good, credits: [], closedAt: twoDaysAgo)
+        store.setDayResult(result, on: twoDaysAgo, calendar: stockholm)
+
+        XCTAssertEqual(store.results(before: evening, count: 3, calendar: stockholm), [nil, result, nil])
+        XCTAssertEqual(store.scores(before: evening, calendar: stockholm), [55])
+    }
+
     func test_deleteAll_erasesTheFile() {
         let store = WinsJournalStore(fileURL: fileURL)
         store.addWin("Got outside", on: evening, calendar: stockholm)

@@ -122,6 +122,26 @@ final class MomentumEngineTests: XCTestCase {
         XCTAssertEqual(snapshot.todayEarned, 0)
     }
 
+    // MARK: - Closed day
+
+    func test_dailyPointsClosedDay_scoreAboveLoggedPoints_banksScoreShare() {
+        let inputs = MomentumEngine.Inputs(habitsDone: 1, habitsDue: 2)
+
+        XCTAssertEqual(MomentumEngine.dailyPoints(inputs, closedDayScore: 80), 48)
+    }
+
+    func test_dailyPointsClosedDay_scoreBelowLoggedPoints_keepsLoggedPoints() {
+        let inputs = MomentumEngine.Inputs(habitsDone: 2, habitsDue: 2)
+
+        XCTAssertEqual(MomentumEngine.dailyPoints(inputs, closedDayScore: 30), MomentumEngine.dailyMaxPoints)
+    }
+
+    func test_dailyPointsClosedDay_notClosed_matchesLoggedPoints() {
+        let inputs = MomentumEngine.Inputs(habitsDone: 1, habitsDue: 2)
+
+        XCTAssertEqual(MomentumEngine.dailyPoints(inputs, closedDayScore: nil), MomentumEngine.dailyPoints(inputs))
+    }
+
     // MARK: - Tiers
 
     func test_tier_bandsByLevel() {
