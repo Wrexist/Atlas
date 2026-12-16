@@ -2918,15 +2918,27 @@ final class DataStore {
     }
 
     /// Start dates of finished workout sessions from the last `days`
-    /// days. The weekly recap counts training days as activity; a session
-    /// still in progress isn't logged yet, same as `workoutSummary`.
+    /// days, plus one date for each other day Health had a training
+    /// workout on (a run, a ride, a Watch strength session), so the weekly
+    /// check-in and summary count a week of runs as trained. The weekly
+    /// recap counts training days as activity; a session still in
+    /// progress isn't logged yet, same as `workoutSummary`.
     func recentWorkoutDates(days: Int = 7) -> [Date] {
         let now = Date()
         let cal = Calendar.current
         guard let start = cal.date(byAdding: .day, value: -days, to: cal.startOfDay(for: now)) else { return [] }
-        return repo.loadWorkoutSessions(startedBetween: start..<now)
+        let atlas = repo.loadWorkoutSessions(startedBetween: start..<now)
             .filter { !$0.isActive }
             .map(\.dayAnchor)
+        return Self.withHealthTrainingDays(atlas, health: externalWorkoutRead?.trainingDays ?? [], in: start..<now, calendar: cal)
+    }
+
+    /// `atlas` plus each Health training day in `range` that has no Atlas
+    /// session, so a day trained in both counts once.
+    static func withHealthTrainingDays(_ atlas: [Date], health: Set<Date>, in range: Range<Date>, calendar: Calendar) -> [Date] {
+        let atlasDays = Set(atlas.map { calendar.startOfDay(for: $0) })
+        let extra = health.filter { range.contains($0) && !atlasDays.contains(calendar.startOfDay(for: $0)) }
+        return atlas + extra.sorted()
     }
 
     /// Distinct days with a finished workout session in the calendar
@@ -4524,8 +4536,9 @@ final class DataStore {
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            if let read { recordExternalWorkoutRead(read, now: Date(), calendar: .current) }
             workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read ?? [])
+            // With the user's own types, so a walk re-typed as a run counts.
+            if read != nil { recordExternalWorkoutRead(workouts, now: Date(), calendar: .current) }
         } else {
             if externalWorkoutRead != nil { externalWorkoutRead = nil }
             workouts = []
@@ -4549,7 +4562,7 @@ final class DataStore {
     /// the same workouts doesn't bump `revision`.
     private func recordExternalWorkoutRead(_ workouts: [ImportedCardioWorkout], now: Date, calendar: Calendar) {
         let read = ExternalWorkoutRead(workouts, at: now, calendar: calendar)
-        if let stored = externalWorkoutRead, stored.days == read.days, stored.isFresh(now: now, calendar: calendar) { return }
+        if let stored = externalWorkoutRead, stored.sameDays(as: read), stored.isFresh(now: now, calendar: calendar) { return }
         externalWorkoutRead = read
     }
 
