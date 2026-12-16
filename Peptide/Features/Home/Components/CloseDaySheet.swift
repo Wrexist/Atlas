@@ -156,9 +156,16 @@ struct CloseDaySheet: View {
                         shortRestLine(sleepMinutes: wake - bedtime)
                     }
                     Toggle(isOn: $remindsAtBedtime) {
-                        Text("Remind me 30 min before")
-                            .font(AppFont.subheadline)
-                            .foregroundStyle(AppColor.textPrimary)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Remind me 30 min before")
+                                .font(AppFont.subheadline)
+                                .foregroundStyle(AppColor.textPrimary)
+                            // Off silences the close reminder as well.
+                            Text("Also asks at \(WorkScheduleEngine.clock(CloseDayReminderEngine.minute)) to close a day still open")
+                                .font(AppFont.footnote)
+                                .foregroundStyle(AppColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .tint(AppColor.accentPrimary)
                     .accessibilityIdentifier("close-day-bedtime-reminder")

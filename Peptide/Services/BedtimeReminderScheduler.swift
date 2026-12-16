@@ -1,6 +1,8 @@
 import Foundation
 @preconcurrency import UserNotifications
 
+/// "Close the day" at 21:30 while the day is open, joining the wind-down
+/// when that rings near it (see `CloseDayReminderEngine`).
 /// "Bedtime in 30 min" for tonight's bedtime (see `BedtimeReminderEngine`
 /// for which one), naming the sleep it gives before tomorrow's wake when
 /// a shift says when that is. "15 min more" rings once more a quarter of
@@ -25,6 +27,11 @@ enum BedtimeReminderScheduler {
     /// name the shorter night.
     nonisolated static let wakeKey = "bedtimeWake"
     nonisolated static let bedKey = "bedtimeBed"
+    /// "Close the day" at 21:30 while the day is open, when no wind-down
+    /// rings near it to carry it (see `CloseDayReminderEngine`).
+    nonisolated static let closeIdentifier = "atlas.bedtime.closeDay"
+    /// A tap on either ring asking to close opens the close sheet.
+    nonisolated static let closeDeepLink = "peptidex://close/today"
     /// Whether the user wants it; on until switched off in the close
     /// sheet or in Work & sleep.
     static let enabledKey = "atlas.bedtimeReminder.enabled"
@@ -54,25 +61,88 @@ enum BedtimeReminderScheduler {
 
     static func reconcile(dataStore: DataStore) async {
         await withdrawStaleDeliveries(now: Date())
+        // A closed day's "Close the day" has nothing left to ask.
+        if EveningClose.closed(on: Date()) != nil {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [closeIdentifier])
+        }
         // Switched off, a put-off ring goes too.
         guard isEnabled else {
             cancel()
             return
         }
         cancelReminder()
+        cancelCloseReminder()
         let now = Date()
         let calendar = Calendar.current
-        guard let plan = BedtimeReminderEngine.plan(
+        let plan = BedtimeReminderEngine.plan(
             now: now, work: dataStore.profile.workSchedule, calendar: calendar,
             close: { EveningClose.closed(on: $0, calendar: calendar) }
-        ) else { return }
+        )
+        let heldUntil = PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)
         // Paused, a put-off ring goes too.
-        guard !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)) else {
+        if let plan, PauseEngine.isHeld(plan.fireDate, until: heldUntil) {
             cancel()
             return
         }
         guard await isAuthorised else { return }
+        let close = closePlacement(bedtimeRing: plan?.fireDate, dataStore: dataStore, now: now, calendar: calendar)
+        if case .own(let fire) = close, !PauseEngine.isHeld(fire, until: heldUntil) {
+            await addCloseReminder(at: fire, calendar: calendar)
+        }
+        guard let plan else { return }
+        await addWindDown(plan, carriesClose: close == .bedtime, dataStore: dataStore, now: now, calendar: calendar)
+    }
 
+    /// Where tonight's close rings, as the daily cap leaves room for it.
+    private static func closePlacement(
+        bedtimeRing: Date?,
+        dataStore: DataStore,
+        now: Date,
+        calendar: Calendar
+    ) -> CloseDayReminderEngine.Placement? {
+        let weekday = calendar.component(.weekday, from: now)
+        let item = ReminderBudgetEngine.Item(priority: .other, weekday: weekday, minute: CloseDayReminderEngine.minute)
+        let budget = ReminderBudgetPlanner.plan(
+            profile: dataStore.profile, habits: dataStore.activeHabits, entries: dataStore.profile.habitEntries,
+            settings: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
+            now: now, calendar: calendar, extra: [item]
+        )
+        return CloseDayReminderEngine.placement(
+            now: now,
+            isClosed: EveningClose.closed(on: now, calendar: calendar) != nil,
+            bedtimeRing: bedtimeRing,
+            cappedMinute: budget.minute(for: .other, weekday: weekday, minute: item.minute),
+            calendar: calendar
+        )
+    }
+
+    /// "Today so far: 68": the result Today last showed, as it stood now.
+    private static func closeLine(on day: Date, calendar: Calendar) -> String {
+        CloseDayReminderEngine.body(score: LiveDayScore.score(on: day, calendar: calendar))
+    }
+
+    private static func addCloseReminder(at fire: Date, calendar: Calendar) async {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Close the day")
+        content.body = closeLine(on: fire, calendar: calendar)
+        content.sound = .default
+        NotificationUrgency.routine.apply(to: content)
+        content.threadIdentifier = identifier
+        content.userInfo = ["deeplink": closeDeepLink]
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        await add(closeIdentifier, content: content, trigger: trigger)
+    }
+
+    /// Tonight's wind-down; with `carriesClose`, it also asks to close the
+    /// day and a tap opens the close.
+    private static func addWindDown(
+        _ plan: BedtimeReminderEngine.Plan,
+        carriesClose: Bool,
+        dataStore: DataStore,
+        now: Date,
+        calendar: Calendar
+    ) async {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Bedtime in 30 min", comment: "Notification title half an hour before the bedtime picked when closing the day")
         let bed = clock(plan.bed)
@@ -86,6 +156,11 @@ enum BedtimeReminderScheduler {
                 localized: "Bed at \(bed). Start winding down now.",
                 comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
             )
+        }
+        if carriesClose {
+            // A tap opens the close, so the title names it.
+            content.title = String(localized: "Close the day")
+            content.body = closeLine(on: now, calendar: calendar) + "\n" + content.body
         }
         // Before-bed habits this close ring here instead of on their own.
         let habits = HabitAnchorEngine.bedtimeHabits(
@@ -107,6 +182,7 @@ enum BedtimeReminderScheduler {
         content.categoryIdentifier = categoryID
         var info: [AnyHashable: Any] = [bedKey: plan.bed.timeIntervalSince1970]
         if let wake = plan.wake { info[wakeKey] = wake.timeIntervalSince1970 }
+        if carriesClose { info["deeplink"] = closeDeepLink }
         content.userInfo = info
 
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
@@ -168,9 +244,10 @@ enum BedtimeReminderScheduler {
         close.save()
     }
 
-    /// Takes tonight's reminder away, and a put-off one.
+    /// Takes tonight's reminder away, a put-off one and the close.
     static func cancel() {
         cancelReminder()
+        cancelCloseReminder()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [laterIdentifier])
         NotificationService.shared.trackExternalReminder(laterIdentifier, isPending: false)
     }
@@ -186,10 +263,15 @@ enum BedtimeReminderScheduler {
     private static func withdrawStaleDeliveries(now: Date) async {
         let center = UNUserNotificationCenter.current()
         let stale = await center.deliveredNotifications()
-            .filter { [identifier, laterIdentifier].contains($0.request.identifier) }
+            .filter { [identifier, laterIdentifier, closeIdentifier].contains($0.request.identifier) }
             .filter { isStaleDelivery(deliveredAt: $0.date, now: now) }
             .map(\.request.identifier)
         if !stale.isEmpty { center.removeDeliveredNotifications(withIdentifiers: stale) }
+    }
+
+    private static func cancelCloseReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [closeIdentifier])
+        NotificationService.shared.trackExternalReminder(closeIdentifier, isPending: false)
     }
 
     private static func cancelReminder() {

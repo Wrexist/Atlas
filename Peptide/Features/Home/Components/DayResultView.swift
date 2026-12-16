@@ -15,6 +15,8 @@ struct DayResultView: View {
         let review: DayReviewEngine.Review
         /// Set only when the day's points crossed a level.
         let levelUp: LevelUp?
+        /// Set when this close came back after days without one.
+        var comebackPoints: Int?
     }
 
     struct LevelUp: Equatable {
@@ -150,6 +152,9 @@ struct DayResultView: View {
             if let comparison = model.comparison {
                 DayResultChip(title: Self.title(comparison), systemImage: Self.symbol(comparison), isLit: true)
             }
+            if let points = model.comebackPoints {
+                DayResultChip(title: Self.comebackTitle(points), systemImage: "arrow.uturn.up.circle.fill", isLit: true)
+            }
             if let levelUp = model.levelUp {
                 DayResultChip(title: Self.levelUpTitle(levelUp), systemImage: "arrow.up.circle.fill", isLit: true)
             }
@@ -168,7 +173,12 @@ struct DayResultView: View {
 
     private var accessibilitySummary: String {
         let summary = String(localized: "Today's result: \(model.result.score) of 100, \(model.result.band.title)", comment: "VoiceOver summary of the day's result, e.g. Today's result: 72 of 100, Strong day")
-        return ([summary] + [model.comparison.map(Self.title), model.levelUp.map(Self.levelUpTitle)].compactMap { $0 }).joined(separator: ", ")
+        let chips = [model.comparison.map(Self.title), model.comebackPoints.map(Self.comebackTitle), model.levelUp.map(Self.levelUpTitle)]
+        return ([summary] + chips.compactMap { $0 }).joined(separator: ", ")
+    }
+
+    private static func comebackTitle(_ points: Int) -> String {
+        String(localized: "Comeback +\(points)", comment: "Day result chip when the day was closed again after a few days, e.g. Comeback +10")
     }
 
     /// The close's own points, when it added any, and the level reached.

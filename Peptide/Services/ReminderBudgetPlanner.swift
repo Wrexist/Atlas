@@ -3,7 +3,8 @@ import Foundation
 /// Gathers every reminder the daily cap counts, as each source would
 /// plan it without the cap, and asks `ReminderBudgetEngine` where the
 /// ones past it ring. The supplement and habit passes each call it, so
-/// both see the same plan whichever runs first.
+/// both see the same plan whichever runs first. `extra` adds reminders
+/// no pass plans, such as the evening close, to find where they ring.
 @MainActor
 enum ReminderBudgetPlanner {
     static func plan(
@@ -12,7 +13,8 @@ enum ReminderBudgetPlanner {
         entries: [HabitEntry],
         settings: DailyReminderSettings,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        extra: [ReminderBudgetEngine.Item] = []
     ) -> ReminderBudgetEngine.Plan {
         guard let cap = settings.dailyCap else { return .off }
         let work = profile.workSchedule
@@ -44,6 +46,6 @@ enum ReminderBudgetPlanner {
         let doseItems = doseSlots.map {
             ReminderBudgetEngine.Item(priority: .dose, weekday: $0.weekday, minute: $0.hour * 60 + $0.minute)
         }
-        return ReminderBudgetEngine.plan(dailyItems + supplementItems + habitItems + doseItems, cap: cap)
+        return ReminderBudgetEngine.plan(dailyItems + supplementItems + habitItems + doseItems + extra, cap: cap)
     }
 }

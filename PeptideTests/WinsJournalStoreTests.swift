@@ -167,6 +167,30 @@ final class WinsJournalStoreTests: XCTestCase {
         XCTAssertEqual(store.scores(before: evening, calendar: stockholm), [55])
     }
 
+    func test_setComeback_secondClose_keepsTheFirstAward() {
+        WinsJournalStore(fileURL: fileURL).setComeback(points: 10, on: evening, calendar: stockholm)
+        WinsJournalStore(fileURL: fileURL).setComeback(points: 20, on: evening, calendar: stockholm)
+
+        XCTAssertEqual(WinsJournalStore(fileURL: fileURL).day(on: evening, calendar: stockholm)?.comebackPoints, 10)
+    }
+
+    func test_lastClosedDay_skipsTodayAndUnclosedDays() {
+        let store = WinsJournalStore(fileURL: fileURL)
+        let threeDaysAgo = stockholm.date(byAdding: .day, value: -3, to: evening)!
+        let yesterday = stockholm.date(byAdding: .day, value: -1, to: evening)!
+        store.setDayResult(DayResult(score: 60, band: .good, credits: [], closedAt: threeDaysAgo), on: threeDaysAgo, calendar: stockholm)
+        store.addWin("Walked", on: yesterday, calendar: stockholm)
+        store.setDayResult(DayResult(score: 70, band: .strong, credits: [], closedAt: evening), on: evening, calendar: stockholm)
+
+        let last = store.lastClosedDay(before: evening, calendar: stockholm)
+
+        XCTAssertEqual(last, stockholm.startOfDay(for: threeDaysAgo))
+    }
+
+    func test_lastClosedDay_neverClosed_isNil() {
+        XCTAssertNil(WinsJournalStore(fileURL: fileURL).lastClosedDay(before: evening, calendar: stockholm))
+    }
+
     func test_deleteAll_erasesTheFile() {
         let store = WinsJournalStore(fileURL: fileURL)
         store.addWin("Got outside", on: evening, calendar: stockholm)

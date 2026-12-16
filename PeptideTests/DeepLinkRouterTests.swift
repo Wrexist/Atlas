@@ -106,6 +106,14 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertTrue(state.pendingWeeklyRecap)
     }
 
+    func test_closeHost_flagsCloseDayAndSelectsToday() {
+        let (handled, state) = route(BedtimeReminderScheduler.closeDeepLink)
+        XCTAssertTrue(handled)
+        XCTAssertEqual(state.selectedTab, .today)
+        XCTAssertEqual(state.todayRequest, 1)
+        XCTAssertTrue(state.pendingCloseDay)
+    }
+
     func test_fridgeHost_flagsFridgeAndSelectsMeals() {
         let (handled, state) = route(FridgeReminderScheduler.deeplink)
         XCTAssertTrue(handled)

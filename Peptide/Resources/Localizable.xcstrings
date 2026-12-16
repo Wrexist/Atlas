@@ -645,6 +645,50 @@
         }
       }
     },
+    "+%lld to %lld: a 10-minute walk": {
+      "comment": "Today's wins nudge in the evening, e.g. +6 to 70: a 10-minute walk",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: en promenad på 10 minuter"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: a protein shake": {
+      "comment": "Today's wins nudge in the evening, e.g. +8 to 70: a protein shake",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: en proteinshake"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: log dinner": {
+      "comment": "Today's wins nudge in the evening, e.g. +8 to 70: log dinner",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: logga middagen"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: tick off a habit": {
+      "comment": "Today's wins nudge in the evening, e.g. +5 to 70: tick off a habit",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: bocka av en vana"
+          }
+        }
+      }
+    },
     "+%lld vs your 7-day average": {
       "comment": "Day result chip, e.g. +8 vs your 7-day average",
       "localizations": {
@@ -788,6 +832,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bäst den här veckan"
+          }
+        }
+      }
+    },
+    "Close the day in 30 seconds.": {
+      "comment": "Evening close reminder body when the day has no result yet",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta dagen på 30 sekunder."
+          }
+        }
+      }
+    },
+    "Comeback +%lld": {
+      "comment": "Day result chip when the day was closed again after a few days, e.g. Comeback +10",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka +%lld"
           }
         }
       }
@@ -1082,6 +1148,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Veckans plan: %@"
+          }
+        }
+      }
+    },
+    "Today so far: %lld. Close the day in 30 seconds.": {
+      "comment": "Evening close reminder body: the day's result when the reminder was planned, e.g. Today so far: 68. Close the day in 30 seconds.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen hittills: %lld. Avsluta dagen på 30 sekunder."
           }
         }
       }
@@ -60381,6 +60458,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
+    "Also asks at %@ to close a day still open": {
+      "comment": "Caption under the close sheet's bedtime reminder toggle: the toggle also covers the evening close reminder. The value is its time, e.g. 21:30.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar också kl. %@ om att avsluta en dag som är öppen"
           }
         }
       }

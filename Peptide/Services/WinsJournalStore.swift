@@ -74,6 +74,18 @@ final class WinsJournalStore {
         }
     }
 
+    /// The comeback earned by `date`'s close. Set once: a second close the
+    /// same evening keeps the first award.
+    func setComeback(points: Int, on date: Date = .now, calendar: Calendar = .current) {
+        update(on: date, calendar: calendar) { $0.comebackPoints = $0.comebackPoints ?? points }
+    }
+
+    /// The latest day before `date`'s day that was closed with a score.
+    func lastClosedDay(before date: Date, calendar: Calendar = .current) -> Date? {
+        let start = calendar.startOfDay(for: date)
+        return days.first { $0.day < start && $0.dayResult?.closedAt != nil }?.day
+    }
+
     /// Every closed day's score before `date`'s day.
     func scores(before date: Date, calendar: Calendar = .current) -> [Int] {
         let key = HealthJournalEntry.dayKey(for: date, calendar: calendar)

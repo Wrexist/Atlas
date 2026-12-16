@@ -3571,10 +3571,12 @@ final class DataStore {
     /// takes the increase. The result page shows a level it crosses, so
     /// the usual celebration stays quiet. Returns the Winday Score before
     /// and after, and the points the close's score added on its own.
+    /// `bonus` adds fixed points past the daily ceiling, such as a comeback's.
     @discardableResult
-    func bankClosedDay() -> (before: Int, after: Int, closeAdded: Int) {
+    func bankClosedDay(bonus: Int = 0) -> (before: Int, after: Int, closeAdded: Int) {
         let before = profile.atlasScore
         accrueMomentumIfNeeded(celebratesLevelUp: false)
+        addBonus(bonus)
         if profile.atlasScore != before { save() }
         let today = Calendar.current.startOfDay(for: Date())
         let inputs = momentumInputs()
@@ -3582,6 +3584,14 @@ final class DataStore {
         let withoutClose = MomentumEngine.dailyPoints(inputs)
         let closeAdded = min(profile.atlasScore - before, max(0, withClose - withoutClose))
         return (before, profile.atlasScore, closeAdded)
+    }
+
+    /// Points outside the daily ceiling; the caller keeps them to once.
+    private func addBonus(_ points: Int) {
+        guard points > 0, !isEphemeral else { return }
+        profile.atlasScore += points
+        profile.atlasLevel = max(profile.atlasLevel, MomentumEngine.level(for: profile.atlasScore))
+        recordMomentumHistory(on: Calendar.current.startOfDay(for: Date()))
     }
 
     /// Today's result once the day was closed with a score.
