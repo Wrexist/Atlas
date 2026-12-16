@@ -2310,7 +2310,7 @@ struct HomeView: View {
     private func morningBrief(for message: CoachingMessageEngine.CoachingMessage) -> String? {
         switch message.kind {
         case .strongRecovery, .weakRecovery, .shortSleep, .onTrack: break
-        case .welcome, .connectHealth, .other, .catchUp, .habitsDue, .weeklyReview, .selfCompassion: return nil
+        case .welcome, .connectHealth, .other, .catchUp, .habitsDue, .weeklyReview, .selfCompassion, .sleepMood: return nil
         }
         // The capture runs at any hour, so it reads a demo morning.
         let demo = ScreenshotMode.shared.isEnabled ? MorningBriefEngine.demoMorning(on: Date()) : nil
