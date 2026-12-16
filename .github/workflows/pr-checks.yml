@@ -442,7 +442,7 @@ jobs:
           # The crashed thread in full, then the top of every other thread:
           # a race shows up as another thread inside app code.
           for index, thread in enumerate(body.get("threads", [])):
-              depth = 40 if thread.get("triggered") else 12
+              depth = 400 if thread.get("triggered") else 12
               print("--- thread", index, thread.get("name", ""), thread.get("queue", ""), "CRASHED" if thread.get("triggered") else "")
               for frame in thread.get("frames", [])[:depth]:
                   image = images[frame["imageIndex"]].get("name", "?") if frame.get("imageIndex", -1) < len(images) else "?"
