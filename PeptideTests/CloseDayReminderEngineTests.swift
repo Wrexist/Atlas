@@ -28,6 +28,36 @@ final class CloseDayReminderEngineTests: XCTestCase {
         XCTAssertEqual(placement(now: at(18)), .own(at(21, 30)))
     }
 
+    // MARK: - Late shift
+
+    private func shift(endingAt minute: Int) -> [WorkScheduleEngine.Block] {
+        [WorkScheduleEngine.Block(start: minute - 8 * 60, end: minute, pause: nil)]
+    }
+
+    func test_minute_eveningOff_isTwentyOneThirty() {
+        XCTAssertEqual(CloseDayReminderEngine.minute(after: []), 21 * 60 + 30)
+    }
+
+    /// Home at 22:00: the Now card offers the close at 22:30, the ring
+    /// follows half an hour later instead of ringing at work.
+    func test_lateShift_ringsHalfAnHourAfterTheNowCardsClose() {
+        let minute = CloseDayReminderEngine.minute(after: shift(endingAt: 22 * 60))
+        XCTAssertEqual(minute, 23 * 60)
+        XCTAssertEqual(
+            CloseDayReminderEngine.placement(
+                now: at(18), isClosed: false, bedtimeRing: nil, cappedMinute: minute, closeMinute: minute, calendar: stockholm
+            ),
+            .own(at(23))
+        )
+    }
+
+    func test_shiftEndingNearMidnight_ringsNothingThatEvening() {
+        let minute = CloseDayReminderEngine.minute(after: shift(endingAt: 23 * 60 + 40))
+        XCTAssertNil(CloseDayReminderEngine.placement(
+            now: at(18), isClosed: false, bedtimeRing: nil, cappedMinute: minute, closeMinute: minute, calendar: stockholm
+        ))
+    }
+
     func test_closedDay_ringsNothing() {
         XCTAssertNil(placement(now: at(18), isClosed: true))
     }

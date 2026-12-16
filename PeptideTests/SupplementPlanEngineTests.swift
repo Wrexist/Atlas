@@ -15,6 +15,18 @@ final class SupplementPlanEngineTests: XCTestCase {
         )
     }
 
+    // MARK: - Tonight's bedtime
+
+    func test_bedtimeTonight_eveningClosePickWins() {
+        let now = Date(timeIntervalSince1970: 1_765_800_000)
+        let close = EveningClose(closedOn: now, routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: 22 * 60 + 15)
+        XCTAssertEqual(SupplementPlanEngine.bedtime(work: nil, tonight: now, calendar: .current, closed: close), 22 * 60 + 15)
+    }
+
+    func test_bedtimeTonight_withoutCloseOrSchedule_isUnknown() {
+        XCTAssertNil(SupplementPlanEngine.bedtime(work: nil, tonight: Date(timeIntervalSince1970: 1_765_800_000), calendar: .current))
+    }
+
     // MARK: - Times
 
     func test_minute_fastedIsHalfAnHourBeforeBreakfast() {

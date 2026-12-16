@@ -78,7 +78,10 @@ enum DailyReminderScheduler {
         // On a day work moves lunch it moves with the lunch reminder.
         let times = SupplementPlanEngine.Times(
             settings: settings,
-            bedtime: SupplementPlanEngine.bedtime(work: profile.workSchedule, tonight: Date(), calendar: calendar)
+            bedtime: SupplementPlanEngine.bedtime(
+                work: profile.workSchedule, tonight: Date(), calendar: calendar,
+                closed: EveningClose.closed(on: Date(), calendar: calendar)
+            )
         )
         dataStore.storeResolvedSupplementTimes(times)
         let supplements = dataStore.profile.supplements

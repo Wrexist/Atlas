@@ -81,11 +81,18 @@ enum SupplementPlanEngine {
         return sleep.bedtimeMinutes ?? sleep.usualBedtime(beforeWorkday: beforeWorkday)
     }
 
-    /// Tonight's bedtime, the evening of `now`.
-    static func bedtime(work: WorkSchedule?, tonight now: Date, calendar: Calendar) -> Int? {
-        guard let sleep = work?.planning(.bedtime) else { return nil }
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        return bedtime(work: sleep, beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: sleep, calendar: calendar))
+    /// Tonight's bedtime, the evening of `now`: the one the wind-down
+    /// rings for. The evening close's pick wins, else the planned one,
+    /// moved for tomorrow's early shift and tonight's late one
+    /// (`BedtimeReminderEngine.plannedBedtime`), so a bedtime supplement
+    /// never asks while the user is still at work.
+    static func bedtime(
+        work: WorkSchedule?,
+        tonight now: Date,
+        calendar: Calendar,
+        closed: EveningClose? = nil
+    ) -> Int? {
+        closed?.bedtimeMinute ?? BedtimeReminderEngine.plannedBedtime(work: work, evening: now, calendar: calendar)
     }
 
     struct Clash: Identifiable, Equatable, Sendable {
