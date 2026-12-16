@@ -369,6 +369,16 @@ extension WatchSyncService: WCSessionDelegate {
             return
         }
 
+        if action == WatchMessage.breathing {
+            guard let start = message[WatchMessage.breathingStartKey] as? Double,
+                  let end = message[WatchMessage.breathingEndKey] as? Double, end > start else { return }
+            let interval = DateInterval(start: Date(timeIntervalSince1970: start), end: Date(timeIntervalSince1970: end))
+            Task { [weak self] in
+                await self?.handleBreathing(interval, messageID: messageID)
+            }
+            return
+        }
+
         if action == WatchMessage.logWater {
             // Older Watch builds send whole ounces only.
             guard let fluidOunces = message[WatchMessage.fluidOuncesKey] as? Double
@@ -436,6 +446,11 @@ extension WatchSyncService {
 
     /// Logged at the tap, never in the future: a water tap queued while the
     /// phone was away still lands on the day it was made.
+    func handleBreathing(_ interval: DateInterval, messageID: String?) {
+        guard isFirstDelivery(messageID) else { return }
+        BreathingLog.record(interval)
+    }
+
     func handleWaterMessage(fluidOunces: Double, issuedAt: Date?, messageID: String?) {
         guard isFirstDelivery(messageID) else { return }
         awaitEcho()

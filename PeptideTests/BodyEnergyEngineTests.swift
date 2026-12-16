@@ -117,6 +117,59 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertEqual(points(day, .rest), 0)
     }
 
+    // MARK: - Stress
+
+    /// Every 5-minute slot between two times in one stress zone.
+    private func stress(_ zone: StressEngine.Zone, from: Double, to: Double) -> [Int: StressEngine.Zone] {
+        Dictionary(uniqueKeysWithValues: stride(from: from, to: to, by: 5.0 / 60).map { (StressEngine.key(at(hours: $0)), zone) })
+    }
+
+    func test_day_highStressWhileStill_drainsAsStress() {
+        let stressed = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(72, from: 0, to: 2)
+            $0.stress = self.stress(.high, from: 0, to: 2)
+        })
+        let calm = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(72, from: 0, to: 2)
+        })
+        XCTAssertEqual(points(stressed, .stress), -8)
+        XCTAssertEqual(points(stressed, .strain), 0)
+        XCTAssertLessThan(stressed.now, calm.now)
+    }
+
+    func test_day_highStressWhileFightingIllness_isNotChargedTwice() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.stress = self.stress(.high, from: 0, to: 2)
+            $0.illness = .init(signals: [.restingHeartRate, .wristTemperature], twoNights: false)
+        })
+        XCTAssertEqual(points(day, .stress), 0)
+        XCTAssertLessThan(points(day, .illness), 0)
+    }
+
+    func test_day_raisedStress_drainsLessThanHigh() {
+        let raised = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.raised, from: 0, to: 2) })
+        let high = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.high, from: 0, to: 2) })
+        XCTAssertLessThan(points(raised, .stress), 0)
+        XCTAssertGreaterThan(points(raised, .stress), points(high, .stress))
+    }
+
+    func test_day_restStressZone_chargesAsRest() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.rest, from: 0, to: 2) })
+        XCTAssertEqual(points(day, .rest), 2)
+    }
+
+    func test_day_calmStressZone_keepsTheHeartRateRules() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(58, from: 0, to: 2)
+            $0.stress = self.stress(.calm, from: 0, to: 2)
+        })
+        XCTAssertGreaterThan(points(day, .rest), 0)
+        XCTAssertEqual(points(day, .stress), 0)
+    }
+
     func test_day_calmRest_slowsTheDrainButDoesNotReverseIt() {
         let calm = BodyEnergyEngine.day(inputs(start: 50, hours: 4) {
             $0.restingHeartRate = 55

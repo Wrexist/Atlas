@@ -422,6 +422,34 @@ jobs:
             echo "::error::$line"
           done || true
 
+      - name: Print test-host crash reports
+        # A crash in the test host only shows up as "Restarting after
+        # unexpected exit"; the stack is in the simulator's crash report.
+        # Prints the crashed thread's symbols from each one.
+        if: always()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/Peptide*.ips; do
+            [ -f "$f" ] || continue
+            echo "=== $f ==="
+            python3 - "$f" <<'PY' || head -c 6000 "$f"
+          import json, sys
+          text = open(sys.argv[1]).read()
+          body = json.loads(text[text.index("\n") + 1:])
+          print(body.get("exception"), body.get("termination", {}).get("indicator"))
+          for asi in body.get("asi", {}).values():
+              print("\n".join(asi)[:2000])
+          images = body.get("usedImages", [])
+          # The crashed thread in full, then the top of every other thread:
+          # a race shows up as another thread inside app code.
+          for index, thread in enumerate(body.get("threads", [])):
+              depth = 400 if thread.get("triggered") else 12
+              print("--- thread", index, thread.get("name", ""), thread.get("queue", ""), "CRASHED" if thread.get("triggered") else "")
+              for frame in thread.get("frames", [])[:depth]:
+                  image = images[frame["imageIndex"]].get("name", "?") if frame.get("imageIndex", -1) < len(images) else "?"
+                  print("  ", image, frame.get("symbol", "?"), frame.get("sourceFile", ""), frame.get("sourceLine", ""))
+          PY
+          done
+
       - name: UI Tests
         # Cost gate: opt-in via the `run-ui-tests` label, because UI
         # tests add ~3–5 min of macOS time to every run. Label the PR

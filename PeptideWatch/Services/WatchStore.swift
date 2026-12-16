@@ -424,6 +424,16 @@ final class WatchStore: NSObject, ObservableObject {
         ], guarded: true)
     }
 
+    /// Hands a finished breathing session to the phone, which keeps the
+    /// log the Stress sheet reads. Unguarded: it can't clash with a tap.
+    func logBreathing(_ interval: DateInterval) {
+        sendOrQueue([
+            "action": WatchMessage.breathing,
+            WatchMessage.breathingStartKey: interval.start.timeIntervalSince1970,
+            WatchMessage.breathingEndKey: interval.end.timeIntervalSince1970,
+        ], guarded: false)
+    }
+
     func toggleEntry(_ entry: WatchEntry) {
         guard !isSending else { return }
         isSending = true

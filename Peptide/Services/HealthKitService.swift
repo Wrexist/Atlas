@@ -56,8 +56,10 @@ final class HealthKitService {
     /// last-night vitals), time in daylight (the sleep card's rhythm),
     /// heart rate recovery and walking heart rate (Heart and fitness),
     /// workout effort, rated and estimated (Training load), State of
-    /// Mind (moods logged in Health fill the journal's empty days), and
-    /// caffeine other apps log (the Energy ring).
+    /// Mind (moods logged in Health fill the journal's empty days),
+    /// caffeine other apps log (the Energy ring), and for stress the
+    /// beat-to-beat series behind each HRV reading (RMSSD) and mindful
+    /// sessions (their HRV readings are left out).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -79,6 +81,8 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            HKSeriesType.heartbeat(),
+            HKCategoryType(.mindfulSession),
             HKQuantityType(.dietaryCaffeine),
             HKQuantityType(.numberOfAlcoholicBeverages),
             // Read-only here so a smart scale's readings feed the body
@@ -209,9 +213,16 @@ final class HealthKitService {
     func hasRequestedReadAuthorization() async -> Bool {
         guard isAvailable else { return false }
         for type in readTypes {
-            if await requestStatus(read: [type]) == .unnecessary { return true }
+            if await requestStatus(read: Self.readGroup(type)) == .unnecessary { return true }
         }
         return false
+    }
+
+    /// A type plus the type HealthKit requires beside it. Asking about a
+    /// heartbeat series without HRV raises an Objective-C exception, which
+    /// Swift can't catch, so the series always travels with HRV.
+    static func readGroup(_ type: HKObjectType) -> Set<HKObjectType> {
+        type == HKSeriesType.heartbeat() ? [type, HKQuantityType(.heartRateVariabilitySDNN)] : [type]
     }
 
     private func requestStatus(read types: Set<HKObjectType>) async -> HKAuthorizationRequestStatus {
@@ -1123,7 +1134,8 @@ final class HealthKitService {
                     date: sample.startDate,
                     kind: sample.kind == .dailyMood ? .daily : .momentary,
                     valence: sample.valence,
-                    labels: sample.labels.compactMap(Self.labelName)
+                    labels: sample.labels.compactMap(Self.labelName),
+                    feelsStressed: sample.labels.contains { Self.stressLabels.contains($0) }
                 )
             }
         } catch {
@@ -1131,6 +1143,104 @@ final class HealthKitService {
             return []
         }
     }
+
+    /// Mindful sessions (Breathe, Mindfulness and other apps) in the window.
+    /// Workouts with what can mark them as heat: the logging app's name,
+    /// a brand, and the weather temperature Apple Watch stores on
+    /// outdoor sessions.
+    func heatCandidates(from start: Date, to end: Date) async -> [StressEngine.HeatCandidate] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store).map { workout in
+                let brand = workout.metadata?[HKMetadataKeyWorkoutBrandName] as? String
+                let weather = workout.metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity
+                return StressEngine.HeatCandidate(
+                    interval: DateInterval(start: workout.startDate, end: max(workout.endDate, workout.startDate)),
+                    names: [workout.sourceRevision.source.name, brand].compactMap { $0 },
+                    celsius: weather.flatMap { $0.is(compatibleWith: .degreeCelsius()) ? $0.doubleValue(for: .degreeCelsius()) : nil }
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("heat workouts failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    func mindfulSessions(from start: Date, to end: Date) async -> [DateInterval] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.mindfulSession), predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store)
+                .filter { $0.endDate > $0.startDate }
+                .map { DateInterval(start: $0.startDate, end: $0.endDate) }
+        } catch {
+            AppLog.healthKit.error("mindful sessions failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    /// Heart rate samples as the watch took them, oldest first. Used
+    /// around a breathing session, where 5-minute averages would blur
+    /// before and after together.
+    func heartRateReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        guard start < end else { return [] }
+        return await readings(type: .heartRate, unit: .count().unitDivided(by: .minute()), from: start, to: end)
+    }
+
+    /// RMSSD in ms from each beat-to-beat series Apple Watch records with
+    /// its HRV readings, dated by the series' end. RMSSD tracks the calming
+    /// (vagal) side better than the SDNN Health reports over a minute.
+    func rmssdReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.sample(type: HKSeriesType.heartbeat(), predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.endDate)]
+        )
+        let series: [HKHeartbeatSeriesSample]
+        do {
+            series = try await descriptor.result(for: store).compactMap { $0 as? HKHeartbeatSeriesSample }
+        } catch {
+            AppLog.healthKit.error("heartbeat series failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+        var result: [NightlyVitalsEngine.Reading] = []
+        for sample in series {
+            let beats = await Self.beats(in: sample, store: store)
+            if let rmssd = StressEngine.rmssd(beats: beats) {
+                result.append(NightlyVitalsEngine.Reading(date: sample.endDate, value: rmssd))
+            }
+        }
+        return result
+    }
+
+    /// Runs off the main actor: HealthKit calls the handler on its own
+    /// queue, once per beat.
+    nonisolated private static func beats(in sample: HKHeartbeatSeriesSample, store: HKHealthStore) async -> [StressEngine.Beat] {
+        final class Collector: @unchecked Sendable {
+            var beats: [StressEngine.Beat] = []
+        }
+        let collector = Collector()
+        return await withCheckedContinuation { continuation in
+            let query = HKHeartbeatSeriesQuery(heartbeatSeries: sample) { _, time, gap, done, error in
+                if error == nil {
+                    collector.beats.append(StressEngine.Beat(time: time, afterGap: gap))
+                }
+                if done || error != nil {
+                    continuation.resume(returning: collector.beats)
+                }
+            }
+            store.execute(query)
+        }
+    }
+
+    nonisolated private static let stressLabels: Set<HKStateOfMind.Label> = [.stressed, .anxious, .worried, .overwhelmed]
 
     /// The feelings people pick most often. Any other label is left out
     /// rather than shown under Apple's raw name. The check-in's own
@@ -1566,6 +1676,42 @@ final class HealthKitService {
         } catch {
             AppLog.healthKit.error("averageQuantity \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
             return nil
+        }
+    }
+
+    /// One value per 5-minute slot from `start` to `end`, on the same grid
+    /// as `StressEngine` (whole multiples of five minutes since 1970).
+    /// A statistics query, so a step taken with both iPhone and Watch is
+    /// counted once. Empty slots are left out, never zero-filled.
+    func stressBuckets(
+        _ type: HKQuantityTypeIdentifier,
+        unit: HKUnit,
+        options: HKStatisticsOptions,
+        from start: Date,
+        to end: Date
+    ) async -> [StressEngine.Bucket] {
+        guard isAvailable, start < end, Self.canRead(type, in: unit) else { return [] }
+        let slot = StressEngine.slotSeconds
+        let anchor = Date(timeIntervalSince1970: (start.timeIntervalSince1970 / slot).rounded(.down) * slot)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(type), predicate: HKQuery.predicateForSamples(withStart: anchor, end: end)),
+            options: options,
+            anchorDate: anchor,
+            intervalComponents: DateComponents(minute: Int(slot / 60))
+        )
+        do {
+            let collection = try await descriptor.result(for: store)
+            var buckets: [StressEngine.Bucket] = []
+            collection.enumerateStatistics(from: anchor, to: end) { stats, _ in
+                let quantity = options.contains(.cumulativeSum) ? stats.sumQuantity() : stats.averageQuantity()
+                if let quantity {
+                    buckets.append(StressEngine.Bucket(start: stats.startDate, value: quantity.doubleValue(for: unit)))
+                }
+            }
+            return buckets
+        } catch {
+            AppLog.healthKit.error("stressBuckets \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return []
         }
     }
 

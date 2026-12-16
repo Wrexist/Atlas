@@ -455,6 +455,29 @@ test('test_weeklySummary_bodyFacts_reachModelAsShortTemplateLines', async (t) =>
   assert.equal(promptAggregate(upstream[0]).body, undefined);
 });
 
+test('test_weeklySummary_stressFact_reachesModelOnlyInRange', async (t) => {
+  setEnv(t, BASE_ENV);
+  const upstream = stubUpstream(t);
+  await handler(makeReq('10.1.1.9', {
+    aggregate: {
+      weekStart: '2026-06-01',
+      body: [{ kind: 'stress', direction: 'up', value: 48.4, reference: 41 }],
+    },
+  }), makeRes());
+  assert.deepEqual(promptAggregate(upstream[0]).bodyThisWeek, [
+    "Stress while sitting still (the app's 0-100 estimate from heart rate and HRV against the user's own normal, not a diagnosis): averaged 48 a day vs 41 the week before (up).",
+  ]);
+
+  const second = stubUpstream(t);
+  await handler(makeReq('10.1.1.10', {
+    aggregate: {
+      weekStart: '2026-06-01',
+      body: [{ kind: 'stress', direction: 'up', value: 480, reference: 41 }],
+    },
+  }), makeRes());
+  assert.equal(promptAggregate(second[0]).bodyThisWeek, undefined);
+});
+
 test('test_weeklySummary_bodyFactsWithFreeTextOrBadValues_neverReachModel', async (t) => {
   setEnv(t, BASE_ENV);
   const upstream = stubUpstream(t);

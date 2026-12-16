@@ -7,6 +7,10 @@ import SwiftUI
 /// and what moved it, biggest first, each in points.
 struct EnergyDaySection: View {
     let day: BodyEnergyEngine.Day
+    /// Today's body stress, shown under the curve it drains.
+    var stress: StressEngine.Day?
+    /// Today's check-in mood, 1–5, to set beside the measured stress.
+    var feltMood: Int?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(EnergyDipReminderScheduler.enabledKey) private var remindsBeforeDip = true
@@ -41,6 +45,10 @@ struct EnergyDaySection: View {
             .padding(Spacing.md)
             .glanceSurface(cornerRadius: Spacing.cardCornerRadius)
             .accessibilityElement(children: .combine)
+
+            if let stress, stress.isWorthShowing {
+                StressDaySection(day: stress, feltMood: feltMood, fightingIllness: day.illness != nil)
+            }
 
             if !day.factors.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -253,7 +261,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: "clock.fill"
         case .training: "figure.strengthtraining.traditional"
-        case .strain: "waveform.path.ecg"
+        case .strain: "figure.walk.motion"
+        case .stress: "waveform.path.ecg"
         case .rest: "leaf.fill"
         case .nap: "powersleep"
         case .hunger: "hourglass"
@@ -276,7 +285,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: String(localized: "Time awake")
         case .training: String(localized: "Training")
-        case .strain: String(localized: "Raised heart rate")
+        case .strain: String(localized: "Hard effort")
+        case .stress: String(localized: "Stress")
         case .rest: String(localized: "Calm rest")
         case .nap: String(localized: "Nap")
         case .hunger: String(localized: "Hunger")
@@ -298,7 +308,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: "Every waking hour costs a little."
         case .training: "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour."
-        case .strain: "Moving around or stress outside a workout."
+        case .strain: "Hurrying, stairs or carrying outside a workout."
+        case .stress: "Times today you sat still with your heart rate above your normal."
         case .rest: "Heart rate near resting slows the drain."
         case .nap: "Sleep after waking recharges."
         case .hunger: "Hours with an empty stomach drain you."

@@ -83,6 +83,8 @@ struct WatchVitalsSnapshot: Codable, Hashable, Sendable {
     let sleep: WatchSleepSnapshot?
     /// When the phone ran the HealthKit queries this snapshot came from.
     let measuredAt: Date
+    /// The latest stress level the phone scored, if it had one.
+    var stress: WatchStressSnapshot? = nil
 
     /// Recovery, resting heart rate and HRV measured on an earlier day, or
     /// over a day ago, are no longer today's: the phone only re-reads them
@@ -97,7 +99,25 @@ struct WatchVitalsSnapshot: Codable, Hashable, Sendable {
     var withoutSleep: WatchVitalsSnapshot {
         WatchVitalsSnapshot(recoveryScore: recoveryScore, restingHeartRate: restingHeartRate,
                             restingHeartRateBaseline: restingHeartRateBaseline, hrv: hrv,
-                            hrvBaseline: hrvBaseline, sleep: nil, measuredAt: measuredAt)
+                            hrvBaseline: hrvBaseline, sleep: nil, measuredAt: measuredAt, stress: stress)
+    }
+}
+
+/// The phone's latest stress level, from `StressEngine`. The phone scores
+/// it only while its app runs, so the Watch shows it only while fresh.
+struct WatchStressSnapshot: Codable, Hashable, Sendable {
+    /// 0…100.
+    let level: Int
+    /// `StressEngine.Zone` raw value: rest, calm, raised or high.
+    let zone: String
+    /// Start of the 5-minute slot it was scored for.
+    let at: Date
+
+    /// An hour on, it says nothing about now.
+    static let freshFor: TimeInterval = 60 * 60
+
+    func isFresh(at now: Date) -> Bool {
+        now.timeIntervalSince(at) <= Self.freshFor
     }
 }
 
@@ -507,4 +527,10 @@ enum WatchMessage {
     /// When the user tapped, as seconds since 1970. A queued command can
     /// arrive hours later; the phone logs it at the tap, not at delivery.
     static let issuedAtKey = "issuedAt"
+    /// Watch → phone: a finished breathing session, so the phone can
+    /// show heart rate before and after it on the Stress sheet. Carries
+    /// `breathingStartKey` and `breathingEndKey` as seconds since 1970.
+    static let breathing = "breathing"
+    static let breathingStartKey = "breathingStart"
+    static let breathingEndKey = "breathingEnd"
 }

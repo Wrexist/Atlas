@@ -372,4 +372,17 @@ final class WatchDataTests: XCTestCase {
         XCTAssertEqual(vitals.sleep?.asleepMinutes, 412)
         XCTAssertEqual(vitals.sleep?.hasStages, true)
     }
+
+    func test_stressSnapshot_freshForAnHourOnly() {
+        let at = Date(timeIntervalSince1970: 1_760_166_000)
+        let stress = WatchStressSnapshot(level: 62, zone: "raised", at: at)
+        XCTAssertTrue(stress.isFresh(at: at.addingTimeInterval(59 * 60)))
+        XCTAssertFalse(stress.isFresh(at: at.addingTimeInterval(61 * 60)))
+    }
+
+    func test_vitalsFromAnOlderPhone_decodeWithoutStress() throws {
+        let json = #"{"measuredAt":0}"#
+        let vitals = try JSONDecoder().decode(WatchVitalsSnapshot.self, from: Data(json.utf8))
+        XCTAssertNil(vitals.stress)
+    }
 }

@@ -3,15 +3,16 @@ import Foundation
 /// "Your body this week" in the weekly recap: up to four short facts from
 /// Apple Health, each set against the user's own usual: time asleep
 /// against the week before, overnight HRV and resting heart rate against
-/// the 28-day normal, training load against the usual week, and one
-/// recovery pattern, and what drained energy most. Information only: a change smaller than the ordinary
+/// the 28-day normal, training load against the usual week, stress
+/// while still against the week before, one recovery pattern, and what
+/// drained energy most. Information only: a change smaller than the ordinary
 /// week-to-week wobble reads steady, and nothing here judges a value good
 /// or bad. Pure value-in / value-out so it tests without HealthKit.
 enum WeeklyBodyEngine {
 
     struct Fact: Codable, Hashable, Sendable {
         enum Kind: String, Codable, Hashable, Sendable {
-            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern, energy
+            case sleep, hrv, restingHeartRate, trainingLoad, stress, recoveryPattern, energy
         }
 
         enum Direction: String, Codable, Hashable, Sendable {
@@ -21,7 +22,7 @@ enum WeeklyBodyEngine {
         let kind: Kind
         let direction: Direction
         /// Mean seconds asleep a night, median ms, median bpm, the week's
-        /// load, or for a recovery pattern the HRV difference in percent.
+        /// load, the mean of daily stress, or for a recovery pattern the HRV difference in percent.
         let value: Double
         /// What `value` is set against: last week's mean time asleep, the
         /// 28-day normal or the usual week. Nil for a recovery pattern.
@@ -45,6 +46,8 @@ enum WeeklyBodyEngine {
         /// its usual week comes from the weeks before.
         var trainingLoad: TrainingLoadEngine.Summary?
         var recoveryPatterns: RecoveryDriversEngine.Result?
+        /// Daily stress while still, from `StressTrendEngine`.
+        var stressDays: [StressTrendEngine.DaySummary] = []
         /// The recap week has ended. A week still running can't yet be
         /// called light, only heavy.
         var weekIsOver = false
@@ -61,9 +64,9 @@ enum WeeklyBodyEngine {
     static let baselineDays = NightlyVitalsEngine.baselineWindowNights
     static let minimumBaselineNights = NightlyVitalsEngine.minBaselineNights
 
-    /// Facts for the week starting at `weekStart`, in reading order. When
-    /// all five exist, resting heart rate gives way: it shares the
-    /// overnight slot with HRV.
+    /// Facts for the week starting at `weekStart`, in reading order. With
+    /// more than four, resting heart rate gives way first (it shares the
+    /// overnight slot with HRV), then stress.
     static func facts(_ inputs: Inputs, weekStart: Date, calendar: Calendar) -> [Fact] {
         guard let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart),
               let previousStart = calendar.date(byAdding: .day, value: -7, to: weekStart),
@@ -76,10 +79,11 @@ enum WeeklyBodyEngine {
             vitalFact(.hrv, inputs.hrv, thisWeek: thisWeek, baseline: baseline),
             vitalFact(.restingHeartRate, inputs.restingHeartRate, thisWeek: thisWeek, baseline: baseline),
             inputs.trainingLoad.flatMap { trainingLoadFact($0, weekStart: weekStart, weekIsOver: inputs.weekIsOver) },
+            stressFact(inputs.stressDays, thisWeek: thisWeek, lastWeek: previousStart..<weekStart),
             inputs.recoveryPatterns.flatMap(recoveryPatternFact),
         ].compactMap { $0 }
-        if facts.count > maxFacts, let resting = facts.firstIndex(where: { $0.kind == .restingHeartRate }) {
-            facts.remove(at: resting)
+        for kind in [Fact.Kind.restingHeartRate, .stress] where facts.count > maxFacts {
+            facts.removeAll { $0.kind == kind }
         }
         return Array(facts.prefix(maxFacts))
     }
@@ -138,6 +142,26 @@ enum WeeklyBodyEngine {
             direction = .steady
         }
         return Fact(kind: .trainingLoad, direction: direction, value: week.load, reference: usual)
+    }
+
+    /// The week's mean daily stress against the week before, with the
+    /// Biology card's smallest difference worth naming.
+    private static func stressFact(
+        _ days: [StressTrendEngine.DaySummary],
+        thisWeek: Range<Date>,
+        lastWeek: Range<Date>
+    ) -> Fact? {
+        let week = days.filter { thisWeek.contains($0.date) }.map { Double($0.average) }
+        let before = days.filter { lastWeek.contains($0.date) }.map { Double($0.average) }
+        guard week.count >= minimumNightsPerWeek, before.count >= minimumNightsPerWeek else { return nil }
+        let average = mean(week)
+        let previous = mean(before)
+        return Fact(
+            kind: .stress,
+            direction: direction(average - previous, steadyWithin: Double(StressTrendEngine.minDifference)),
+            value: average,
+            reference: previous
+        )
     }
 
     /// The largest pattern only; the engine already left out anything

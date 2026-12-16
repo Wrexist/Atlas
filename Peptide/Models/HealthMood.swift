@@ -17,4 +17,6 @@ struct HealthMood: Equatable, Sendable {
     let valence: Double
     /// Feeling names in the user's language ("Calm", "Stressed").
     let labels: [String]
+    /// A stressed, anxious, worried or overwhelmed feeling was picked.
+    var feelsStressed = false
 }

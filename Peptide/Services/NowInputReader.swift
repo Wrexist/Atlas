@@ -85,6 +85,10 @@ enum NowInputReader {
             isPaused: pausedToday
         ))
         result.carryOver = CarryOverNote.text(on: now)
+        // Only a reading inside the window; an older one says nothing about now.
+        result.stressHighAt = StressService.shared.latest?.sustainedHighSince
+            .flatMap { now.timeIntervalSince($0) < Double(NowActionEngine.breatheWindowMinutes) * 60 ? $0 : nil }
+            .map { NowActionEngine.minuteOfDay($0) }
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
         if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }
@@ -472,7 +476,8 @@ enum NowInputReader {
                 calendar: calendar
             ),
             readiness: readiness ?? WorkoutSessionService.shared.readiness,
-            afterNightShift: LighterDayEngine.isAfterNightShift(dayBefore: work?.shift(on: dayBefore, calendar: calendar))
+            afterNightShift: LighterDayEngine.isAfterNightShift(dayBefore: work?.shift(on: dayBefore, calendar: calendar)),
+            stress: StressService.shared.lighterDayStress(checkIns: dataStore.profile.outcomeHistory, now: now, calendar: calendar)
         )
     }
 

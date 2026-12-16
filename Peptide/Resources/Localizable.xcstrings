@@ -10379,16 +10379,6 @@
         }
       }
     },
-    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
-          }
-        }
-      }
-    },
     "Enter a value between %@ and %@.": {
       "localizations": {
         "sv": {
@@ -68077,16 +68067,6 @@
         }
       }
     },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
-          }
-        }
-      }
-    },
     "After a late workout": {
       "localizations": {
         "sv": {
@@ -73398,6 +73378,716 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frågar också kl. %@ om att avsluta en dag som är öppen"
+          }
+        }
+      }
+    },
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, stress while you sit still, hard effort outside workouts, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, stress när du sitter still, hård ansträngning utanför pass, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress och ett återhämtningsmönster."
+          }
+        }
+      }
+    },
+    "Average today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt idag"
+          }
+        }
+      }
+    },
+    "In High": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Hög"
+          }
+        }
+      }
+    },
+    "Stress today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress idag"
+          }
+        }
+      }
+    },
+    "Raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd"
+          }
+        }
+      }
+    },
+    "Measured only while you sit still. Walking, workouts and the time after them are left out, so this is your body's stress, not how busy you were.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäts bara när du sitter still. Promenader, pass och tiden efter dem räknas inte, så det här är kroppens stress, inte hur mycket du hade att göra."
+          }
+        }
+      }
+    },
+    "Latest HRV %lld ms, your daytime normal %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste HRV %lld ms, din normal dagtid %lld ms"
+          }
+        }
+      }
+    },
+    "Heart rate while still %lld bpm above your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet %lld slag/min över din normal"
+          }
+        }
+      }
+    },
+    "Heart rate while still %lld bpm below your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet %lld slag/min under din normal"
+          }
+        }
+      }
+    },
+    "Heart rate while still right at your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet precis på din normal"
+          }
+        }
+      }
+    },
+    "Learning your normal: %lld of %lld days with still heart rate from your watch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig din normal: %lld av %lld dagar med stillhetspuls från klockan."
+          }
+        }
+      }
+    },
+    "Opens Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar Energi"
+          }
+        }
+      }
+    },
+    "Hard effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hård ansträngning"
+          }
+        }
+      }
+    },
+    "Hurrying, stairs or carrying outside a workout.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brådska, trappor eller bärande utanför pass."
+          }
+        }
+      }
+    },
+    "Breathe slowly for a minute": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas lugnt en minut"
+          }
+        }
+      }
+    },
+    "Your body has been stressed for half an hour while still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen har varit stressad en halvtimme i stillhet"
+          }
+        }
+      }
+    },
+    "Slow breathing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning"
+          }
+        }
+      }
+    },
+    "In for four seconds, out for six. Slow breathing like this calms the body and lifts HRV within a few minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In i fyra sekunder, ut i sex. Lugn andning som den här lugnar kroppen och höjer HRV inom några minuter."
+          }
+        }
+      }
+    },
+    "Breathe for %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas i %lld minuter"
+          }
+        }
+      }
+    },
+    "Breathe in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas in"
+          }
+        }
+      }
+    },
+    "Breathe out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas ut"
+          }
+        }
+      }
+    },
+    "%lld min of slow breathing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min lugn andning"
+          }
+        }
+      }
+    },
+    "Slow breathing, 1 or 3 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning, 1 eller 3 min"
+          }
+        }
+      }
+    },
+    "Stress has run high for days, so keep today's session short at your usual weights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressen har legat högt i flera dagar, så håll dagens pass kort med dina vanliga vikter."
+          }
+        }
+      }
+    },
+    "Stress has run high for days, so this one is %lld minutes. Keep your usual weights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressen har legat högt i flera dagar, så det här passet är %lld minuter. Behåll dina vanliga vikter."
+          }
+        }
+      }
+    },
+    "You've felt stressed for days and your body shows it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har känt dig stressad i flera dagar och kroppen visar det."
+          }
+        }
+      }
+    },
+    "Stressful days: %lld min, usual weights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressiga dagar: %lld min, vanliga vikter"
+          }
+        }
+      }
+    },
+    "Stressful days: a shorter session today. You've felt stressed on several of the last days and your body showed it too. Stress that lasts slows recovery from training, so %lld minutes at your usual weights keeps the progress without adding to the load.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressiga dagar: ett kortare pass idag. Du har känt dig stressad flera av de senaste dagarna och kroppen har visat det också. Stress som håller i sig gör att kroppen återhämtar sig långsammare efter träning, så %lld minuter med dina vanliga vikter håller kvar framstegen utan att lägga på mer belastning."
+          }
+        }
+      }
+    },
+    "You noted a tough day while your body stayed calm. Both count: the watch only sees what reaches your heart.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du skrev att dagen var tuff medan kroppen höll sig lugn. Båda räknas: klockan ser bara det som når hjärtat."
+          }
+        }
+      }
+    },
+    "While you sit still, by day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du sitter still, per dag"
+          }
+        }
+      }
+    },
+    "What lines up with your stress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det som hänger ihop med din stress"
+          }
+        }
+      }
+    },
+    "Average stress from 0 to 100 against your own normal. Patterns in your data, not causes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snittstress från 0 till 100 mot ditt eget normala. Mönster i din data, inte orsaker."
+          }
+        }
+      }
+    },
+    "Stress by day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress per dag"
+          }
+        }
+      }
+    },
+    "Stress: %lld on average": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %lld i snitt"
+          }
+        }
+      }
+    },
+    "Higher than the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre än veckan innan (%lld)"
+          }
+        }
+      }
+    },
+    "Lower than the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägre än veckan innan (%lld)"
+          }
+        }
+      }
+    },
+    "About the same as the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär som veckan innan (%lld)"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botten"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topp"
+          }
+        }
+      }
+    },
+    "Your vitals rose last night. A higher heart rate today may be your body fighting something off, not stress.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden steg i natt. Högre puls idag kan vara kroppen som kämpar mot något, inte stress."
+          }
+        }
+      }
+    },
+    "Stress: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %@"
+          }
+        }
+      }
+    },
+    "Stress: %lld min High today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %lld min Hög idag"
+          }
+        }
+      }
+    },
+    "Now, level %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu, nivå %lld"
+          }
+        }
+      }
+    },
+    "Floor": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golv"
+          }
+        }
+      }
+    },
+    "Earlier today: %lld min in High while sitting still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidigare idag: %lld min Hög medan du satt still"
+          }
+        }
+      }
+    },
+    "Your body ran high while you felt fine. Body and feelings often disagree, and both are real.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen gick högt medan du mådde bra. Kropp och känsla säger ofta olika, och båda är på riktigt."
+          }
+        }
+      }
+    },
+    "Times today you sat still with your heart rate above your normal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunder idag då du satt still med pulsen över din normal."
+          }
+        }
+      }
+    },
+    "Mostly at rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest i vila"
+          }
+        }
+      }
+    },
+    "Mostly calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest lugn"
+          }
+        }
+      }
+    },
+    "Mostly raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest förhöjd"
+          }
+        }
+      }
+    },
+    "Mostly high": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest hög"
+          }
+        }
+      }
+    },
+    "Workdays run about %lld higher than days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsdagar ligger runt %lld högre än lediga dagar"
+          }
+        }
+      }
+    },
+    "Workdays run about %lld lower than days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsdagar ligger runt %lld lägre än lediga dagar"
+          }
+        }
+      }
+    },
+    "After 7 h sleep or more, stress runs about %lld higher than after shorter nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter 7 h sömn eller mer ligger stressen runt %lld högre än efter kortare nätter"
+          }
+        }
+      }
+    },
+    "After 7 h sleep or more, stress runs about %lld lower than after shorter nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter 7 h sömn eller mer ligger stressen runt %lld lägre än efter kortare nätter"
+          }
+        }
+      }
+    },
+    "Training days run about %lld higher than rest days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsdagar ligger runt %lld högre än vilodagar"
+          }
+        }
+      }
+    },
+    "Training days run about %lld lower than rest days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsdagar ligger runt %lld lägre än vilodagar"
+          }
+        }
+      }
+    },
+    "Left out for 90 min after a big meal: digesting lifts heart rate too": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utelämnat 90 min efter en stor måltid: matsmältningen höjer också pulsen"
+          }
+        }
+      }
+    },
+    "Left out while alcohol clears: it lifts heart rate too": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utelämnat medan alkoholen lämnar kroppen: den höjer också pulsen"
+          }
+        }
+      }
+    },
+    "Latest HRV (RMSSD, beat to beat) %lld ms, your daytime normal %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste HRV (RMSSD, slag till slag) %lld ms, din normal dagtid %lld ms"
+          }
+        }
+      }
+    },
+    "Only %lld heart-rate readings while still so far today, so this is a rough read": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %lld pulsvärden i vila hittills idag, så det här är en grov bedömning"
+          }
+        }
+      }
+    },
+    "From %lld heart-rate readings while you sat still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från %lld pulsvärden medan du satt still"
+          }
+        }
+      }
+    },
+    "Slow breathing at %@: heart rate %lld → %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning kl. %@: puls %lld → %lld slag/min"
+          }
+        }
+      }
+    },
+    "Slow breathing at %@: heart rate after shows once your watch reads it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning kl. %@: pulsen efteråt visas när klockan har mätt den"
+          }
+        }
+      }
+    },
+    "Your heart rate before and after shows under Stress once your watch has read it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen före och efter visas under Stress när klockan har mätt den."
+          }
+        }
+      }
+    },
+    "Checking it against your moods: %lld of %lld days with both so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämförs med ditt mående: %lld av %lld dagar med båda hittills"
+          }
+        }
+      }
+    },
+    "Follows how you feel: over %lld days, stress ran higher on the days you logged a lower mood": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följer hur du mår: under %lld dagar låg stressen högre de dagar du loggade sämre mående"
+          }
+        }
+      }
+    },
+    "Over %lld days it doesn't clearly follow the moods you log. Read it as one signal among others.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under %lld dagar följer den inte tydligt det mående du loggar. Läs den som en signal bland flera."
+          }
+        }
+      }
+    },
+    "Measured only while you sit still. Walking, workouts and the time after them (the grey strip along the bottom) are left out, so this is your body's stress, not how busy you were.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäts bara när du sitter still. Promenader, pass och tiden efter dem (den grå randen längs botten) räknas inte, så det här är kroppens stress, inte hur mycket du hade att göra."
+          }
+        }
+      }
+    },
+    "Left out for an hour after sauna or heat: cooling down lifts heart rate too": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utelämnat en timme efter bastu eller värme: kroppen som svalnar höjer också pulsen"
           }
         }
       }

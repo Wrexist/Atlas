@@ -34,6 +34,7 @@ struct BiologyView: View {
     @State private var heartFitness: HeartFitnessEngine.Summary?
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
+    @State private var stressTrend: StressTrendEngine.Summary?
     @State private var lateMeal: LateMealSleepEngine.Result?
     @State private var recoveryPatterns: RecoveryDriversEngine.Result?
     @State private var healthMoods: [HealthMood] = []
@@ -113,6 +114,11 @@ struct BiologyView: View {
 
                     if let trainingLoad {
                         TrainingLoadSection(summary: trainingLoad)
+                            .transition(.opacity)
+                    }
+
+                    if let stressTrend {
+                        StressTrendSection(summary: stressTrend)
                             .transition(.opacity)
                     }
 
@@ -240,6 +246,13 @@ struct BiologyView: View {
             let moods = isDemo
                 ? HealthJournalCard.demoHealthMoods
                 : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
+            let stress = isDemo
+                ? StressTrendSection.demoSummary
+                : await StressTrendSection.load(
+                    workSchedule: dataStore.profile.workSchedule,
+                    checkIns: dataStore.profile.outcomeHistory,
+                    moods: moods
+                )
             let waistStart = BodyCurveEngine.readingsStart(plan: dataStore.profile.program, now: Date(), calendar: .current)
             let waist: BodyCurveEngine.Reading? = isDemo ? nil : await HealthKitService.shared.bodyCurveReadings(.waist, since: waistStart)
                 .max { $0.date < $1.date }
@@ -253,6 +266,7 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
+                stressTrend = stress
                 healthMoods = moods
                 latestWaist = waist
             }
@@ -580,6 +594,8 @@ struct BiologyView: View {
                         heart: heartFitness,
                         movement: movement,
                         trainingLoad: trainingLoad,
+                        stressTrend: stressTrend,
+                        stressToday: StressService.shared.latest,
                         lateMeal: lateMeal,
                         recoveryPatterns: recoveryPatterns,
                         today: todayReading,

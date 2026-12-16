@@ -69,6 +69,8 @@ struct WeeklyBodySection: View {
             case .down: return String(localized: "Training load: lighter than usual")
             case .steady: return String(localized: "Training load: about your usual")
             }
+        case .stress:
+            return String(localized: "Stress: \(Int(fact.value.rounded())) on average")
         case .recoveryPattern:
             switch fact.factor {
             case .lateMeal: return String(localized: "After a late meal")
@@ -110,6 +112,13 @@ struct WeeklyBodySection: View {
             }
         case .trainingLoad:
             return String(localized: "\(loadText(fact.value)) vs a usual week of \(loadText(reference))")
+        case .stress:
+            let before = Int(reference.rounded())
+            switch fact.direction {
+            case .up: return String(localized: "Higher than the week before (\(before))")
+            case .down: return String(localized: "Lower than the week before (\(before))")
+            case .steady: return String(localized: "About the same as the week before (\(before))")
+            }
         case .recoveryPattern:
             let percent = (abs(fact.value) / 100).formatted(.percent.precision(.fractionLength(0)))
             return fact.value > 0
@@ -126,6 +135,7 @@ struct WeeklyBodySection: View {
         case .hrv: "waveform.path.ecg"
         case .restingHeartRate: "heart.fill"
         case .trainingLoad: "figure.strengthtraining.traditional"
+        case .stress: "wind"
         case .recoveryPattern: "point.3.connected.trianglepath.dotted"
         case .energy: "bolt.fill"
         }
@@ -174,12 +184,16 @@ struct WeeklyBodySection: View {
         let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         let restingByDay = await resting.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
         let patterns = await RecoveryPatternsSection.load(meals: meals, workSchedule: workSchedule, now: asOf)
+        // Scored against today's normal; the last 30 days cover the recap
+        // week and the one before.
+        let stress = await StressService.shared.history(now: now).days
         let inputs = WeeklyBodyEngine.Inputs(
             nights: nights,
             hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
             restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             trainingLoad: TrainingLoadEngine.summary(workouts: await workouts, now: asOf, calendar: calendar),
             recoveryPatterns: patterns,
+            stressDays: stress,
             weekIsOver: now >= week.end
         )
         return WeeklyBodyEngine.facts(inputs, weekStart: week.start, calendar: calendar)

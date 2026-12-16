@@ -75,6 +75,7 @@ struct HeroMetricDetailSheet: View {
                             connectHealth()
                         }
                     }
+                    // Today's numbers first; the long "why" reads as background below.
                     detailContent
                     explainer
                 }
@@ -319,7 +320,7 @@ struct HeroMetricDetailSheet: View {
     private var explainerBody: String {
         switch kind {
         case .recovery:
-            return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.")
+            return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, stress while you sit still, hard effort outside workouts, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.")
         case .sleep:
             return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day. Most deep sleep comes early in the night and most REM late, so a short night cuts REM first. Deep sleep restores the body, REM the mind. Going to bed and waking at the same times keeps your body clock steady, and a week of short nights adds up to a debt one long night doesn't pay back. Sleep is 40% of the Recovery score your Energy starts from each morning.")
         }
@@ -332,7 +333,7 @@ struct HeroMetricDetailSheet: View {
         switch kind {
         case .recovery:
             if let day = snapshot.energyDay {
-                EnergyDaySection(day: day)
+                EnergyDaySection(day: day, stress: snapshot.stressDay, feltMood: dataStore.outcome()?.mood)
             }
             recoveryBreakdown
         case .sleep:

@@ -12,6 +12,9 @@ extension BiologyBriefEngine {
         var heart: HeartFitnessEngine.Summary?
         var movement: MovementEngine.Summary?
         var trainingLoad: TrainingLoadEngine.Summary?
+        /// Stress while still: the last two weeks and today so far.
+        var stressTrend: StressTrendEngine.Summary?
+        var stressToday: StressEngine.Day?
         var lateMeal: LateMealSleepEngine.Result?
         var recoveryPatterns: RecoveryDriversEngine.Result?
         /// What the rest of the app plans for today, so an answer about
@@ -57,6 +60,7 @@ extension BiologyBriefEngine {
         if let trainingLoad = readings.trainingLoad {
             lines.append(trainingLoadLine(trainingLoad))
         }
+        lines += stressLines(trend: readings.stressTrend, today: readings.stressToday)
         if let line = readings.lateMeal.flatMap(lateMealLine) {
             lines.append(line)
         }
@@ -113,6 +117,7 @@ extension BiologyBriefEngine {
         case .shortSleep:  "short night"
         case .lowRecovery: "low recovery"
         case .lowEnergy:   "low energy in today's check-in"
+        case .highStress:  "felt stressed most of the last days and the watch measured high stress"
         case .illness:     "resting heart rate, wrist temperature or breathing rate up together overnight"
         case .illnessRest: "resting heart rate, wrist temperature or breathing rate up together two nights in a row; rest or a walk suggested"
         }
@@ -198,6 +203,37 @@ extension BiologyBriefEngine {
             line += "; today \(Int(today.exerciseMinutes)) of \(Int(today.exerciseGoal)) exercise minutes, stood \(Int(today.standHours)) of \(Int(today.standGoal)) hours"
         }
         return line + "."
+    }
+
+    /// Stress is the app's own estimate, so the model is told how it's
+    /// made and not to call it a diagnosis.
+    static func stressLines(trend: StressTrendEngine.Summary?, today: StressEngine.Day?) -> [String] {
+        var lines: [String] = []
+        let method = "Stress (0–100, the app's estimate from heart rate and HRV while sitting still, against the user's own normal; 25 rest, 50 calm, 75 raised, above is high; not a diagnosis)"
+        if let today, today.hasData, let average = today.average {
+            var line = "\(method) today so far: average \(average)"
+            if let current = today.current { line += ", latest \(current.level) (\(current.zone.rawValue))" }
+            let high = today.minutes[.high] ?? 0
+            if high > 0 { line += ", \(high) min high" }
+            lines.append(line + ".")
+        }
+        if let trend {
+            let days = trend.days.map { String($0.average) }.joined(separator: ", ")
+            var line = "\(today?.hasData == true ? "Stress" : method), daily average, oldest first: \(days); average \(trend.average)"
+            for comparison in trend.comparisons {
+                line += "; \(stressFactorText(comparison))"
+            }
+            lines.append(line + ". Differences are associations in the user's data, not causes.")
+        }
+        return lines
+    }
+
+    private static func stressFactorText(_ comparison: StressTrendEngine.Comparison) -> String {
+        switch comparison.factor {
+        case .work: "workdays \(comparison.with) vs days off \(comparison.without)"
+        case .sleep: "after 7 h sleep or more \(comparison.with) vs after shorter nights \(comparison.without)"
+        case .training: "training days \(comparison.with) vs rest days \(comparison.without)"
+        }
     }
 
     private static func trainingLoadLine(_ load: TrainingLoadEngine.Summary) -> String {

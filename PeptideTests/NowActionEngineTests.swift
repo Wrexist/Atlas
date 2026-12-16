@@ -228,6 +228,20 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(result.contains(.workout(Self.pushA)))
     }
 
+    func test_sustainedHighStress_offersBreathingForHalfAnHour() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
+        input.stressHighAt = at(15)
+        XCTAssertTrue(kinds(input, at(15, 10)).contains(.breathe))
+        XCTAssertFalse(kinds(input, at(15, 30)).contains(.breathe), "Gone once the reading is half an hour old")
+        XCTAssertFalse(kinds(input, at(14, 50)).contains(.breathe), "Never before the reading")
+    }
+
+    func test_activeWorkout_noBreathingRow() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, active: true)
+        input.stressHighAt = at(14)
+        XCTAssertFalse(kinds(input, at(14, 10)).contains(.breathe))
+    }
+
     func test_lighterDay_plansAShortWorkoutInsteadOfTheRoutine() {
         var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
         input.lighterDay = .shortSleep
