@@ -483,12 +483,14 @@ enum NowInputReader {
 
     /// What the input reads from stores that don't bump the DataStore
     /// revision: the fridge's boxes, the startable routines, today's
-    /// readiness from Health and the open fast. A change
-    /// re-plans the card and the widget.
+    /// readiness from Health, the lighter day (which stress read later
+    /// can change) and the open fast. A change re-plans the card and the
+    /// widget.
     struct SourcesKey: Equatable {
         let boxes: [PrepBoxBatch]
         let routines: [UUID: String]
         let readiness: ReadinessEngine.Assessment
+        let lighterDay: LighterDayEngine.Reason?
         let useFirst: String?
         let fast: FastSession?
     }
@@ -501,6 +503,7 @@ enum NowInputReader {
                 uniquingKeysWith: { first, _ in first }
             ),
             readiness: WorkoutSessionService.shared.readiness,
+            lighterDay: WorkoutSessionService.shared.lighterDay,
             useFirst: FridgeStore.shared.useFirstName(now: .now),
             fast: FastingStore.shared.active
         )

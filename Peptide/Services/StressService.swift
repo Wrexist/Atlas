@@ -115,8 +115,30 @@ final class StressService {
         )
     }
 
+    /// Reads what `lighterDayStress` needs without scoring today, so a
+    /// lighter day from stress is known before Today has run: opening
+    /// Train or the session builder first sees it too.
+    func refreshLighterDayInputs(now: Date = .now) async {
+        await refreshHistory(now: now)
+    }
+
+    /// One read at a time: Today's refresh and readiness's both ask, and
+    /// the second waits for the first instead of repeating its queries.
+    private var historyRead: Task<Void, Never>?
+
     /// Recent stressed moods on every refresh; yesterday's High minutes once a day.
     private func refreshHistory(now: Date) async {
+        if let running = historyRead {
+            await running.value
+            return
+        }
+        let read = Task { await readHistory(now: now) }
+        historyRead = read
+        await read.value
+        historyRead = nil
+    }
+
+    private func readHistory(now: Date) async {
         let calendar = Calendar.current
         let kit = HealthKitService.shared
         let today = calendar.startOfDay(for: now)
