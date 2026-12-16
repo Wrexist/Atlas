@@ -4536,8 +4536,9 @@ final class DataStore {
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            if let read { recordExternalWorkoutRead(read, now: Date(), calendar: .current) }
             workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read ?? [])
+            // With the user's own types, so a walk re-typed as a run counts.
+            if read != nil { recordExternalWorkoutRead(workouts, now: Date(), calendar: .current) }
         } else {
             if externalWorkoutRead != nil { externalWorkoutRead = nil }
             workouts = []
