@@ -92,8 +92,7 @@ enum SupplementPlanEngine {
         calendar: Calendar,
         closed: EveningClose? = nil
     ) -> Int? {
-        guard work?.planning(.bedtime) != nil else { return nil }
-        return closed?.bedtimeMinute ?? BedtimeReminderEngine.plannedBedtime(work: work, evening: now, calendar: calendar)
+        closed?.bedtimeMinute ?? BedtimeReminderEngine.plannedBedtime(work: work, evening: now, calendar: calendar)
     }
 
     struct Clash: Identifiable, Equatable, Sendable {

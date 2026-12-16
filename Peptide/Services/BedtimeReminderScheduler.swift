@@ -103,6 +103,8 @@ enum BedtimeReminderScheduler {
         let weekday = calendar.component(.weekday, from: now)
         let tonight = WorkScheduleEngine.blocks(on: now, schedule: dataStore.profile.workSchedule?.planning(.bedtime), calendar: calendar)
         let closeMinute = CloseDayReminderEngine.minute(after: tonight)
+        // Home too late tonight: no close ring, so no slot in the cap.
+        guard closeMinute < 24 * 60 else { return nil }
         let item = ReminderBudgetEngine.Item(priority: .other, weekday: weekday, minute: closeMinute)
         let budget = ReminderBudgetPlanner.plan(
             profile: dataStore.profile, habits: dataStore.activeHabits, entries: dataStore.profile.habitEntries,
