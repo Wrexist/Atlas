@@ -220,7 +220,7 @@ struct ShoppingListView: View {
         EmptyStateView(
             icon: "cart",
             title: "Nothing to buy",
-            message: "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Atlas.",
+            message: "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Winday.",
             style: .compact
         )
     }
@@ -290,7 +290,7 @@ struct ShoppingListView: View {
             case .manual: nil
             case .weeklyPrep: String(localized: "Weekly prep")
             case .mealPlan: String(localized: "Plan my day")
-            case .askAtlas: String(localized: "Ask Atlas")
+            case .askAtlas: String(localized: "Ask Winday")
             case .supplement: String(localized: "Supplements")
             case .recipe(let id): prep.recipes[id]?.displayName(locale: locale)
             }

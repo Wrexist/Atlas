@@ -1,6 +1,7 @@
 """Regression checks for check-extracted-strings.py."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ CATALOG = {
     "sourceLanguage": "en",
     "strings": {
         "Today": {"localizations": {"sv": {"stringUnit": {"state": "translated", "value": "Idag"}}}},
-        "Atlas": {"shouldTranslate": False},
+        "Winday": {"shouldTranslate": False},
     },
 }
 
@@ -27,7 +28,7 @@ class GapTests(unittest.TestCase):
         self.assertEqual(extracted.gaps({"Peptide": {"%lld", "%1$@ • %2$@"}}, {"Peptide": CATALOG}), [])
 
     def test_keyMarkedDoNotTranslate_isNotReported(self):
-        self.assertEqual(extracted.gaps({"Peptide": {"Atlas"}}, {"Peptide": CATALOG}), [])
+        self.assertEqual(extracted.gaps({"Peptide": {"Winday"}}, {"Peptide": CATALOG}), [])
 
     def test_translatedKey_isNotReported(self):
         self.assertEqual(extracted.gaps({"Peptide": {"Today"}}, {"Peptide": CATALOG}), [])
@@ -62,6 +63,17 @@ class StringsdataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(extracted.extracted_keys(self.write(root, root / "Gone.swift"), repo=root), set())
+
+    def test_staleCopyFromOtherArch_isIgnored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = root / "x86_64" / "Peptide.build" / "View.stringsdata"
+            new = root / "arm64" / "Peptide.build" / "View.stringsdata"
+            for path in (old, new):
+                path.parent.mkdir(parents=True)
+                path.write_text("{}")
+            os.utime(old, (1, 1))
+            self.assertEqual(extracted.newest_per_source([old, new]), {("Peptide", "View.stringsdata"): new})
 
 
 if __name__ == "__main__":

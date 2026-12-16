@@ -13,7 +13,11 @@ struct CoachingCard: View {
     var onAction: ((CoachingMessageEngine.CoachingMessage.Action) -> Void)?
 
     var body: some View {
-        if let action = message.action, let onAction {
+        if message.action == .dismissForToday, let onAction {
+            // The line itself stays still; only the close glyph acts.
+            card(showsChevron: false, reservesCloseButton: true)
+                .overlay(alignment: .topTrailing) { closeButton { onAction(.dismissForToday) } }
+        } else if let action = message.action, let onAction {
             Button {
                 onAction(action)
             } label: {
@@ -31,10 +35,25 @@ struct CoachingCard: View {
         case .connectHealth: Text("Asks to connect Apple Health")
         case .scrollToHabits: Text("Shows today's habits")
         case .scrollToDoses: Text("Shows today's doses")
+        case .dismissForToday: Text("Hides this until tomorrow")
         }
     }
 
-    private func card(showsChevron: Bool) -> some View {
+    private func closeButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.textTertiary)
+                .minimumHitArea()
+        }
+        .buttonStyle(.plain)
+        .padding(Spacing.xs)
+        .accessibilityLabel(Text("Dismiss"))
+        .accessibilityHint(hint(for: .dismissForToday))
+        .accessibilityIdentifier("coaching-dismiss")
+    }
+
+    private func card(showsChevron: Bool, reservesCloseButton: Bool = false) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             iconBadge
 
@@ -61,6 +80,7 @@ struct CoachingCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, reservesCloseButton ? Spacing.lg : 0)
 
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -77,6 +97,7 @@ struct CoachingCard: View {
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .contentShape(RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("coaching-card")
     }
 
     /// "ON TRACK" over "You're on track" says it twice; the title wins.

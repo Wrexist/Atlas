@@ -20,6 +20,7 @@ struct HomeMealsSection: View {
     @State private var openTable: TableRoute?
     @State private var showFoodLibrary = false
     @State private var showTargetsEditor = false
+    @State private var weekBalance: EnergyBalanceEngine.Balance?
     @State private var editingMealEntry: MealEntry?
     @State private var pendingPhotoFallback = false
     /// Local copy of the Spotlight deep-link so the food library
@@ -135,6 +136,12 @@ struct HomeMealsSection: View {
                 onRemoveWater: removeWater
             )
             .sectionAppear(index: 1)
+            .task(id: weekBalanceInputs) { refreshWeekBalance() }
+
+            if dayOffset == 0, let balance = weekBalance {
+                EnergyBalanceRow(balance: balance) { showTargetsEditor = true }
+                    .transition(.opacity)
+            }
 
             if isIncomplete {
                 Label("Not complete, doesn't count toward expenditure", systemImage: "circle.dashed")
@@ -484,6 +491,36 @@ struct HomeMealsSection: View {
         showFoodLibrary = false
     }
 
+    /// What the week's balance reads, so it is recomputed only when one
+    /// of them changes rather than on every render.
+    private var weekBalanceInputs: String {
+        let profile = dataStore.profile
+        return [
+            DayKey.compact(Date(), calendar: .current),
+            "\(profile.dailyConsumption.count)",
+            "\(profile.dailyConsumption.values.reduce(0) { $0 + $1.caloriesKcal })",
+            "\(profile.weightHistory.count)",
+            "\(profile.weightHistory.last?.kg ?? 0)",
+            "\(profile.dietPhase.map { "\($0)" } ?? "-")",
+            "\(UncountedDaysEngine.intakeDayKeys(of: profile).count)",
+        ].joined(separator: "|")
+    }
+
+    /// The last seven complete days against the expenditure estimate.
+    private func refreshWeekBalance() {
+        let profile = dataStore.profile
+        let weight = dataStore.currentBodyMetrics.weightKg
+        let balance = EnergyBalanceEngine.week(
+            intake: Array(profile.dailyConsumption.values),
+            expenditure: dataStore.expenditureEstimate(),
+            plannedOffset: weight.flatMap { kg in profile.dietPhase?.dailyCalorieOffset(atKg: kg) },
+            uncountedDays: UncountedDaysEngine.intakeDayKeys(of: profile),
+            now: Date(),
+            calendar: .current
+        )
+        AppAnimation.with(AppAnimation.fadeIn) { weekBalance = balance }
+    }
+
     /// The tab's one painted action. Every way to log a meal sits behind
     /// it, camera first — the fastest log for a plate — instead of four
     /// equal tiles competing above the diary.
@@ -545,7 +582,7 @@ struct HomeMealsSection: View {
                 Text("Set your daily targets first")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.")
+                Text("Tap Edit targets and Winday suggests calories and macros from your height, weight and age. You can change them any time.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -313,7 +313,7 @@ struct CustomFoodEditorSheet: View {
     }
 
     private var aiFillSection: some View {
-        EditorSection("Fill with AI", footer: Text("Type a food or product, or pick a photo of its label. Atlas fills in nutrition, a serving and a typical price — check them before saving.")) {
+        EditorSection("Fill with AI", footer: Text("Type a food or product, or pick a photo of its label. Winday fills in nutrition, a serving and a typical price — check them before saving.")) {
             HStack(spacing: Spacing.sm) {
                 TextField("e.g. Oatly Barista 1 l, a banana", text: $aiQuery)
                     .font(AppFont.body)
@@ -354,8 +354,8 @@ struct CustomFoodEditorSheet: View {
     }
 
     private var priceFootnote: LocalizedStringKey {
-        guard draftFood.servingGrams == nil else { return "Estimated per serving by Atlas AI." }
-        return isDrink == true ? "Estimated per 100 mL by Atlas AI." : "Estimated per 100 g by Atlas AI."
+        guard draftFood.servingGrams == nil else { return "Estimated per serving by Winday AI." }
+        return isDrink == true ? "Estimated per 100 mL by Winday AI." : "Estimated per 100 g by Winday AI."
     }
 
     /// A drink's label and portions are per millilitre, not per gram.

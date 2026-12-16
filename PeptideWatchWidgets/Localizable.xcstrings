@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ added": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ extra"
+          }
+        }
+      }
+    },
     "%@ asleep": {
       "localizations": {
         "sv": {
@@ -11,12 +21,42 @@
         }
       }
     },
+    "%@ assist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ assistans"
+          }
+        }
+      }
+    },
     "%@ kcal · %lld g protein": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ kcal · %lld g protein"
+          }
+        }
+      }
+    },
+    "%@ per hand": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per hand"
+          }
+        }
+      }
+    },
+    "%@ per side": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per sida"
           }
         }
       }
@@ -57,16 +97,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, inga vanor idag"
-          }
-        }
-      }
-    },
-    "%@, open Atlas on iPhone": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, öppna Atlas på iPhone"
           }
         }
       }
@@ -191,6 +221,16 @@
         }
       }
     },
+    "%lld of %lld doses taken, next one overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld doser tagna, nästa försenad"
+          }
+        }
+      }
+    },
     "%lld of %lld sets done": {
       "localizations": {
         "sv": {
@@ -281,6 +321,16 @@
         }
       }
     },
+    "About %lld at bedtime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runt %lld vid läggdags"
+          }
+        }
+      }
+    },
     "All complete": {
       "localizations": {
         "sv": {
@@ -297,76 +347,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sover"
-          }
-        }
-      }
-    },
-    "Atlas": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas"
-          }
-        }
-      }
-    },
-    "Atlas Lv %lld · %lld pts": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas nivå %lld · %lld p"
-          }
-        }
-      }
-    },
-    "Atlas Nutrition": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas Kost"
-          }
-        }
-      }
-    },
-    "Atlas Score": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas-poäng"
-          }
-        }
-      }
-    },
-    "Atlas Score %lld, level %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas-poäng %lld, nivå %lld"
-          }
-        }
-      }
-    },
-    "Atlas · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas · %@"
-          }
-        }
-      }
-    },
-    "Atlas —": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas —"
           }
         }
       }
@@ -391,26 +371,6 @@
         }
       }
     },
-    "Biological Age %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biologisk ålder %@"
-          }
-        }
-      }
-    },
-    "Biological Age —": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biologisk ålder —"
-          }
-        }
-      }
-    },
     "Biological Age": {
       "localizations": {
         "sv": {
@@ -421,12 +381,32 @@
         }
       }
     },
+    "Biological Age %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder %@"
+          }
+        }
+      }
+    },
     "Biological Age %@, %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Biologisk ålder %@, %@"
+          }
+        }
+      }
+    },
+    "Biological Age —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder —"
           }
         }
       }
@@ -457,16 +437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kalorier och protein"
-          }
-        }
-      }
-    },
-    "Connect Apple Health in Atlas": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anslut Apple Hälsa i Atlas"
           }
         }
       }
@@ -507,6 +477,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klar"
+          }
+        }
+      }
+    },
+    "Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi"
+          }
+        }
+      }
+    },
+    "Energy %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %@"
+          }
+        }
+      }
+    },
+    "Energy %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld"
+          }
+        }
+      }
+    },
+    "Energy now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi just nu"
+          }
+        }
+      }
+    },
+    "Energy unavailable": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi saknas"
+          }
+        }
+      }
+    },
+    "Energy —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi –"
+          }
+        }
+      }
+    },
+    "Estimate, updated %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattning, uppdaterad %@"
           }
         }
       }
@@ -761,12 +801,22 @@
         }
       }
     },
-    "Open Atlas on iPhone": {
+    "Overdue": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas på iPhone"
+            "value": "Försenad"
+          }
+        }
+      }
+    },
+    "Overdue · %@ · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad · %@ · %@"
           }
         }
       }
@@ -867,6 +917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilar, %lld av %lld set klara"
+          }
+        }
+      }
+    },
+    "Shows your next scheduled dose at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar din nästa schemalagda dos med en blick."
           }
         }
       }
@@ -1051,16 +1111,6 @@
         }
       }
     },
-    "Your Atlas Score, level and tier at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din Atlas-poäng, nivå och klass med en blick."
-          }
-        }
-      }
-    },
     "Your Biological Age against your chronological age.": {
       "localizations": {
         "sv": {
@@ -1077,6 +1127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din återhämtningspoäng, vilopuls och HRV."
+          }
+        }
+      }
+    },
+    "Your body's energy now and where it's heading by bedtime.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppens energi just nu och vart den är på väg till läggdags."
           }
         }
       }
@@ -1101,92 +1161,122 @@
         }
       }
     },
-    "%@ added": {
+    "%@, open Winday on iPhone": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ extra"
+            "value": "%@, öppna Winday på iPhone"
           }
         }
       }
     },
-    "%@ assist": {
+    "Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ assistans"
+            "value": "Winday"
           }
         }
       }
     },
-    "%@ per hand": {
+    "Winday Lv %lld · %lld pts": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per hand"
+            "value": "Winday nivå %lld · %lld p"
           }
         }
       }
     },
-    "%@ per side": {
+    "Winday Nutrition": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per sida"
+            "value": "Winday Kost"
           }
         }
       }
     },
-    "Open Atlas on iPhone to load last night": {
+    "Winday Score": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
+            "value": "Winday-poäng"
           }
         }
       }
     },
-    "Overdue": {
+    "Winday Score %lld, level %lld": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Försenad"
+            "value": "Winday-poäng %lld, nivå %lld"
           }
         }
       }
     },
-    "Overdue · %@ · %@": {
+    "Winday · %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Försenad · %@ · %@"
+            "value": "Winday · %@"
           }
         }
       }
     },
-    "%lld of %lld doses taken, next one overdue": {
+    "Winday —": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld av %lld doser tagna, nästa försenad"
+            "value": "Winday —"
           }
         }
       }
     },
-    "Shows your next scheduled dose at a glance.": {
+    "Connect Apple Health in Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visar din nästa schemalagda dos med en blick."
+            "value": "Anslut Apple Hälsa i Winday"
+          }
+        }
+      }
+    },
+    "Open Winday on iPhone": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Winday på iPhone"
+          }
+        }
+      }
+    },
+    "Your Winday Score, level and tier at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din Winday-poäng, nivå och klass med en blick."
+          }
+        }
+      }
+    },
+    "Open Winday on iPhone to load last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Winday på iPhone för att hämta nattens sömn"
           }
         }
       }

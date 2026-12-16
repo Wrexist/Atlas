@@ -165,7 +165,7 @@ struct CycleCardView: View {
                 // The real brand mark, not a lab flask — every shared
                 // image carries it.
                 atlasMark(size: 48)
-                Text("Atlas")
+                Text("Winday")
                     .font(AppFont.scaled(38, weight: .heavy, design: .rounded, in: .large))
                     .foregroundStyle(.white)
                     .tracking(-0.5)

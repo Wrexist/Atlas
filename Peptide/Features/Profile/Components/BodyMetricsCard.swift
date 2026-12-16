@@ -50,7 +50,7 @@ struct BodyMetricsCard: View {
                         infoChip(metrics.sex.localizedDisplay)
                     }
                 } else {
-                    Text("Optional. Add your weight, height, and age so Atlas can calculate your calorie and macro targets and your Biological Age.")
+                    Text("Optional. Add your weight, height, and age so Winday can calculate your calorie and macro targets and your Biological Age.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

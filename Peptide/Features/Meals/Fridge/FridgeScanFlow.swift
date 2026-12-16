@@ -159,7 +159,7 @@ struct FridgeScanFlow: View {
             case .starting:
                 ProgressView()
             case .denied:
-                cameraMessage("Camera access is off for Atlas. Turn it on in Settings, or import a photo.", settings: true)
+                cameraMessage("Camera access is off for Winday. Turn it on in Settings, or import a photo.", settings: true)
             case .unavailable:
                 cameraMessage("No camera here. Import a photo of your fridge instead.", settings: false)
             }

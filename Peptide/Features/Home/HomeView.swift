@@ -204,6 +204,12 @@ struct HomeView: View {
         var missedDays: [Date] = []
         /// Today's facts for the wins card and the close.
         var wins = WinsEngine.Context()
+        /// This week's plan from the check-in, counted so far. Nil on a
+        /// past day or a week without a plan.
+        var weekPlan: WeeklyIntentionEngine.Progress?
+        /// Today's day-score facts, before the close's questions. Nil on a
+        /// past day. The live result and the evening nudge both read it.
+        var dayInput: DayScoreEngine.Input?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -328,6 +334,12 @@ struct HomeView: View {
         // when nothing is left: the card re-picks its rows each minute, and
         // the done row shows this once the last one runs out.
         let tomorrow = nowInput.flatMap { _ in NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist) }
+        let weekPlan = isViewingToday ? weekPlanProgress(now: reference) : nil
+        var wins = winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+        wins.weeklyPlanMet = weekPlan?.metToday ?? false
+        let dayInput = isViewingToday
+            ? dayScoreInput(on: reference, loggedEverything: nil, checklist: checklist, workoutDone: wins.workoutDone)
+            : nil
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -347,10 +359,14 @@ struct HomeView: View {
             now: nowInput,
             tomorrow: tomorrow,
             missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
-            wins: winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+            wins: wins,
+            weekPlan: weekPlan,
+            dayInput: dayInput
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
+        if let dayInput { saveLiveDayScore(dayInput, on: reference) }
+        consumeCloseDayDeepLink()
         // The lock screen gets the same plan, ahead for the rest of the day.
         if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
@@ -379,6 +395,8 @@ struct HomeView: View {
         // counts is read whole rather than cut at the fetch's start.
         let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.debtWindow + 1)
         recentNights = SleepScoreEngine.nights(from: segments, calendar: .current)
+        // The bedtime win and the week plan's nights read these nights.
+        refreshDerived()
     }
 
     /// Rebuilds everything that depends on the clock rather than the store —
@@ -503,6 +521,15 @@ struct HomeView: View {
         ).isEmpty
     }
 
+    /// The low-mood card sits under the header, outside the sections:
+    /// hiding or folding Wellness must not hide where to turn.
+    private var todayTopAndSupport: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            todayTop
+            if isViewingToday { LowMoodSupportCard() }
+        }
+    }
+
     /// Greeting, date row and the Now card. Split out of `body`, which
     /// is past what the type checker handles in one expression.
     @ViewBuilder
@@ -560,6 +587,8 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             refreshDerived()
         }
+        // The week's plan lives outside the store; the wins card counts it.
+        .onChange(of: WeeklyIntentionStore.shared.intentions) { refreshDerived() }
         .sheet(item: $closeDayPrompt) { $0.sheet }
         .sheet(isPresented: $showProgramStart) {
             ProgramStartSheet()
@@ -643,7 +672,7 @@ struct HomeView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.xxl) {
-                    todayTop
+                    todayTopAndSupport
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -957,6 +986,7 @@ struct HomeView: View {
                 checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
+                consumeCloseDayDeepLink()
                 Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
@@ -971,6 +1001,9 @@ struct HomeView: View {
             }
             .onChange(of: appState.pendingWeeklyRecap) { _, _ in
                 consumeWeeklyDeepLink()
+            }
+            .onChange(of: appState.pendingCloseDay) { _, _ in
+                consumeCloseDayDeepLink()
             }
             .onChange(of: appState.pendingWaterToast, initial: true) { _, _ in
                 consumePendingWaterToast()
@@ -1136,10 +1169,12 @@ struct HomeView: View {
             // cross-fades in rather than swapping text in place.
             CoachingCard(
                 message: reason.message,
-                rephrasedBody: derived.coachingFacts.flatMap { summaryService.text(for: $0) },
+                rephrasedBody: morningBrief(for: reason.message)
+                    ?? derived.coachingFacts.flatMap { summaryService.text(for: $0) },
                 onAction: isViewingToday ? { handleCoachingAction($0, proxy: proxy) } : nil
             )
                 .id(reason.message.title)
+                .accessibilityIdentifier("coaching-card")
                 .transition(.opacity.combined(with: .scale(0.98)))
                 .sectionAppear(index: appearIndex)
                 .task(id: derived.coachingFacts) {
@@ -1164,11 +1199,12 @@ struct HomeView: View {
             )
             .sectionAppear(index: appearIndex)
         }
-        if let weeklyCheckIn, WeeklyCheckInEngine.isCheckInDay(Date(), calendar: .current) {
+        if let weeklyCheckIn, showsWeeklyCheckIn(on: Date()) {
             WeeklyCheckInCard(
                 checkIn: weeklyCheckIn,
                 unit: dataStore.profile.bodyMetrics.unit,
-                onLogWeight: { showWeightSheet = true }
+                onLogWeight: { showWeightSheet = true },
+                planInputs: dataStore.weeklyPlanInputs()
             )
             .transition(.opacity.combined(with: .scale(0.98)))
             .sectionAppear(index: appearIndex)
@@ -1386,7 +1422,10 @@ struct HomeView: View {
         TimelineView(.everyMinute) { timeline in
             TodayWinsCard(
                 context: derived.wins,
+                weekPlan: derived.weekPlan,
+                showsIfThen: showsIfThen(at: timeline.date),
                 offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
+                nudge: dayNudge(at: timeline.date),
                 onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
             )
         }
@@ -1464,7 +1503,7 @@ struct HomeView: View {
     /// grid) when there's not enough HealthKit history to render a
     /// meaningful range.
     private var healthMonitorSection: some View {
-        HealthMonitorGrid(snapshot: healthRange)
+        HealthMonitorGrid(snapshot: healthRange, unit: dataStore.profile.bodyMetrics.unit)
             .scrollReveal()
     }
 
@@ -1480,7 +1519,7 @@ struct HomeView: View {
         case .steps where !health || stepBuckets.isEmpty:
             return String(localized: "Needs step data from Apple Health")
         case .weeklyRecap where !StoreService.shared.canAccessAIFeatures:
-            return String(localized: "Needs Atlas Pro")
+            return String(localized: "Needs Winday Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
         case .weeklyRecap where !shouldShowWeeklyRecapOnToday:
@@ -1491,7 +1530,7 @@ struct HomeView: View {
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
             return String(localized: "Needs Apple Health")
-        case .healthMonitor where healthRange.hrv == nil && healthRange.rhr == nil && healthRange.sleep == nil:
+        case .healthMonitor where healthRange.isEmpty:
             return String(localized: "Shows after a week of Apple Health data")
         default:
             return nil
@@ -1548,6 +1587,10 @@ struct HomeView: View {
         case .scrollToDoses:
             Haptics.impact(.light)
             show(.doses, proxy: proxy)
+        case .dismissForToday:
+            Haptics.selection()
+            KindLineReader.dismissSelfCompassion()
+            refreshDerived()
         }
     }
 
@@ -1668,6 +1711,36 @@ struct HomeView: View {
         return NowActionEngine.minuteOfDay(date)
     }
 
+    /// The check-in sits on Today at the turn of the week; a
+    /// `--weekly-plan-fixture` run shows it any day.
+    private func showsWeeklyCheckIn(on date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        return WeeklyCheckInEngine.isCheckInDay(date, calendar: .current)
+    }
+
+    /// The plan's if-then joins the wins card in the evening, or once
+    /// today's work and the commute home are over.
+    private func showsIfThen(at date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        let afterWork = HabitAnchorEngine.minute(
+            for: .afterWork(minutes: 0), on: date, work: dataStore.profile.workSchedule, calendar: .current
+        )
+        return WeeklyIntentionEngine.showsIfThen(minuteOfDay: NowActionEngine.minuteOfDay(date), afterWorkMinute: afterWork)
+    }
+
+    /// This week's plan counted from the week's workouts, meals, steps
+    /// and nights.
+    private func weekPlanProgress(now: Date) -> WeeklyIntentionEngine.Progress? {
+        let calendar = Calendar.current
+        guard let intention = WeeklyIntentionStore.shared.intention(forWeekOf: now, calendar: calendar) else { return nil }
+        let facts = dataStore.weeklyPlanFacts(steps: stepBuckets, sleepStarts: recentNights.map(\.start))
+        return WeeklyIntentionEngine.progress(intention, facts: facts, now: now, calendar: calendar)
+    }
+
     private func asksOneGoodThing(on date: Date, calendar: Calendar) -> Bool {
         #if DEBUG
         if WinsFixture.isRequested { return true }
@@ -1733,7 +1806,9 @@ struct HomeView: View {
         let work = dataStore.profile.workSchedule
         // A paused day, or one whose work leaves no room for a session,
         // starts as rest.
-        let trainingTomorrow = !TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+        let pausedTomorrow = TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+            && !InjuryEngine.trainsAround(dataStore.profile.routinePause)
+        let trainingTomorrow = !pausedTomorrow
             && TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
@@ -1799,7 +1874,10 @@ struct HomeView: View {
                 calendar: calendar
             ),
             wins: WinsEngine.wins(derived.wins, added: WinsJournalStore.shared.day(on: now)?.added ?? []),
-            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar)
+            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar),
+            dayResult: { tomorrow, loggedEverything in
+                recordDayResult(tomorrow: tomorrow, loggedEverything: loggedEverything)
+            }
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder;
@@ -1812,10 +1890,114 @@ struct HomeView: View {
         }
     }
 
+    /// Scores the day just closed, keeps the result in the wins journal
+    /// and banks its points. Nil on a paused or empty day, which closes as
+    /// before.
+    private func recordDayResult(tomorrow: DayReviewEngine.Tomorrow, loggedEverything: Bool?) -> DayResultView.Model? {
+        let now = Date()
+        let input = dayScoreInput(
+            on: now,
+            loggedEverything: loggedEverything,
+            checklist: derived.checklist,
+            workoutDone: derived.wins.workoutDone
+        )
+        guard var result = DayScoreEngine.result(input) else { return nil }
+        let journal = WinsJournalStore.shared
+        let previous = journal.results(before: now, count: 6)
+        let lastWeek = journal.results(before: now, count: 7).compactMap { $0?.score }
+        let comparison = DayScoreEngine.comparison(score: result.score, earlier: journal.scores(before: now), lastWeek: lastWeek)
+        result.closedAt = now
+        let isNewComeback = journal.day(on: now)?.comebackPoints == nil
+            && DayScoreEngine.isComeback(today: now, lastClosed: journal.lastClosedDay(before: now), calendar: .current)
+        if isNewComeback { journal.setComeback(points: DayScoreEngine.comebackPoints, on: now) }
+        journal.setDayResult(result, on: now)
+        let banked = dataStore.bankClosedDay(bonus: isNewComeback ? DayScoreEngine.comebackPoints : 0)
+        let level = MomentumEngine.level(for: banked.after)
+        let crossed = level > MomentumEngine.level(for: banked.before)
+        let wins = WinsEngine.wins(derived.wins, added: journal.day(on: now)?.added ?? []).map(\.title)
+        return DayResultView.Model(
+            result: result,
+            comparison: comparison,
+            review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
+            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil,
+            comebackPoints: journal.day(on: now)?.comebackPoints
+        )
+    }
+
+    /// "+8 to 70: a protein shake" in the evening of a day still open.
+    private func dayNudge(at date: Date) -> DayScoreEngine.Nudge? {
+        guard let input = derived.dayInput, EveningClose.closed(on: date) == nil else { return nil }
+        return DayScoreEngine.nudge(input, minuteOfDay: winsMinute(at: date))
+    }
+
+    /// Kept for the evening close reminder, planned when the app leaves
+    /// the foreground. A day with no result yet keeps the last one saved,
+    /// so a derive before Health lands can't wipe it; a paused day has
+    /// none to show.
+    private func saveLiveDayScore(_ input: DayScoreEngine.Input, on day: Date) {
+        if let score = DayScoreEngine.result(input)?.score {
+            LiveDayScore.save(score, on: day)
+        } else if input.isPaused {
+            LiveDayScore.erase()
+        }
+    }
+
+    /// The day's facts for its result, read fresh so habits answered in
+    /// the close count.
+    private func dayScoreInput(
+        on day: Date,
+        loggedEverything: Bool?,
+        checklist: TodayChecklistEngine.State?,
+        workoutDone: Bool
+    ) -> DayScoreEngine.Input {
+        let calendar = Calendar.current
+        let profile = dataStore.profile
+        let consumption = dataStore.consumption(for: day)
+        let habits = HabitsHeroSnapshot.build(
+            activeHabits: dataStore.activeHabits,
+            entries: profile.habitEntries,
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys,
+            on: day
+        )
+        let doses = dataStore.todayEntries
+        var input = DayScoreEngine.Input()
+        input.isPaused = TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
+        input.workoutDone = workoutDone
+        input.workoutPlanned = checklist?.isTrainingDay ?? false
+        input.plannedRest = EveningClose.plannedRest(for: day, calendar: calendar) == true
+        input.steps = checklist?.steps
+        input.stepGoal = checklist?.stepGoal ?? StepGoalEngine.defaultGoal
+        input.proteinEatenG = consumption.proteinG
+        input.proteinTargetG = profile.nutritionTargets?.proteinG
+        input.caloriesEaten = consumption.caloriesKcal
+        input.calorieTarget = profile.nutritionTargets?.calories
+        input.mealsLogged = checklist?.loggedMeals.count ?? 0
+        input.loggedEverything = loggedEverything
+        input.bedtimeMinutesLate = lastNightBedtimeMinutesLate(on: day, calendar: calendar)
+        input.habitsDue = habits.dueCount
+        input.habitsDone = habits.doneCount
+        input.dosesDue = doses.count
+        input.dosesDone = doses.filter(\.completed).count
+        return input
+    }
+
+    /// Last night's sleep start against the bedtime picked at its close.
+    private func lastNightBedtimeMinutesLate(on day: Date, calendar: Calendar) -> Int? {
+        guard let plan = EveningClose.plan(for: day, calendar: calendar) else { return nil }
+        let lastNight = recentNights.last(where: { calendar.isDate($0.end, inSameDayAs: day) })
+        return DayScoreEngine.bedtimeMinutesLate(
+            planned: WinsEngine.plannedBedtimeDate(closedOn: plan.closedOn, minute: plan.bedtimeMinute, calendar: calendar),
+            sleepStart: lastNight?.start
+        )
+    }
+
     /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
     private func nextRoutine(on day: Date) -> Routine? {
-        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        let routine = TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        guard let routine, !TrainOverviewView.hitsInjury(routine, pause: dataStore.profile.routinePause, now: day, calendar: .current) else { return nil }
+        return routine
     }
 
     private func handleNowAction(_ kind: NowActionEngine.Kind) {
@@ -2199,11 +2381,12 @@ struct HomeView: View {
         let memberDays = Calendar.current
             .dateComponents([.day], from: dataStore.profile.memberSince, to: Date())
             .day ?? 0
+        let quiet = quietsHeroSignals
         return CoachingMessageEngine.Context(
             hasProtocols: !dataStore.protocols.isEmpty,
             healthConnected: dataStore.profile.healthConnected,
-            recoveryScore: heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
-            sleepHours: heroSnapshot.sleep.isAvailable ? heroSnapshot.lastSleepHours : nil,
+            recoveryScore: !quiet && heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
+            sleepHours: !quiet && heroSnapshot.sleep.isAvailable ? heroSnapshot.lastSleepHours : nil,
             adherenceRatio: stats.score,
             pendingDoseCount: stats.total - stats.completed,
             nextDoseAbbreviation: next?.peptide.abbreviation,
@@ -2213,8 +2396,19 @@ struct HomeView: View {
             // The same training day and lighter day the Now card plans
             // from; a dive today makes it a rest day too.
             isRestDay: (derived.checklist.map { !$0.isTrainingDay } ?? false) || derived.now?.dayPlan == .afterDive,
-            lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
+            selfCompassion: KindLineReader.selfCompassion(dataStore: dataStore)
         )
+    }
+
+    /// A `--kind-fixture` run leaves recovery and sleep out of coaching, so
+    /// nothing outranks the kind line it captures.
+    private var quietsHeroSignals: Bool {
+        #if DEBUG
+        return KindFixture.isRequested
+        #else
+        return false
+        #endif
     }
 
     /// The welcome-back line's days, unless it is switched off or "Not
@@ -2277,6 +2471,26 @@ struct HomeView: View {
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
+    /// The morning's paragraph tying last night to the card's advice, in
+    /// place of the advice alone. Only for the recovery and sleep messages:
+    /// a task card (habits due, connect Health) keeps its own line.
+    private func morningBrief(for message: CoachingMessageEngine.CoachingMessage) -> String? {
+        switch message.kind {
+        case .strongRecovery, .weakRecovery, .shortSleep, .onTrack: break
+        case .welcome, .connectHealth, .other, .catchUp, .habitsDue, .weeklyReview, .selfCompassion, .sleepMood: return nil
+        }
+        // The capture runs at any hour, so it reads a demo morning.
+        let demo = ScreenshotMode.shared.isEnabled ? MorningBriefEngine.demoMorning(on: Date()) : nil
+        return MorningBriefEngine.paragraph(.init(
+            now: demo?.now ?? Date(),
+            lastNight: demo?.night ?? recentNights.last,
+            sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+            recovery: heroSnapshot.recoveryComponents,
+            advice: message.body,
+            advicePushes: message.kind == .strongRecovery
+        ))
+    }
+
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
         OnDeviceSummaryEngine.coaching(reason.message, context: buildCoachingContext())
     }
@@ -2333,6 +2547,7 @@ struct HomeView: View {
             recordEnergyCheckIn(snapshot.energyDay)
             if let day = snapshot.energyDay { EnergyHistory.record(day, on: day.wake) }
             EnergyWidgetPublisher.publish(snapshot.energyDay)
+            dataStore.updateWatchEnergy(snapshot.energyDay)
             await EnergyDipReminderScheduler.reconcile(day: snapshot.energyDay, pause: dataStore.profile.routinePause)
         }
         await presentMorningSleepIfNew()
@@ -2549,7 +2764,7 @@ struct HomeView: View {
         // "Sync complete" only when the refresh brought something new.
         // Firing on any non-empty result announced a sync on every tab
         // return, and stacked on top of an achievement toast.
-        let hasData = healthRange.hrv != nil || healthRange.rhr != nil || healthRange.sleep != nil
+        let hasData = !healthRange.isEmpty
         defer { if hasData { hasLoadedHealthRange = true } }
         if hasData && hasLoadedHealthRange && healthRange != previous && achievementService.latestUnlock == nil {
             showSyncToast = true
@@ -2763,6 +2978,24 @@ struct HomeView: View {
 
     private func isCurrentWeek(_ weekStart: String) -> Bool {
         WeeklySummaryService.shared.cached(in: dataStore.profile, for: Date())?.weekStart == weekStart
+    }
+
+    /// Honours the evening close reminder's `peptidex://close/today`.
+    /// Waits for a derive of today, so the sheet's wins are today's: the
+    /// derive that follows (first launch, or the switch back from a past
+    /// day) calls this again.
+    private func consumeCloseDayDeepLink() {
+        guard appState.pendingCloseDay else { return }
+        guard isViewingToday else {
+            backToToday()
+            return
+        }
+        // Nil until today has been derived, as on a cold launch.
+        guard derived.dayInput != nil else { return }
+        appState.pendingCloseDay = false
+        // A reminder tapped after the day was closed elsewhere.
+        guard EveningClose.closed(on: Date()) == nil else { return }
+        closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
     }
 
     /// Honours the `peptidex://weekly/current` deep-link. Sets the

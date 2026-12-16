@@ -9,7 +9,7 @@ struct StartWorkoutIntent: AppIntent {
     static let title: LocalizedStringResource = "Start workout"
 
     static let description = IntentDescription(
-        "Opens Atlas and starts a workout from a routine, or an empty workout when none is picked.",
+        "Opens Winday and starts a workout from a routine, or an empty workout when none is picked.",
         categoryName: "Training"
     )
 

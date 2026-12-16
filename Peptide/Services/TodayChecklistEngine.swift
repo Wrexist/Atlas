@@ -149,9 +149,11 @@ enum TodayChecklistEngine {
                 .map(\.category)),
             trainedToday: trainedToday,
             // A paused day (sick, travel, time off) is rest unless a session
-            // was logged anyway. Else last night's close decides the day, and
-            // without one a day whose work leaves no room for a session is rest.
-            isTrainingDay: (trainedToday || !isPaused(now, profile: profile, calendar: calendar))
+            // was logged anyway; an injury placed on one area trains around
+            // it. Else last night's close decides the day, and without one a
+            // day whose work leaves no room for a session is rest.
+            isTrainingDay: (trainedToday || !isPaused(now, profile: profile, calendar: calendar)
+                || InjuryEngine.trainsAround(profile.routinePause))
                 && (plannedRestDay.map { !$0 } ?? (isTrainingDay(
                 preferences: profile.trainingPreferences,
                 trainedToday: trainedToday,

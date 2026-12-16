@@ -84,12 +84,12 @@ final class MealScannerService: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .proxyNotConfigured:   String(localized: "Meal scanning isn't available in this version. Update Atlas from the App Store.")
-            case .unauthorised:         String(localized: "Couldn't connect to the meal scanner. Update Atlas to the latest version, or contact support if you're already up to date.")
+            case .proxyNotConfigured:   String(localized: "Meal scanning isn't available in this version. Update Winday from the App Store.")
+            case .unauthorised:         String(localized: "Couldn't connect to the meal scanner. Update Winday to the latest version, or contact support if you're already up to date.")
             case .rateLimited:          String(localized: "You've scanned a lot of meals recently. Wait a minute and try again — if you've hit today's limit, scanning resets tomorrow.")
             case .serviceUnavailable:   String(localized: "Scanning is temporarily unavailable — try again later.")
             case .scanAllowanceSpent:   String(localized: "You've used this week's free AI scans. Pro makes them unlimited — barcode scans are always free.")
-            case .proRequired:          String(localized: "This needs Atlas Pro. If you've subscribed, restore your purchase and try again.")
+            case .proRequired:          String(localized: "This needs Winday Pro. If you've subscribed, restore your purchase and try again.")
             case .offline:              String(localized: "You're offline — meal scanning needs an internet connection. Reconnect and try again.")
             case .imageTooLarge:        String(localized: "Photo is too large to upload. Try a smaller image.")
             case .requestFailed:        String(localized: "The meal scanner hit a problem. Try again in a moment.")

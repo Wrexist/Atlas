@@ -39,8 +39,11 @@ permissions:
   actions: write
 
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.ref) }}
-  cancel-in-progress: true
+  # Main pushes are never cancelled: the TestFlight gate needs a green
+  # run on the exact merge SHA, and back-to-back merges used to cancel
+  # each other until no SHA had one. Main runs queue per SHA instead.
+  group: pr-checks-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.event_name == 'push' && github.sha || github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # ───────────────────────────────────────────────────────── Path scope
@@ -181,6 +184,9 @@ jobs:
           key: swiftlint-${{ runner.os }}-${{ runner.arch }}-${{ env.SWIFTLINT_VERSION }}
 
       - name: Restore DerivedData
+        # Skipped nightly, so one build a day is clean: that is the run
+        # whose concurrency-warning count is the true project total.
+        if: github.event_name != 'schedule'
         # Keyed per commit and restored from the newest prefix match.
         # actions/cache only saves on a key miss, so a config-hash key
         # was saved once and then restored ever staler; main pushes now
@@ -248,43 +254,35 @@ jobs:
           python3 -c "import json; json.load(open('Peptide/Resources/Localizable.xcstrings'))"
           python3 -c "import json; json.load(open('Peptide/Resources/Products.storekit'))"
 
-      - name: Build app
-        # Gates the PR on the iOS app compiling, so an app build error
-        # is reported on its own before the Unit Tests step compiles and
-        # runs the test targets. `-scheme` + `-destination` (not
-        # `-target -sdk`) is required so the embedded watchOS app builds
-        # against the watch SDK rather than having iphonesimulator
-        # forced on it.
+      - name: Pick a simulator
+        id: sim
         run: |
-          # `generic/platform=iOS Simulator` compiles without requiring any
-          # particular simulator to exist. Naming iPhone 16 made this step
-          # depend on the runner image happening to ship that device — and
-          # it does not always: test-compile failed on exactly this line
-          # with "Unable to find a device matching the provided destination
-          # specifier" while build-check, on a different runner in the same
-          # workflow, found one. A gating job must not be a coin flip.
-          #
-          # The log feeds the concurrency-warning count below; pipefail
-          # keeps a compile error failing this step through the tee.
-          #
-          # Built into its own uncached DerivedData: the compiler only
-          # warns about files it recompiles, so an incremental build off
-          # the restored cache would count the PR's files rather than the
-          # project, and the ratchet would pass or fail on cache freshness.
-          # The later test and coverage steps keep the cache.
-          #
-          # ARCHS=arm64: a generic simulator destination otherwise compiles
-          # every file twice (arm64 and x86_64), and the warnings and
-          # extracted strings are identical per architecture. The two
-          # passes took ~16 of build-check's minutes (2026-12-15).
+          # Resolve an iPhone this runner actually has rather than naming
+          # one; a hardcoded `name:iPhone 16` failed on images without it.
+          # Newest iOS runtime and a pinned model first, so results don't
+          # hinge on simctl's listing order; fails with no iPhone at all.
+          DEVICE_ID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "iPhone 17 Pro" "iPhone 16 Pro")
+          echo "id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Build app and tests
+        # One compile for everything: the app, its extensions and the
+        # test bundles, for the one simulator the tests run on. Until
+        # 2026-12-15 the job compiled the app three times (an uncached
+        # Debug build for warnings, a Release build, then `xcodebuild
+        # test` again) and hit its 75-minute ceiling. The Release build
+        # moved to its own job; the tests now run from this build.
+        #
+        # The log feeds the warning count and the extracted-strings gate.
+        # On a PR the build is incremental off main's cache, so the
+        # warning count covers the files the PR recompiled; the nightly
+        # skips the cache and counts the whole project.
+        run: |
           set -o pipefail
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project Peptide.xcodeproj \
             -scheme Peptide \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -configuration Debug \
-            -derivedDataPath "$RUNNER_TEMP/build-warnings" \
-            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -293,80 +291,44 @@ jobs:
       - name: Count concurrency warnings
         # Swift 5 mode with targeted strict concurrency downgrades
         # data-race diagnostics to warnings, so nothing else surfaces
-        # them. Ratcheted against scripts/ci-baselines.json: a PR may not
-        # add any (audits A553, B345).
+        # them (audits A553, B345). Report-only until a baseline from a
+        # clean nightly build is committed to scripts/ci-baselines.json.
         run: |
           if [ ! -f build-output.log ]; then
-            echo "No build-output.log — Build app step did not run."
+            echo "No build-output.log — build step did not run."
             exit 0
           fi
           COUNT=$(grep -E 'warning: .*(Sendable|actor-isolated|data race|nonisolated)' build-output.log | sort -u | wc -l | tr -d ' ' || true)
-          echo "Swift concurrency warnings (unique): ${COUNT}"
-          {
-            echo "## Swift concurrency warnings"
-            echo ""
-            echo "Unique warnings mentioning Sendable, actor-isolated, data race or nonisolated in the full (uncached) Debug app build: **${COUNT}**"
-          } >> "$GITHUB_STEP_SUMMARY" || true
-          # Report-only until a baseline from this full build is committed:
-          # main's earlier count (70) came from an incremental build, which
-          # under-counts, so gating on it would fail PRs for no regression.
-          # Add --require-baseline here once ci-baselines.json records it.
+          SCOPE=$([ "$GITHUB_EVENT_NAME" = schedule ] && echo "clean build (whole project)" || echo "incremental build (recompiled files only)")
+          echo "Swift concurrency warnings (unique, $SCOPE): ${COUNT}"
+          echo "## Swift concurrency warnings: **${COUNT}** ($SCOPE)" >> "$GITHUB_STEP_SUMMARY" || true
           python3 scripts/ratchet.py concurrency_warnings "$COUNT"
 
       - name: Translations of compiler-extracted strings
-        # The Localization gate in proxy-checks reads Swift with regexes:
-        # fast, but blind to interpolated keys ("%@ lock") and to call
-        # forms it does not know, so it can pass while English ships.
-        # The Debug build above wrote a .stringsdata per Swift file with
-        # every key the compiler will look up; each must be translated.
-        # Read from that build's own DerivedData, not the restored cache,
-        # which holds main's strings and would miss this PR's new keys.
-        run: python3 scripts/check-extracted-strings.py "$RUNNER_TEMP/build-warnings"
+        # The Localization gate in proxy-checks reads Swift with regexes
+        # and is blind to interpolated keys and unknown call forms. The
+        # build wrote a .stringsdata per Swift file with every key the
+        # compiler will look up; each must be translated. Files the PR
+        # changed were recompiled, and the script ignores stale entries
+        # for sources that no longer exist.
+        run: python3 scripts/check-extracted-strings.py ~/Library/Developer/Xcode/DerivedData
 
       - name: Lint
         # `force_unwrapping` and `implicitly_unwrapped_optional` are
-        # already configured at error severity, so they gate every PR
-        # without --strict. --strict additionally promotes every
-        # *warning* to a fatal error, which currently surfaces ~108
-        # pre-existing formatting violations (comma/colon/brace
-        # spacing, vertical whitespace, redundant let _, etc.) across
-        # files unrelated to this PR. Those should be cleaned up in
-        # a dedicated `swiftlint --fix` pass and a focused
-        # follow-up PR — not jammed into a feature PR. Re-add
-        # --strict in that same commit.
+        # error severity, so they gate without --strict; --strict would
+        # surface ~108 pre-existing formatting warnings (own cleanup PR).
         run: swiftlint lint --reporter github-actions-logging
 
       - name: Unit Tests
-        # Gating, as of 2026-08-08. This step spent its first outings on
-        # `continue-on-error` because the suite had not run in months and
-        # a failure was information rather than a verdict. Those runs
-        # found five genuinely broken tests — three asserting things the
-        # code could not produce, one reporting a real decay bug, one
-        # missing the store isolation its ten sibling suites had. With
-        # those fixed the suite reached 1039 tests / 0 failures on
-        # dd5b054, so the flag has done its job and is gone.
-        #
-        # It should not come back. While it was set, `build-check`
-        # reported success with `** TEST FAILED **` sitting in its log,
-        # and a green badge meant nothing — the failures were only
-        # visible to someone who opened the annotations. If the suite
-        # goes red, fix the test or fix the code; muting the signal
-        # again just recreates months of invisible rot.
+        # Gating since 2026-08-08; it must not go back to
+        # continue-on-error, which hid real failures behind a green badge
+        # for months. If the suite goes red, fix the test or the code.
         run: |
-          # Resolve an iPhone this runner actually has rather than naming
-          # one. A hardcoded `name:iPhone 16` is why test-compile died with
-          # "Unable to find a device matching the provided destination
-          # specifier" while a sibling job on another runner found one.
-          # The picker takes the newest iOS runtime and a pinned model
-          # first, so results don't hinge on simctl's listing order, and
-          # fails the step when there is no iPhone at all.
-          DEVICE_ID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "iPhone 17 Pro" "iPhone 16 Pro")
-
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project Peptide.xcodeproj \
             -scheme Peptide \
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -configuration Debug \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -385,7 +347,7 @@ jobs:
           xcodebuild build-for-testing \
             -project Peptide.xcodeproj \
             -scheme PeptideWidgetRender \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -configuration Debug \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -487,9 +449,8 @@ jobs:
       - name: UI Tests
         # Cost gate: opt-in via the `run-ui-tests` label, because UI
         # tests add ~3–5 min of macOS time to every run. Label the PR
-        # with `run-ui-tests` to exercise them on the next push. Uses
-        # `xcodebuild test`, so this path does its own incremental build
-        # of whatever the UI test target needs.
+        # with `run-ui-tests` to exercise them on the next push. Runs from
+        # the bundles the build step already compiled.
         #
         # The nightly run has no labels, so it opts in by event instead:
         # without it the accessibility audits and the paywall
@@ -500,11 +461,10 @@ jobs:
         env:
           UI_TEST_SCOPE: ${{ github.event_name == 'schedule' && 'PeptideUITests/PeptideUITests' || 'PeptideUITests' }}
         run: |
-          DEVICE_ID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "iPhone 17 Pro" "iPhone 16 Pro")
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project Peptide.xcodeproj \
             -scheme Peptide \
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -configuration Debug \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -536,9 +496,17 @@ jobs:
   # serial job past its 75-minute ceiling (main 2aca264, 2026-12-15).
   release-build:
     needs: filter
+    # Main pushes and the nightly only. A PR's Debug build already gates
+    # compiling; Release adds `#if DEBUG` leaks and optimizer-only
+    # failures, which are rare and still caught on the merge SHA before
+    # the TestFlight gate (it requires this run green). Add the
+    # `release-build` label to run it on a PR that touches build
+    # settings or `#if DEBUG` code.
     if: >-
       needs.filter.outputs.ios == 'true'
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      && (github.event_name != 'pull_request'
+          || (github.event.pull_request.draft == false
+              && contains(github.event.pull_request.labels.*.name, 'release-build')))
     runs-on: macos-15
     timeout-minutes: 60
     steps:

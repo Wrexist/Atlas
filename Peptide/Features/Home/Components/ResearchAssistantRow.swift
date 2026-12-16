@@ -18,7 +18,7 @@ struct ResearchAssistantRow: View {
                 IconTile("sparkles", size: 32, silhouette: .circle)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text("Ask Atlas")
+                    Text("Ask Winday")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     Text("Ask about a compound or a study and get answers with citations.")
@@ -38,8 +38,8 @@ struct ResearchAssistantRow: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Ask Atlas. Ask about a compound or a study and get answers with citations.")
-        .accessibilityHint(isLocked ? "Opens Atlas Pro" : "Opens Ask Atlas")
+        .accessibilityLabel("Ask Winday. Ask about a compound or a study and get answers with citations.")
+        .accessibilityHint(isLocked ? "Opens Winday Pro" : "Opens Ask Winday")
     }
 }
 

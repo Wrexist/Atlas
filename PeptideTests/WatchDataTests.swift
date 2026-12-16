@@ -300,6 +300,38 @@ final class WatchDataTests: XCTestCase {
         XCTAssertTrue(data.replacingWorkout(workout).changesComplications(from: data))
     }
 
+    private var energy: EnergyWidgetSnapshot {
+        EnergyWidgetSnapshot(
+            updated: now,
+            now: 64,
+            ahead: [.init(date: now.addingTimeInterval(3600), value: 58), .init(date: now.addingTimeInterval(8 * 3600), value: 31)],
+            dip: nil
+        )
+    }
+
+    private func withEnergy(_ energy: EnergyWidgetSnapshot?) -> WatchData {
+        WatchData(todayEntries: [], completedToday: 0, totalToday: 0, lastUpdated: now, energy: energy)
+    }
+
+    func test_energy_roundTripsThroughThePipeline() throws {
+        let decoded = try decoder.decode(WatchData.self, from: encoder.encode(withEnergy(energy)))
+        XCTAssertEqual(decoded.energy, energy)
+        XCTAssertEqual(decoded.energy?.value(at: now.addingTimeInterval(2 * 3600)), 58)
+    }
+
+    func test_energy_unreadableCurve_keepsTheRestOfTheSnapshot() throws {
+        var json = try JSONSerialization.jsonObject(with: encoder.encode(withEnergy(energy))) as! [String: Any]
+        json["energy"] = ["now": "broken"]
+        let decoded = try decoder.decode(WatchData.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(decoded.energy)
+        XCTAssertEqual(decoded.lastUpdated, now)
+    }
+
+    func test_changesComplications_newEnergyCurve_isTrue() {
+        XCTAssertTrue(withEnergy(energy).changesComplications(from: withEnergy(nil)))
+        XCTAssertFalse(withEnergy(energy).changesComplications(from: withEnergy(energy)))
+    }
+
     /// Set edits arrive many times a minute and must not spend the daily
     /// complication-transfer budget.
     func test_changesComplications_sameWorkoutEdited_isFalse() {

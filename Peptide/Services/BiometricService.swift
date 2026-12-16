@@ -49,7 +49,7 @@ final class BiometricService {
         do {
             let passed = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
-                localizedReason: String(localized: "Unlock Atlas")
+                localizedReason: String(localized: "Unlock Winday")
             )
             return passed ? .success : .failed
         } catch {

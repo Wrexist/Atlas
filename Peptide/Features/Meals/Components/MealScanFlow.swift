@@ -309,7 +309,7 @@ struct MealScanFlow: View {
             case .denied:
                 Alert(
                     title: Text("Camera access off"),
-                    message: Text("Turn on Camera access for Atlas in Settings to scan meals with your camera. You can still pick a photo from your library."),
+                    message: Text("Turn on Camera access for Winday in Settings to scan meals with your camera. You can still pick a photo from your library."),
                     primaryButton: .default(Text("Open Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)
@@ -418,7 +418,7 @@ struct MealScanFlow: View {
                 Button("Discard unreadable draft", role: .destructive) { discardIsRetake = false; discardConfirmation = true }.minimumHitArea()
             }
             previewBox
-            Text("Snap a photo of your meal or describe it — Atlas separates each food so you can fine-tune the portions before logging.")
+            Text("Snap a photo of your meal or describe it — Winday separates each food so you can fine-tune the portions before logging.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .multilineTextAlignment(.center)

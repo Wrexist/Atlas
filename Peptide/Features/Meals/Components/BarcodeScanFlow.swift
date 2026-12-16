@@ -476,8 +476,8 @@ struct BarcodeScanFlow: View {
 
     private func sourceLabel(for product: ScannedProduct) -> LocalizedStringKey {
         if productFromMyFoods { return "Your saved values from My Foods" }
-        if productReadByAI { return "Read from the package by Atlas AI" }
-        if nutritionEstimatedByAI { return "Nutrition estimated by Atlas AI" }
+        if productReadByAI { return "Read from the package by Winday AI" }
+        if nutritionEstimatedByAI { return "Nutrition estimated by Winday AI" }
         guard Self.showsDataAge(fetchedAt: product.fetchedAt) else { return "Open Food Facts" }
         return "Open Food Facts · \(Self.relativeAge(product.fetchedAt))"
     }

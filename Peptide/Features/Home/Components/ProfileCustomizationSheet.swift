@@ -230,7 +230,7 @@ struct ProfileCustomizationSheet: View {
             case .denied:
                 Alert(
                     title: Text("Camera access off"),
-                    message: Text("Turn on Camera access for Atlas in Settings to take a profile photo. You can also pick from your library."),
+                    message: Text("Turn on Camera access for Winday in Settings to take a profile photo. You can also pick from your library."),
                     primaryButton: .default(Text("Open Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)

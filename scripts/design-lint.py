@@ -553,7 +553,7 @@ UI_LITERAL = re.compile(
 )
 # Names that keep their capitals inside a sentence-case string.
 PROPER_NAMES = re.compile(
-    r"Apple (?:Health|Watch|Account)|Atlas (?:Pro|Score)|Biological Age|(?:Face|Touch|Optic) ID"
+    r"Apple (?:Health|Watch|Account)|Winday (?:Pro|Score)|Biological Age|(?:Face|Touch|Optic) ID"
     r"|Sign in with Apple|Open Food Facts|App Store|Live Activit(?:y|ies)|Lock Screen"
     r"|Home Screen|Control Center|Recovery Score|Sleep Score|Terms of Use|Privacy Policy"
 )

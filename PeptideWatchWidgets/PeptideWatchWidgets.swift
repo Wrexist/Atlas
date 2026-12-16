@@ -79,7 +79,7 @@ struct WatchDoseProvider: TimelineProvider {
               let data = try? Data(contentsOf: url),
               let watchData = try? Self.decoder.decode(WatchData.self, from: data).forDisplay(at: date)
         else {
-            // Never synced: "Open Atlas on iPhone", not "No doses today".
+            // Never synced: "Open Winday on iPhone", not "No doses today".
             return WatchDoseEntry(
                 date: date, nextPeptide: "", nextDose: "",
                 nextDoseTime: nil, completedToday: 0, totalToday: 0,
@@ -124,7 +124,7 @@ struct WatchAccessoryRectangularView: View {
                     .widgetAccentable()
             }
             if entry.nextPeptide.isEmpty {
-                Text(entry.awaitsToday ? String(localized: "Open Atlas on iPhone")
+                Text(entry.awaitsToday ? String(localized: "Open Winday on iPhone")
                      : entry.totalToday == 0 ? String(localized: "No doses today")
                      : String(localized: "All complete"))
                     .font(.caption2)
@@ -167,7 +167,7 @@ struct WatchAccessoryCircularView: View {
     }
 
     private var spoken: String {
-        entry.awaitsToday ? String(localized: "Open Atlas on iPhone")
+        entry.awaitsToday ? String(localized: "Open Winday on iPhone")
             : entry.totalToday == 0
             ? String(localized: "No doses today")
             : entry.isOverdue
@@ -188,7 +188,7 @@ struct WatchAccessoryInlineView: View {
         } else if entry.totalToday > 0 {
             Text("\(entry.completedToday)/\(entry.totalToday) doses today")
         } else {
-            Text("Atlas")
+            Text("Winday")
         }
     }
 }
@@ -339,8 +339,8 @@ struct WatchAtlasCircularView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.synced
-                            ? String(localized: "Atlas Score \(entry.score), level \(entry.level)")
-                            : String(localized: "Open Atlas on iPhone"))
+                            ? String(localized: "Winday Score \(entry.score), level \(entry.level)")
+                            : String(localized: "Open Winday on iPhone"))
         .containerBackground(for: .widget) { Color.clear }
     }
 }
@@ -349,7 +349,7 @@ struct WatchAtlasRectangularView: View {
     let entry: WatchMomentumEntry
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Label(entry.synced ? String(localized: "Atlas · \(WatchFormat.tierName(entry.tier))") : String(localized: "Atlas"),
+            Label(entry.synced ? String(localized: "Winday · \(WatchFormat.tierName(entry.tier))") : String(localized: "Winday"),
                   systemImage: "bolt.fill")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(WatchPalette.tier(entry.tier))
@@ -369,7 +369,7 @@ struct WatchAtlasRectangularView: View {
                 ProgressView(value: max(0, min(1, entry.progress)))
                     .tint(WatchPalette.tier(entry.tier))
             } else {
-                Text("Open Atlas on iPhone")
+                Text("Open Winday on iPhone")
                     .font(.headline)
                     .lineLimit(2)
             }
@@ -382,8 +382,8 @@ struct WatchAtlasInlineView: View {
     let entry: WatchMomentumEntry
     var body: some View {
         Text(entry.synced
-             ? String(localized: "Atlas Lv \(entry.level) · \(entry.score) pts")
-             : String(localized: "Atlas —"))
+             ? String(localized: "Winday Lv \(entry.level) · \(entry.score) pts")
+             : String(localized: "Winday —"))
     }
 }
 
@@ -406,8 +406,8 @@ struct WatchAtlasScoreWidget: Widget {
             WatchAtlasEntryView(entry: entry)
                 .widgetURL(WatchPage.today.url)
         }
-        .configurationDisplayName("Atlas Score")
-        .description("Your Atlas Score, level and tier at a glance.")
+        .configurationDisplayName("Winday Score")
+        .description("Your Winday Score, level and tier at a glance.")
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
@@ -448,7 +448,7 @@ struct WatchHabitCircularView: View {
 
     /// Matches the Today page's stat wording.
     private var spoken: String {
-        !known ? String(localized: "\(title), open Atlas on iPhone")
+        !known ? String(localized: "\(title), open Winday on iPhone")
             : total > 0 ? String(localized: "\(title), \(done) of \(total) done")
             : String(localized: "\(title), no habits today")
     }
@@ -469,7 +469,7 @@ struct WatchHabitRectangularView: View {
                 .foregroundStyle(tint)
                 .labelStyle(.titleAndIcon)
             if !synced {
-                Text("Open Atlas on iPhone")
+                Text("Open Winday on iPhone")
                     .font(.headline)
                     .lineLimit(2)
             } else if total > 0 {
@@ -565,6 +565,7 @@ struct PeptideWatchWidgetsBundle: WidgetBundle {
         WatchHealthHabitsWidget()
         WatchTrainingHabitsWidget()
         WatchRecoveryWidget()
+        WatchEnergyWidget()
         WatchSleepWidget()
         WatchBiologicalAgeWidget()
         WatchWorkoutWidget()

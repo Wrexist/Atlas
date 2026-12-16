@@ -19,8 +19,11 @@ private struct DailyCheckInSheetModifier: ViewModifier {
                 date: Date(),
                 initial: dataStore.outcome(),
                 previousEntry: yesterdayOutcome,
-                onSave: { entry in
+                initialFeelings: Feeling.decoded(HealthJournalStore.shared.entry(on: Date())?.feelings),
+                onSave: { entry, feelings in
                     dataStore.logOutcome(entry)
+                    // Device-local: the words never ride along on the synced check-in.
+                    HealthJournalStore.shared.setFeelings(feelings, mood: .init(checkInScore: entry.mood), on: entry.date)
                     Haptics.success()
                     isPresented = false
                 },

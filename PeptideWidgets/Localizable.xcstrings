@@ -373,12 +373,12 @@
         }
       }
     },
-    "Adds a glass of water to today without opening Atlas.": {
+    "Adds a glass of water to today without opening Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägger till ett glas vatten för idag utan att öppna Atlas."
+            "value": "Lägger till ett glas vatten för idag utan att öppna Winday."
           }
         }
       }
@@ -433,12 +433,12 @@
         }
       }
     },
-    "Checks off the supplements due now, without opening Atlas.": {
+    "Checks off the supplements due now, without opening Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bockar av tillskotten som är på tur nu, utan att öppna Atlas."
+            "value": "Bockar av tillskotten som är på tur nu, utan att öppna Winday."
           }
         }
       }
@@ -473,12 +473,12 @@
         }
       }
     },
-    "Connect Health in Atlas to show your Activity rings": {
+    "Connect Health in Winday to show your Activity rings": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppla Hälsa i Atlas för att visa dina aktivitetsringar"
+            "value": "Koppla Hälsa i Winday för att visa dina aktivitetsringar"
           }
         }
       }
@@ -956,12 +956,12 @@
         }
       }
     },
-    "Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.": {
+    "Logs the breakfast, lunch or dinner you usually have now, without opening Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loggar frukosten, lunchen eller middagen du brukar äta nu, utan att öppna Atlas."
+            "value": "Loggar frukosten, lunchen eller middagen du brukar äta nu, utan att öppna Winday."
           }
         }
       }
@@ -1040,12 +1040,12 @@
         }
       }
     },
-    "Marks a habit you pick done for today, without opening Atlas.": {
+    "Marks a habit you pick done for today, without opening Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markerar en vana du väljer som klar för idag, utan att öppna Atlas."
+            "value": "Markerar en vana du väljer som klar för idag, utan att öppna Winday."
           }
         }
       }
@@ -1231,52 +1231,52 @@
         }
       }
     },
-    "Open Atlas to load today's doses.": {
+    "Open Winday to load today's doses.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas för att läsa in dagens doser."
+            "value": "Öppna Winday för att läsa in dagens doser."
           }
         }
       }
     },
-    "Open Atlas to plan today": {
+    "Open Winday to plan today": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas för att planera dagen"
+            "value": "Öppna Winday för att planera dagen"
           }
         }
       }
     },
-    "Open Atlas to update": {
+    "Open Winday to update": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas för att uppdatera"
+            "value": "Öppna Winday för att uppdatera"
           }
         }
       }
     },
-    "Open Atlas to work it out": {
+    "Open Winday to work it out": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas för att räkna ut den"
+            "value": "Öppna Winday för att räkna ut den"
           }
         }
       }
     },
-    "Open Atlas to work out your energy": {
+    "Open Winday to work out your energy": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas för att räkna ut din energi"
+            "value": "Öppna Winday för att räkna ut din energi"
           }
         }
       }
@@ -1301,12 +1301,12 @@
         }
       }
     },
-    "Opens weight entry in Atlas.": {
+    "Opens weight entry in Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar viktinmatning i Atlas."
+            "value": "Öppnar viktinmatning i Winday."
           }
         }
       }
@@ -1481,12 +1481,12 @@
         }
       }
     },
-    "Starts a workout in Atlas.": {
+    "Starts a workout in Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Startar ett pass i Atlas."
+            "value": "Startar ett pass i Winday."
           }
         }
       }
@@ -1511,12 +1511,12 @@
         }
       }
     },
-    "Tap to open Atlas": {
+    "Tap to open Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck för att öppna Atlas"
+            "value": "Tryck för att öppna Winday"
           }
         }
       }

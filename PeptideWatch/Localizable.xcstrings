@@ -397,12 +397,12 @@
         }
       }
     },
-    "Atlas Score %lld": {
+    "Winday Score %lld": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-poäng %lld"
+            "value": "Winday-poäng %lld"
           }
         }
       }
@@ -949,32 +949,32 @@
         }
       }
     },
-    "Open Atlas on your iPhone once to bring your routines here.": {
+    "Open Winday on your iPhone once to bring your routines here.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas på din iPhone en gång så hamnar dina rutiner här."
+            "value": "Öppna Winday på din iPhone en gång så hamnar dina rutiner här."
           }
         }
       }
     },
-    "Open Atlas on your iPhone to load today.": {
+    "Open Winday on your iPhone to load today.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas på din iPhone för att läsa in dagen."
+            "value": "Öppna Winday på din iPhone för att läsa in dagen."
           }
         }
       }
     },
-    "Open Atlas on your iPhone to sync.": {
+    "Open Winday on your iPhone to sync.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas på din iPhone för att synka."
+            "value": "Öppna Winday på din iPhone för att synka."
           }
         }
       }

@@ -87,6 +87,9 @@ final class AppState {
     /// onOpenURL closure doesn't need a reference to HomeView's
     /// navigation path.
     var pendingWeeklyRecap: Bool = false
+    /// Set by the evening close reminder: Today opens the close sheet and
+    /// clears it.
+    var pendingCloseDay = false
     /// When true, `PeptideListView` (the Library modal) presents
     /// `ProtocolListView` on next appear and clears the flag. Set
     /// alongside `showLibrary` by call sites that historically switched
@@ -283,9 +286,9 @@ extension View {
 @MainActor
 enum DeepLinkRouter {
     /// `peptidex` is the legacy scheme every shipped widget and
-    /// notification uses; `atlas` is the product-named one for links
-    /// handed out in marketing and support replies.
-    static let schemes: Set<String> = ["peptidex", "atlas"]
+    /// notification uses; `atlas` is the former product-named one, kept
+    /// for links already handed out; `winday` is the current product name.
+    static let schemes: Set<String> = ["peptidex", "atlas", "winday"]
 
     @discardableResult
     static func route(_ url: URL, appState: AppState, isPro: Bool = false) -> Bool {
@@ -304,6 +307,12 @@ enum DeepLinkRouter {
             appState.dismissModalsForRouting()
             appState.openOnToday(.today)
             appState.afterRoutingDismissals { appState.pendingWeeklyRecap = true }
+        case "close":
+            // Evening close reminder → `peptidex://close/today`: Today,
+            // with the close sheet open.
+            appState.dismissModalsForRouting()
+            appState.openOnToday(.today)
+            appState.afterRoutingDismissals { appState.pendingCloseDay = true }
         case "today":
             // Home-screen dose/compliance widgets and dose reminders →
             // land on Today.

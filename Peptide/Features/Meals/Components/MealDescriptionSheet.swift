@@ -140,7 +140,7 @@ struct MealDescriptionSheet: View {
         switch dictation.state {
         case .denied:
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                EditorFootnote(text: Text("Microphone or speech recognition is off for Atlas."))
+                EditorFootnote(text: Text("Microphone or speech recognition is off for Winday."))
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)

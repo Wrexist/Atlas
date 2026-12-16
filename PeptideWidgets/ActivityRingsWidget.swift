@@ -301,7 +301,7 @@ private extension ActivityRingsSnapshot {
 
 /// The whole widget read as one sentence.
 private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
-    guard let rings else { return Text("Connect Health in Atlas to show your Activity rings") }
+    guard let rings else { return Text("Connect Health in Winday to show your Activity rings") }
     let move = rings.moveUnit == .kilocalories
         ? Text("Move \(rings.value(.move)) of \(rings.goal(.move)) calories")
         : Text("Move \(rings.value(.move)) of \(rings.goal(.move)) minutes")
@@ -320,7 +320,7 @@ private struct ConnectHealthPrompt: View {
             Text("Connect Health")
                 .font(showsHint ? .headline : .footnote.weight(.semibold))
             if showsHint {
-                Text("Tap to open Atlas")
+                Text("Tap to open Winday")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(WidgetPalette.quiet)
             }

@@ -236,7 +236,7 @@ struct HealthJournalNoteSheet: View {
     var body: some View {
         NavigationStack {
             EditorPage {
-                EditorSection(footer: Text("Stays on this device. Ask Atlas reads it only when you allow it.")) {
+                EditorSection(footer: Text("Stays on this device. Ask Winday reads it only when you allow it.")) {
                     EditorStackedRow("Note") {
                         TextField("Sleep, stress, training, how your body feels…", text: $note, axis: .vertical)
                             .lineLimit(4...10)

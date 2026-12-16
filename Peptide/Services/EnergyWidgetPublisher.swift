@@ -18,7 +18,22 @@ enum EnergyWidgetPublisher {
             clear(url)
             return
         }
-        let snapshot = EnergyWidgetSnapshot(
+        let fresh = snapshot(day, now: now)
+        if let stored = stored(url), isClose(stored, fresh) { return }
+        do {
+            // The widget reads this on the Lock Screen, while the device is locked.
+            try fresh.encoded().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            AppLog.persistence.error("Energy widget snapshot not written: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        PersistenceService.excludeFromBackup(url)
+        WidgetCenter.shared.reloadTimelines(ofKind: EnergyWidgetSnapshot.widgetKind)
+    }
+
+    /// The reading and the curve to bedtime, as the widgets read them.
+    nonisolated static func snapshot(_ day: BodyEnergyEngine.Day, now: Date) -> EnergyWidgetSnapshot {
+        EnergyWidgetSnapshot(
             updated: now,
             now: day.now,
             ahead: day.ahead.map { EnergyWidgetSnapshot.Point(date: $0.date, value: Int($0.value.rounded())) },
@@ -26,16 +41,6 @@ enum EnergyWidgetPublisher {
                 EnergyWidgetSnapshot.Point(date: dip.date, value: day.ahead.first { $0.date == dip.date }.map { Int($0.value.rounded()) } ?? day.now)
             }
         )
-        if let stored = stored(url), isClose(stored, snapshot) { return }
-        do {
-            // The widget reads this on the Lock Screen, while the device is locked.
-            try snapshot.encoded().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch {
-            AppLog.persistence.error("Energy widget snapshot not written: \(error.localizedDescription, privacy: .public)")
-            return
-        }
-        PersistenceService.excludeFromBackup(url)
-        WidgetCenter.shared.reloadTimelines(ofKind: EnergyWidgetSnapshot.widgetKind)
     }
 
     /// The stored snapshot still tells the same story: the same dip, and
@@ -56,6 +61,13 @@ enum EnergyWidgetPublisher {
         case let (a?, b?): abs(a.date.timeIntervalSince(b.date)) <= 15 * 60
         default: false
         }
+    }
+
+    /// The widget's stored curve when it was written today.
+    static func storedToday(now: Date = Date(), calendar: Calendar = .current) -> EnergyWidgetSnapshot? {
+        guard let url = EnergyWidgetSnapshot.fileURL, let snapshot = stored(url),
+              calendar.isDate(snapshot.updated, inSameDayAs: now) else { return nil }
+        return snapshot
     }
 
     private static func stored(_ url: URL) -> EnergyWidgetSnapshot? {

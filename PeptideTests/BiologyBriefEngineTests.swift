@@ -135,7 +135,7 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains(
             "- 2025-10-07: mood 2/5 from Apple Health State of Mind (Stressed)\n- 2025-10-08: mood 4/5 — \"Slept well\""
         ))
-        XCTAssertFalse(brief.contains("Sad"), "A day with an Atlas entry keeps Atlas's mood")
+        XCTAssertFalse(brief.contains("Sad"), "A day with a Winday entry keeps Winday's mood")
         XCTAssertFalse(brief.contains("Too old"))
     }
 

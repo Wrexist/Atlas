@@ -29,7 +29,8 @@ enum QuickActionRouter {
             let routine = TrainOverviewView.todaysRoutine(
                 planned: EveningClose.plan(for: Date())?.routineID,
                 from: RoutineStore.shared.routines,
-                history: dataStore.finishedWorkoutHistory()
+                history: dataStore.finishedWorkoutHistory(),
+                pause: dataStore.profile.routinePause
             )
             if let routine {
                 RoutineStore.shared.startWorkout(from: routine)

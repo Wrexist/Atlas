@@ -32,7 +32,7 @@ const MAX_TOKENS = 500;
 const MAX_BODY_BYTES = 64 * 1024;
 
 const SYSTEM_PROMPT = [
-  "You are Atlas's weekly coach. Summarize the user's last 7 days in 2-3 short paragraphs, ~150 words total.",
+  "You are Winday's weekly coach. Summarize the user's last 7 days in 2-3 short paragraphs, ~150 words total.",
   "",
   "Tone: honest, encouraging, never alarmist. Personal but not familiar — like a thoughtful coach, not a friend.",
   "",

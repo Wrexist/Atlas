@@ -143,7 +143,7 @@ struct WorkoutHighlightCanvas: View {
             }
             Spacer(minLength: 8)
             Image("AtlasLogo").resizable().scaledToFit().frame(width: 18, height: 18)
-            Text("ATLAS").font(.caption2.weight(.semibold))
+            Text("WINDAY").font(.caption2.weight(.semibold))
         }
         .fixedSize(horizontal: false, vertical: true)
     }

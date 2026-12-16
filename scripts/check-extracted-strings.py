@@ -84,17 +84,33 @@ def gaps(keys_by_target: dict[str, set[str]], catalogs: dict[str, dict]) -> list
     return out
 
 
+def newest_per_source(paths) -> dict[tuple[str, str], pathlib.Path]:
+    """The latest `.stringsdata` for each (target, compiled Swift file).
+
+    A restored DerivedData cache can hold several for one file (another
+    architecture, an older build), and an old one still lists keys the
+    file has since dropped. The build just run rewrote the copy for every
+    file it compiled, so the newest copy is the current one.
+    """
+    newest: dict[tuple[str, str], pathlib.Path] = {}
+    for path in paths:
+        target = target_of(path)
+        if target is None:
+            continue
+        slot = (target, path.name)
+        if slot not in newest or path.stat().st_mtime > newest[slot].stat().st_mtime:
+            newest[slot] = path
+    return newest
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
     keys_by_target: dict[str, set[str]] = {}
-    files = 0
-    for path in pathlib.Path(argv[1]).expanduser().rglob("*.stringsdata"):
-        target = target_of(path)
-        if target is None:
-            continue
-        files += 1
+    newest = newest_per_source(pathlib.Path(argv[1]).expanduser().rglob("*.stringsdata"))
+    files = len(newest)
+    for (target, _), path in newest.items():
         keys_by_target.setdefault(target, set()).update(extracted_keys(path))
     if not files:
         print(f"::error::no .stringsdata under {argv[1]}; was SWIFT_EMIT_LOC_STRINGS turned off?")

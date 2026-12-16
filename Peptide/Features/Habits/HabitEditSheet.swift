@@ -761,7 +761,7 @@ struct HabitEditSheet: View {
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.warning)
                     .accessibilityHidden(true)
-                Text("Notifications are off for Atlas. Turn them on in Settings.")
+                Text("Notifications are off for Winday. Turn them on in Settings.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.leading)

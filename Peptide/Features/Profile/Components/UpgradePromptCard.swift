@@ -7,8 +7,8 @@ struct UpgradePromptCard: View {
 
     var body: some View {
         PremiumPromoCard(
-            eyebrow: "ATLAS PRO",
-            title: "Upgrade to Atlas Pro",
+            eyebrow: "WINDAY PRO",
+            title: "Upgrade to Winday Pro",
             subtitle: "Progressive plans, photo meal logging, recovery insights.",
             ctaLabel: "See plans",
             onTap: { showPaywall = true }

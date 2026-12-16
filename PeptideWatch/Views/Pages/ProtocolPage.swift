@@ -14,7 +14,7 @@ struct ProtocolPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 if data.todayEntries.isEmpty {
                     Text(data.awaitsToday(at: .now)
-                         ? LocalizedStringKey("Open Atlas on your iPhone to load today.")
+                         ? LocalizedStringKey("Open Winday on your iPhone to load today.")
                          : LocalizedStringKey("No doses today."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)

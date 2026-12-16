@@ -52,7 +52,7 @@ struct DailyCheckInCard: View {
                 Text("How are you feeling today?")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("30 seconds. Helps Atlas spot what's working.")
+                Text("30 seconds. Helps Winday spot what's working.")
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

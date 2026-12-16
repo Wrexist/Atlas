@@ -61,16 +61,16 @@ final class AIResearchService: Sendable {
             switch self {
             // Build-config detail belongs in the log, not in front of
             // customers; they only need to know the assistant is down.
-            case .proxyNotConfigured:   String(localized: "Ask Atlas isn't available right now. Update Atlas or try again later.")
-            case .unauthorised:         String(localized: "Couldn't connect to Ask Atlas. Update Atlas to the latest version, or contact support if you're already up to date.")
-            case .offline:              String(localized: "You're offline — Ask Atlas needs an internet connection. Reconnect and try again.")
+            case .proxyNotConfigured:   String(localized: "Ask Winday isn't available right now. Update Winday or try again later.")
+            case .unauthorised:         String(localized: "Couldn't connect to Ask Winday. Update Winday to the latest version, or contact support if you're already up to date.")
+            case .offline:              String(localized: "You're offline — Ask Winday needs an internet connection. Reconnect and try again.")
             case .rateLimited:          String(localized: "You're sending questions faster than the assistant can answer. Wait a minute and try again.")
-            case .dailyLimitReached:    String(localized: "You've reached today's Ask Atlas limit. It resets tomorrow.")
-            case .serviceUnavailable:   String(localized: "Ask Atlas is temporarily offline. Try again in a few minutes.")
+            case .dailyLimitReached:    String(localized: "You've reached today's Ask Winday limit. It resets tomorrow.")
+            case .serviceUnavailable:   String(localized: "Ask Winday is temporarily offline. Try again in a few minutes.")
             case .questionTooLong:      String(localized: "That message is too long for the assistant. Try a shorter question.")
             case .invalidResponse:      String(localized: "The assistant returned an unexpected response.")
-            case .proRequired:          String(localized: "This needs Atlas Pro. If you've subscribed, restore your purchase and try again.")
-            case .declined:             String(localized: "Ask Atlas can't answer that one. Try asking it a different way.")
+            case .proRequired:          String(localized: "This needs Winday Pro. If you've subscribed, restore your purchase and try again.")
+            case .declined:             String(localized: "Ask Winday can't answer that one. Try asking it a different way.")
             }
         }
 
@@ -81,7 +81,7 @@ final class AIResearchService: Sendable {
             case .dailyLimitReached:                  String(localized: "Daily limit reached")
             case .questionTooLong:                    String(localized: "Message too long")
             case .proxyNotConfigured, .unauthorised:  String(localized: "Assistant unavailable")
-            case .proRequired:                        String(localized: "Atlas Pro")
+            case .proRequired:                        String(localized: "Winday Pro")
             case .declined:                           String(localized: "Couldn't answer")
             case .offline, .rateLimited, .serviceUnavailable, .invalidResponse:
                 String(localized: "Couldn't reach the assistant")
@@ -421,8 +421,8 @@ final class AIResearchService: Sendable {
     private static func briefSection(_ brief: Brief?) -> String? {
         guard let brief, !brief.text.isEmpty else { return nil }
         let (rules, heading): ([String], String) = switch brief.topic {
-        case .nutrition: (coachRules, "The user's last 7 days, from their Atlas log:")
-        case .biology:   (biologyRules, "The user's Biological Age and the signals behind it, from Atlas:")
+        case .nutrition: (coachRules, "The user's last 7 days, from their Winday log:")
+        case .biology:   (biologyRules, "The user's Biological Age and the signals behind it, from Winday:")
         }
         return (rules + ["", heading, brief.text]).joined(separator: "\n")
     }
@@ -480,7 +480,7 @@ final class AIResearchService: Sendable {
     /// summary attached (`BiologyBriefEngine.brief`).
     private static let biologyRules: [String] = [
         "Biology mode: the user opened this chat from the Biology tab to understand their Biological Age.",
-        "• Biological Age is Atlas's estimate from wearable and lab signals, not a clinical test. Explain what moved it using the signals below.",
+        "• Biological Age is Winday's estimate from wearable and lab signals, not a clinical test. Explain what moved it using the signals below.",
         "• Suggest one or two concrete habits — training, sleep, daily movement, nutrition — aimed at the largest drivers.",
         "• Don't diagnose. For blood pressure well outside the typical range, suggest talking to a clinician.",
         "• Read each lab result only against the reference range listed with it, never as a diagnosis, and refer the user to their doctor or healthcare provider to interpret lab results, especially one marked HIGH or LOW.",

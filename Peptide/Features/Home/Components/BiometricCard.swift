@@ -7,11 +7,11 @@ import SwiftUI
 /// chrome.
 struct BiometricCard: View {
     let icon: String
-    let label: LocalizedStringKey
+    let label: Text
     let value: String
     let unit: String
     /// The unit as VoiceOver should say it ("beats per minute", not "b p m").
-    let spokenUnit: LocalizedStringKey
+    let spokenUnit: Text
     let sample: HealthRangeService.Sample?
     var onTap: (() -> Void)?
 
@@ -36,7 +36,7 @@ struct BiometricCard: View {
                     Image(systemName: icon)
                         .font(AppFont.scaled(11, weight: .semibold))
                         .foregroundStyle(AppColor.textSecondary)
-                    Text(label)
+                    label
                         .font(AppFont.scaled(11, weight: .semibold))
                         .foregroundStyle(AppColor.textSecondary)
                 }
@@ -165,15 +165,15 @@ struct BiometricCard: View {
         AppColor.background.ignoresSafeArea()
         VStack {
             HStack(spacing: Spacing.sm) {
-                BiometricCard(icon: "waveform.path.ecg", label: "HRV", value: "58", unit: "ms", spokenUnit: "milliseconds", sample: hrvSample)
-                BiometricCard(icon: "heart.fill", label: "RHR", value: "53", unit: "bpm", spokenUnit: "beats per minute", sample: rhrSample)
+                BiometricCard(icon: "waveform.path.ecg", label: Text("HRV"), value: "58", unit: "ms", spokenUnit: Text("milliseconds"), sample: hrvSample)
+                BiometricCard(icon: "heart.fill", label: Text("RHR"), value: "53", unit: "bpm", spokenUnit: Text("beats per minute"), sample: rhrSample)
             }
             HStack(spacing: Spacing.sm) {
-                BiometricCard(icon: "bed.double.fill", label: "Sleep", value: "7.2", unit: "h", spokenUnit: "hours", sample: emergingSleepSample)
+                BiometricCard(icon: "bed.double.fill", label: Text("Sleep"), value: "7.2", unit: "h", spokenUnit: Text("hours"), sample: emergingSleepSample)
             }
             HStack(spacing: Spacing.sm) {
-                BiometricCard(icon: "bed.double.fill", label: "Sleep", value: "7.8", unit: "h", spokenUnit: "hours", sample: nil)
-                BiometricCard(icon: "waveform.path.ecg", label: "HRV", value: "—", unit: "", spokenUnit: "", sample: nil)
+                BiometricCard(icon: "bed.double.fill", label: Text("Sleep"), value: "7.8", unit: "h", spokenUnit: Text("hours"), sample: nil)
+                BiometricCard(icon: "waveform.path.ecg", label: Text("HRV"), value: "—", unit: "", spokenUnit: Text(""), sample: nil)
             }
         }
         .padding(Spacing.lg)

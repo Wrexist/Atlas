@@ -11,7 +11,7 @@ struct LogWeightIntent: AppIntent {
     static let title: LocalizedStringResource = "Log weight"
 
     static let description = IntentDescription(
-        "Logs today's body weight in the unit you use in Atlas.",
+        "Logs today's body weight in the unit you use in Winday.",
         categoryName: "Body"
     )
 
@@ -19,7 +19,7 @@ struct LogWeightIntent: AppIntent {
 
     @Parameter(
         title: "Weight",
-        description: "Today's weight, in kilograms or pounds as set in Atlas.",
+        description: "Today's weight, in kilograms or pounds as set in Winday.",
         requestValueDialog: IntentDialog("What's your weight?")
     )
     var weight: Double

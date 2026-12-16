@@ -187,8 +187,8 @@ extension CycleCardModel {
         let names = maskCompoundNames
             ? peptides.indices.map(Self.maskedCompoundName).joined(separator: ", ")
             : peptides.map(\.abbreviation).joined(separator: ", ")
-        let closing = streakValue.map { String(localized: "\(streakTitle): \($0). Watermark: Atlas.") }
-            ?? String(localized: "Watermark: Atlas.")
+        let closing = streakValue.map { String(localized: "\(streakTitle): \($0). Watermark: Winday.") }
+            ?? String(localized: "Watermark: Winday.")
         return String(localized: "\(displayTitle(maskCompoundNames: maskCompoundNames)) cycle card. \(cycleProgressLine). ") +
                String(localized: "Peptides: \(names). ") +
                String(localized: "Doses logged: \(dosesLogged). Adherence: \(adherencePercent) percent. ") +

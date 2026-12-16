@@ -1,8 +1,8 @@
-# App Store Connect — Atlas v1.0.0
+# App Store Connect — Winday v1.0.0
 
 > **Rebrand note.** Bundle ID and StoreKit product IDs keep the legacy
 > `com.peptidesai.app` prefix so existing TestFlight history and
-> subscriber records stay intact. Every user-visible string uses **Atlas**.
+> subscriber records stay intact. Every user-visible string uses **Winday**.
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Field | Value |
 |---|---|
-| **App Name** | `Atlas: Fitness & Recovery` *(25 / 30)* |
+| **App Name** | `Winday: Fitness & Recovery` *(26 / 30)* |
 | **Subtitle** | `Workout Log, Macros & Habits` *(28 / 30)* |
 | **Primary Category** | Health & Fitness |
 | **Secondary Category** | Sports |
@@ -20,7 +20,7 @@
 
 > **Why this name + subtitle combination:**
 > Apple's algorithm treats the Name and Subtitle fields as searchable.
-> "Atlas: Fitness & Recovery" captures *fitness* and *recovery* — two
+> "Winday: Fitness & Recovery" captures *fitness* and *recovery* — two
 > high-volume, conversion-intent terms. The subtitle adds *workout log*
 > (a high-intent compound phrase), *macros*, and *habits* — covering
 > training, nutrition, and behavior tracking without any overlap.
@@ -55,7 +55,7 @@ curl -sI https://wrexist.github.io/Atlas/terms.html   | head -1
 
 > **Terms of Use is not an App Store Connect field.** App Store Connect
 > only exposes a EULA field for *custom* agreements
-> (App Information → License Agreement). Atlas uses Apple's **standard**
+> (App Information → License Agreement). Winday uses Apple's **standard**
 > EULA, so Guideline 3.1.2 is satisfied by putting the link in the
 > **App Description** — which the SUBSCRIPTION TERMS block below does.
 > `terms.html` on the marketing site points at the same Apple EULA so the
@@ -125,9 +125,9 @@ Your logs stay on your device and in your iCloud. No account, no ads, no trackin
 ——
 
 WORKOUTS
-Atlas pre-fills your last weight and reps — confirm or adjust and move on.
-• Session builder: tap a muscle, or let Atlas pick one that's recovered and short of weekly volume
-• Remaining sets adapt as you train, with lighter targets on low-recovery days and deload weeks
+Winday pre-fills your last weight and reps — confirm or adjust and move on.
+• Session builder: tap a muscle, or let Winday pick one that's recovered and short of weekly volume
+• Remaining sets adapt as you train, lighter on low-recovery days and deload weeks
 • 870+ exercises with animated demos, plus unlimited custom lifts
 • Automatic PR detection, supersets and a rest timer on your Lock Screen
 • Muscle volume heatmap and full history, including Apple Health cardio
@@ -135,8 +135,8 @@ Atlas pre-fills your last weight and reps — confirm or adjust and move on.
 ——
 
 NUTRITION
-Snap a photo or scan a barcode — macros are logged in seconds.
-• AI photo meal scanner — 3 free scans a week, never stored by Atlas
+Snap a photo or scan a barcode — macros logged in seconds.
+• AI photo meal scanner — 3 free scans a week, never stored by Winday
 • Barcode database with millions of products (Open Food Facts)
 • Daily calorie and macro rings with TDEE-based targets, plus micronutrients
 • Optional one-way sync to Apple Health
@@ -174,14 +174,14 @@ watch-face complications.
 PEPTIDE PROTOCOL TRACKING  (Advanced)
 For users following clinician-advised protocols. 208-compound research
 database with citations, dose logging, and a cycle calendar.
-• Up to 3 active protocols (free) — unlimited with Atlas Pro
+• Up to 3 active protocols (free) — unlimited with Winday Pro
 
-Atlas does not prescribe, recommend, or calculate doses for any compound.
+Winday does not prescribe, recommend, or calculate doses for any compound.
 Research and self-tracking only. Medical disclaimer required at first launch.
 
 ——
 
-ATLAS PRO
+WINDAY PRO
 • Unlimited AI meal photo scans (3 free every week)
 • Biological Age + full Biology tab — body composition + lab panels
 • AI Research assistant and the Sunday AI weekly recap
@@ -194,8 +194,8 @@ Monthly $9.99 · Annual $49.99 (save 58%) · Lifetime $169
 Free trial: 7 days on Monthly and Annual · Cancel anytime
 
 SUBSCRIPTION TERMS
-Atlas Pro Monthly ($9.99, renews monthly) and Atlas Pro Annual ($49.99, renews
-yearly) are auto-renewable. Atlas Pro Lifetime ($169) is a one-time purchase and
+Winday Pro Monthly ($9.99, renews monthly) and Winday Pro Annual ($49.99, renews
+yearly) are auto-renewable. Winday Pro Lifetime ($169) is a one-time purchase and
 does not renew. Payment is charged to your Apple Account at confirmation.
 Subscriptions renew unless auto-renew is turned off at least 24 hours before the
 period ends. Manage or cancel in Settings → your name → Subscriptions.
@@ -209,19 +209,19 @@ Privacy Policy: https://wrexist.github.io/Atlas/privacy.html
 PRIVATE BY DEFAULT
 • No ads, no tracking, no data brokers
 • Your logs stay on-device or in your private iCloud — we cannot see them
-• AI features send only what's needed (a meal photo, weekly averages), never stored by Atlas
+• AI features send only what's needed (a meal photo, weekly averages), never stored by Winday
 
 ——
 
 MEDICAL DISCLAIMER
-Atlas is an educational reference and personal tracking journal. It is not a
+Winday is an educational reference and personal tracking journal. It is not a
 medical device and does not provide medical advice, diagnose conditions,
 recommend doses, or replace a clinician. Always consult a licensed healthcare
 provider before starting, changing, or stopping any training, nutrition,
 supplement, or peptide protocol.
 ```
 
-*(3 989 / 4 000 — 11 chars of headroom. The SUBSCRIPTION TERMS block and
+*(3 983 / 4 000 — 17 chars of headroom. The SUBSCRIPTION TERMS block and
 both links are required by Guideline 3.1.2 — do not trim them to make room
 for copy.)*
 
@@ -233,7 +233,7 @@ for copy.)*
 A coach for every set, a kitchen that plans the week, and a whole new look.
 
 SMARTER TRAINING
-• Tap a muscle, or let Atlas pick, and get a session built around what's recovered and short of weekly volume
+• Tap a muscle, or let Winday pick, and get a session built around what's recovered and short of weekly volume
 • Your remaining sets adjust while you train when a set lands under or over target
 • Lighter suggestions on low-recovery days and deload weeks
 • Routines carry supersets and progress your weights for you
@@ -257,7 +257,7 @@ EVERY DAY
 • Siri shortcuts for workouts, weigh-ins and fasting
 
 BIOLOGY
-• Ask Atlas: chat about your Biological Age (Pro)
+• Ask Winday: chat about your Biological Age (Pro)
 • Two weeks of sleep stages, timing and sleep debt
 • Log body fat, waist, blood pressure and temperature, on charts with a range picker
 • See how your VO2 max and resting heart rate compare with people your age
@@ -266,7 +266,7 @@ BIOLOGY
 A NEW LOOK
 • A premium redesign with a new light mode
 • New icons and sliding tabs
-• Atlas now speaks Swedish
+• Winday now speaks Swedish
 
 Feedback → support@peptidesai.com
 ```
@@ -304,7 +304,7 @@ Feedback → support@peptidesai.com
 Declare exactly four data types: two collected by the RevenueCat SDK
 (observer mode, subscription infrastructure — configured in
 `PeptideApp.swift`), and two by the crash reports `CrashReportUploader`
-posts to the Atlas proxy, which forwards them to Sentry (MetricKit
+posts to the Winday proxy, which forwards them to Sentry (MetricKit
 diagnostics; on by default, Settings → Share crash reports):
 
 | Category | Data type | Linked to identity | Tracking | Purpose |
@@ -358,15 +358,15 @@ No further export-compliance questions will be asked.
 
 | Product | Product ID | Type | Price | Trial |
 |---|---|---|---|---|
-| Atlas Pro Monthly | `com.peptidesai.app.pro.monthly` | Auto-Renewable | $9.99 / mo | 7 days |
-| Atlas Pro Annual | `com.peptidesai.app.pro.annual` | Auto-Renewable | $49.99 / yr | 7 days |
-| Atlas Pro Lifetime | `com.peptidesai.app.pro.lifetime` | Non-Consumable | $169.00 | — |
+| Winday Pro Monthly | `com.peptidesai.app.pro.monthly` | Auto-Renewable | $9.99 / mo | 7 days |
+| Winday Pro Annual | `com.peptidesai.app.pro.annual` | Auto-Renewable | $49.99 / yr | 7 days |
+| Winday Pro Lifetime | `com.peptidesai.app.pro.lifetime` | Non-Consumable | $169.00 | — |
 
-**Subscription group name:** `Atlas Pro`
+**Subscription group name:** `Winday Pro`
 
 > Product IDs keep the `com.peptidesai.app` prefix so existing
 > subscribers and StoreKit sandbox history are not disrupted.
-> Only the display names switch from "PeptideX Pro" to "Atlas Pro".
+> Only the display names switch from "PeptideX Pro" to "Atlas Pro", and later to "Winday Pro".
 
 ### Guideline 3.1.2 disclosure requirements
 
@@ -377,7 +377,7 @@ rejected:
 
 | Required | Where it lives in the description |
 |---|---|
-| Subscription title | `Atlas Pro Monthly` / `Atlas Pro Annual` |
+| Subscription title | `Winday Pro Monthly` / `Winday Pro Annual` |
 | Length of subscription | "renews monthly" / "renews yearly" |
 | Price per period | `$9.99` / `$49.99` |
 | Functional Terms of Use (EULA) link | `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/` |
@@ -390,20 +390,20 @@ The same two links must also stay tappable on the paywall
 ### Localization copy
 
 App Store Connect caps an in-app purchase description at 45 characters.
-List only what Atlas Pro actually unlocks: the Watch, widgets, Live
+List only what Winday Pro actually unlocks: the Watch, widgets, Live
 Activities and iCloud sync are free, as the App Description says.
 
-**Atlas Pro Monthly**
-- Display Name: `Atlas Pro Monthly`
+**Winday Pro Monthly**
+- Display Name: `Winday Pro Monthly`
 - Description: `AI meal scans, Biology, Research and export`
 
-**Atlas Pro Annual**
-- Display Name: `Atlas Pro Annual`
-- Description: `A full year of Atlas Pro. Save 58%.`
+**Winday Pro Annual**
+- Display Name: `Winday Pro Annual`
+- Description: `A full year of Winday Pro. Save 58%.`
 
-**Atlas Pro Lifetime** *(Non-Consumable IAP, not a subscription)*
-- Display Name: `Atlas Pro Lifetime`
-- Description: `Atlas Pro forever. One payment, no renewals.`
+**Winday Pro Lifetime** *(Non-Consumable IAP, not a subscription)*
+- Display Name: `Winday Pro Lifetime`
+- Description: `Winday Pro forever. One payment, no renewals.`
 
 ---
 
@@ -547,7 +547,7 @@ displayed value from real data.
 **Overlay copy**
 - Headline: `See your Biological Age.`
 - Sub-caption: `HRV · Sleep · Resting HR · Biological Age`
-- Pro badge: `Atlas Pro — subscription required`
+- Pro badge: `Winday Pro — subscription required`
 
 **Composition note**
 The cosmic background and glowing dial are the visual hook. Frame the
@@ -629,7 +629,7 @@ Paywall full screen. Three plan rows stacked full-width:
 - Lifetime · $169 · "FOREVER" chip · "One-time purchase"
 
 Auto-renew disclosure visible above the CTA. Terms of Use and Privacy
-Policy links visible at the bottom. "Atlas Pro" headline at top with 5–6
+Policy links visible at the bottom. "Winday Pro" headline at top with 5–6
 feature bullets below it.
 
 **App state to set up**
@@ -654,7 +654,7 @@ Do not crop them out.
 | 1 — Today Dashboard | No | No |
 | 2 — Workout Logging | No | No |
 | 3 — Meal Scanner | No | No |
-| 4 — Biology / Bio Age | **Yes** | **Yes — `Atlas Pro — subscription required`** |
+| 4 — Biology / Bio Age | **Yes** | **Yes — `Winday Pro — subscription required`** |
 | 5 — Nutrition Targets | No | No |
 | 6 — Habits | No | No |
 | 7 — Protocols | No (free up to 3) | No |
@@ -687,7 +687,7 @@ data export (CSV, JSON, PDF).
 ### Notes for App Review
 
 ```
-Thank you for reviewing Atlas.
+Thank you for reviewing Winday.
 
 SIGN-IN
 Sign in with Apple is optional. Every feature works without an account
@@ -700,7 +700,7 @@ propagates the delete through the user's private CloudKit zone.
 HEALTHKIT
 HealthKit access is requested from the optional "Connect Apple Health"
 row on the onboarding "Stay on track" screen, or later from the Profile tab — the user always initiates
-it. Atlas reads six metrics from Apple Health: HRV, resting heart
+it. Winday reads six metrics from Apple Health: HRV, resting heart
 rate, VO2 max, sleep, sleeping wrist temperature, and step count. It
 optionally writes meal macros (calories, protein, carbs, fat) if the
 user enables "Write meals to Apple Health" from Profile, and finished
@@ -721,7 +721,7 @@ nothing else is blocked.
 
 PEPTIDE CONTENT
 The peptide database is educational — 208 compounds with research
-citations. Atlas does not sell, prescribe, source, or recommend any
+citations. Winday does not sell, prescribe, source, or recommend any
 compound. The medical disclaimer is acknowledged during onboarding
 (two-tap confirmation, timestamp persisted) and visible on every peptide
 detail screen. Peptides are referenced as research chemicals; language
@@ -784,7 +784,7 @@ Run through every item before hitting Submit in App Store Connect.
 - [ ] Zero crashes in Xcode device logs during the full user flow
 
 **App Store Connect fields**
-- [ ] App Name: `Atlas: Fitness & Recovery`
+- [ ] App Name: `Winday: Fitness & Recovery`
 - [ ] Subtitle: `Workout Log, Macros & Habits`
 - [ ] Keywords pasted exactly (90 chars, no spaces after commas)
 - [ ] Promotional Text pasted (155 chars)
@@ -798,15 +798,15 @@ Run through every item before hitting Submit in App Store Connect.
 - [ ] 6–8 screenshots uploaded for 6.9" iPhone (1320 × 2868)
 - [ ] 6–8 screenshots uploaded for 13" iPad (2064 × 2752)
 - [ ] 6 Apple Watch screenshots uploaded, one size used in every localization: Ultra 3 (422 × 514, `marketing/app-store/screenshots-watch-ultra3/`) or Series 11/10 (416 × 496, `screenshots-watch-s10/`)
-- [ ] Every Pro-feature screenshot carries `Atlas Pro — subscription required` badge
+- [ ] Every Pro-feature screenshot carries `Winday Pro — subscription required` badge
 - [ ] Paywall screenshot (slot 8) present and shows auto-renew disclosure + Terms + Privacy links
 - [ ] No screenshots show a splash, login, or empty state
 
 **IAPs**
-- [ ] Atlas Pro Monthly (`com.peptidesai.app.pro.monthly`) — approved, 7-day trial set
-- [ ] Atlas Pro Annual (`com.peptidesai.app.pro.annual`) — approved, 7-day trial set
-- [ ] Atlas Pro Lifetime (`com.peptidesai.app.pro.lifetime`) — approved
-- [ ] Subscription group named `Atlas Pro`
+- [ ] Winday Pro Monthly (`com.peptidesai.app.pro.monthly`) — approved, 7-day trial set
+- [ ] Winday Pro Annual (`com.peptidesai.app.pro.annual`) — approved, 7-day trial set
+- [ ] Winday Pro Lifetime (`com.peptidesai.app.pro.lifetime`) — approved
+- [ ] Subscription group named `Winday Pro`
 
 **Final**
 - [ ] `review@peptidesai.com` inbox is monitored

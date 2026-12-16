@@ -33,7 +33,7 @@ struct OfflineStartPage: View {
                         .entrance(min(catalog.routines.count + 1, 5))
                     }
                 } else {
-                    Text("Open Atlas on your iPhone once to bring your routines here.")
+                    Text("Open Winday on your iPhone once to bring your routines here.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

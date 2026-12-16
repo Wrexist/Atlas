@@ -713,7 +713,7 @@ final class NotificationService {
         let interval = fireDate.timeIntervalSinceNow
         guard interval > 0 else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Atlas Pro trial", comment: "Trial-ending reminder title.")
+        content.title = String(localized: "Winday Pro trial", comment: "Trial-ending reminder title.")
         content.body = body
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
@@ -897,7 +897,7 @@ final class NotificationService {
     /// True for a pending request that the dose scheduler doesn't own:
     /// snoozes, habit / daily / ad-hoc reminders, the trial reminder, the
     /// Sunday recap, the meal-prep box reminder, the fridge's use-by
-    /// reminder, the bedtime reminder and its put-off, the next blood test reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
+    /// reminder, the bedtime reminder, its put-off and the evening close, the next blood test reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
     /// `cancelProtocolReminders` so the three can never disagree.
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
         let prefixes = [
@@ -911,6 +911,7 @@ final class NotificationService {
             || identifier == FridgeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.laterIdentifier
+            || identifier == BedtimeReminderScheduler.closeIdentifier
             || identifier == LabRetestReminderScheduler.identifier
             || identifier == EnergyDipReminderScheduler.identifier
     }

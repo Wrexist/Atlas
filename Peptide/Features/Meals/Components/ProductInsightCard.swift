@@ -28,7 +28,7 @@ struct ProductInsightCard: View {
                     Image(systemName: "sparkles")
                         .font(AppFont.scaled(11, weight: .bold))
                         .foregroundStyle(AppColor.accentPrimary)
-                    Text("Atlas AI")
+                    Text("Winday AI")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                     Spacer(minLength: Spacing.sm)

@@ -141,7 +141,7 @@ struct BioAgeTrendCard: View {
     private var emptyMessage: LocalizedStringKey {
         points.count >= 2 && range == .month
             ? "Not enough estimates in the last 30 days. Switch to 90 days to see your trend."
-            : "Your trend appears once Atlas has estimates from two different weeks."
+            : "Your trend appears once Winday has estimates from two different weeks."
     }
 
     /// Days the shown points actually cover. A new user's history can be

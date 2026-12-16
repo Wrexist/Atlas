@@ -11,5 +11,12 @@
     "api/apple-revoke.js":   { "maxDuration": 20 },
     "api/crash-report.js":   { "maxDuration": 15 },
     "api/attest-register.js": { "maxDuration": 15 }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false,
+      "screenshots/**": false,
+      "dependabot/**": false
+    }
   }
 }

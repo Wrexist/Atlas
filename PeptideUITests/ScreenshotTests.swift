@@ -747,6 +747,118 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The day's result after Close the day: the score page once a tap
+    /// skips its reveal to the end, then the review card below it, in
+    /// English dark and Swedish light. `--wins-fixture` pins the card at
+    /// 21:00 and seeds eight closed days before today to compare with.
+    func test_captureDayResult() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            tapRevealed(app.buttons["wins-close-day"].firstMatch)
+            let save = app.buttons["close-day-save"].firstMatch
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "The close didn't open")
+            save.tap()
+            let result = app.descendants(matching: .any)["day-result"].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 5), "Close the day didn't show the day's result")
+            result.tap()
+            XCTAssertTrue(app.buttons["day-result-done"].firstMatch.waitForExistence(timeout: 5), "The result has no Done")
+            capture(named: "day-result-\(run.name)")
+            let review = app.descendants(matching: .any)["day-result-review"].firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5), "The result has no review card")
+            reveal(review)
+            capture(named: "day-result-review-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The week's plan in the weekly check-in: last week's plan offered to
+    /// keep, then a new plan taken through its four taps (goal, doable,
+    /// obstacle, if-then), and the plan's line on Today's wins card.
+    /// `--weekly-plan-fixture` seeds last week's plan, shows the check-in
+    /// whatever the weekday and the if-then whatever the hour.
+    func test_captureWeeklyPlan() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extraArguments: ["--weekly-plan-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("weekly-plan-step", named: "weekly-plan-keep-\(appearance)")
+
+            tapRevealed(app.buttons["weekly-plan-new"].firstMatch)
+            let wishes = app.descendants(matching: .any)["weekly-plan-wishes"].firstMatch
+            XCTAssertTrue(wishes.waitForExistence(timeout: 5), "No goals to pick from")
+            reveal(wishes)
+            capture(named: "weekly-plan-wish-\(appearance)")
+            tapRevealed(wishes.buttons.firstMatch)
+            tapRevealed(app.buttons["weekly-plan-doable"].firstMatch)
+            let obstacles = app.descendants(matching: .any)["weekly-plan-obstacles"].firstMatch
+            XCTAssertTrue(obstacles.waitForExistence(timeout: 5), "No obstacles to pick from")
+            tapRevealed(obstacles.buttons.firstMatch)
+            let option = app.buttons["weekly-plan-option-0"].firstMatch
+            reveal(option)
+            capture(named: "weekly-plan-if-then-\(appearance)")
+            option.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["weekly-plan-summary"].firstMatch.waitForExistence(timeout: 5),
+                          "The plan wasn't saved")
+
+            scrollToTop()
+            let line = app.descendants(matching: .any)["wins-week-plan"].firstMatch
+            XCTAssertTrue(findByScrolling(line), "The wins card has no line for the week's plan")
+            captureCard("wins-card", named: "weekly-plan-wins-\(appearance)")
+            app.terminate()
+        }
+    }
+
+    private func tapRevealed(_ element: XCUIElement) {
+        reveal(element)
+        element.tap()
+    }
+
+    /// The kind check-in: yesterday's self-compassion line and the low-mood
+    /// support card on Today, the check-in with two feeling words named,
+    /// and Profile's "Need support?" sheet. `--kind-fixture` seeds the
+    /// words, puts the line on Today ahead of recovery and sleep, and shows
+    /// the support card.
+    func test_captureKindCheckIn() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extraArguments: ["--kind-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("coaching-card", named: "kind-line-\(appearance)")
+            captureCard("low-mood-support", named: "kind-support-card-\(appearance)")
+
+            let checkIn = app.buttons["daily-check-in-card"].firstMatch
+            if findByScrolling(checkIn) {
+                let midline = app.windows.firstMatch.frame.midY
+                drag(by: midline - checkIn.frame.midY)
+                checkIn.tap()
+                let words = app.descendants(matching: .any)["feeling-words"].firstMatch
+                XCTAssertTrue(words.waitForExistence(timeout: 5), "The check-in didn't show the feeling words")
+                reveal(words)
+                capture(named: "kind-check-in-\(appearance)")
+                closeSheet("Cancel")
+            }
+
+            scrollToTop()
+            let profile = app.buttons["open-profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let support = app.buttons["profile-support"].firstMatch
+            XCTAssertTrue(findByScrolling(support), "Profile has no Need support? row")
+            support.tap()
+            let resources = app.descendants(matching: .any)["support-resources"].firstMatch
+            XCTAssertTrue(resources.waitForExistence(timeout: 5), "The support sheet didn't open")
+            capture(named: "kind-support-sheet-\(appearance)")
+            app.terminate()
+        }
+    }
+
     /// Rest and recovery: the close after a late shift, last night's note
     /// on the morning's Now card, the minimum day's own part, leftover
     /// boxes after a serving, the next blood test and the Away kit.
@@ -1643,6 +1755,34 @@ final class ScreenshotTests: XCTestCase {
             if trio.exists {
                 attach(trio.screenshot(), named: "glance-\(run.name)-02-card")
             }
+            app.terminate()
+        }
+    }
+
+    /// The coaching card's morning paragraph under the At a glance trio,
+    /// in Swedish light/dark, English and at AX XXXL.
+    func test_captureMorningBrief() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let card = app.descendants(matching: .any)["coaching-card"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                attach(card.screenshot(), named: "brief-\(run.name)-01-card")
+            }
+            capture(named: "brief-\(run.name)-02-today")
             app.terminate()
         }
     }
@@ -2894,6 +3034,38 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The week's energy balance line under the day's macros on Meals,
+    /// from the seeded six past days; Swedish dark and light, English dark
+    /// and the largest accessibility size.
+    func test_captureEnergyBalance() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let line = app.buttons["meals-energy-balance"]
+            XCTAssertTrue(line.waitForExistence(timeout: 10))
+            if !line.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "balance-\(variant.name)-01-meals")
+            line.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "balance-\(variant.name)-02-targets")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.
@@ -3901,6 +4073,8 @@ final class ScreenshotTests: XCTestCase {
             "-hasCompletedOnboarding", "NO",
             "-onboarding.lastPage.v2", String(onboardingPage),
             "-appDisplayMode", "dark",
+            // Unsigned test build: keeps CloudKit from killing the app.
+            "--unsigned-build",
         ]
         app.launch()
         app.dismissOverlaysIfNeeded()
@@ -4023,7 +4197,7 @@ final class ScreenshotTests: XCTestCase {
         guard closeButton.waitForExistence(timeout: 5) else {
             return reportSkippedPaywall("the paywall's Close button is missing")
         }
-        let planName = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Atlas Pro '")).firstMatch
+        let planName = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Winday Pro '")).firstMatch
         _ = planName.waitForExistence(timeout: 5)
         app.dismissOverlaysIfNeeded()
         capture(named: String(format: "%@-%02d-Paywall", prefix, slot))
@@ -4058,5 +4232,113 @@ final class ScreenshotTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// The pause sheet with "Injured" picked and an area chosen, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureInjuryPause() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let profile = app.buttons["open-profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let settings = app.buttons["open-settings"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            settings.tap()
+            let row = app.buttons["settings-pause"].firstMatch
+            XCTAssertTrue(findByScrolling(row), "pause row not found")
+            row.tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            capture(named: "injury-\(run.name)-00-sheet")
+            let injured = app.buttons.matching(NSPredicate(format: "label IN %@", ["Injured", "Skadad"])).firstMatch
+            XCTAssertTrue(injured.waitForExistence(timeout: 5))
+            injured.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-01-injured")
+            let knee = app.buttons["pause-area-hipKnee"].firstMatch
+            if findByScrolling(knee) { knee.tap() }
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-02-area")
+            app.terminate()
+        }
+    }
+
+    /// Train's "Fresh today" card, and the builder a chip opens, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureFreshMuscles() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments + ["--fresh-muscles-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "fresh-\(run.name)-00-train")
+            let card = app.descendants(matching: .any)["fresh-muscles"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "fresh-\(run.name)-01-card")
+                let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fresh-'")).firstMatch
+                if chip.exists {
+                    chip.tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                    capture(named: "fresh-\(run.name)-02-builder")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// Today's Health monitor on a morning breathing rate sits above the
+    /// user's range: the extra tile next to HRV, RHR and sleep. Swedish
+    /// dark and light, English dark and the largest accessibility size.
+    func test_captureHealthMonitor() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let monitor = app.otherElements["health-monitor"]
+            var swipes = 0
+            while !(monitor.exists && monitor.isHittable) && swipes < 14 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(monitor.exists)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "monitor-\(variant.name)-01-today")
+            app.terminate()
+        }
     }
 }

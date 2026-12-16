@@ -74,6 +74,12 @@ final class DataStore {
     private(set) var recentDives: [ImportedCardioWorkout] = [] {
         didSet { revision &+= 1 }
     }
+    /// The days Health had any workout on over the same window, as of
+    /// the last read that worked. Nil before the first one, without
+    /// Health, or after Health couldn't be read on every try so far.
+    private(set) var externalWorkoutRead: ExternalWorkoutRead? {
+        didSet { revision &+= 1 }
+    }
     /// One read at a time: an older read finishing last would put back
     /// runs a newer one had already replaced.
     @ObservationIgnored private var recentRunsTask: Task<Void, Never>?
@@ -249,7 +255,7 @@ final class DataStore {
         } else if repo.isInoperable {
             // Never advise reinstalling: deleting the app erases any data
             // that hasn't reached iCloud yet.
-            self.lastError = String(localized: "Atlas can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.")
+            self.lastError = String(localized: "Winday can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.")
         } else if repo.isUsingFallbackStore {
             self.lastError = String(localized: "Storage unavailable — changes won't be saved between launches.")
         }
@@ -522,7 +528,7 @@ final class DataStore {
         pendingSaveTask?.cancel()
         pendingSaveTask = nil
         guard repo.resolveAccountChange(removingLocalData: removingLocalData) else {
-            lastError = String(localized: "Atlas couldn't remove the previous account's data. Restart Atlas to try again.")
+            lastError = String(localized: "Winday couldn't remove the previous account's data. Restart Winday to try again.")
             return
         }
         // Reload now rather than after the notification's Task hop, so no
@@ -2343,9 +2349,16 @@ final class DataStore {
     /// Pauses the routine reminders from now for `days` days (at most
     /// 14), from today or, with `startsTomorrow`, from tomorrow. Dose
     /// reminders keep ringing.
-    func startPause(_ reason: RoutinePause.Reason, days: Int, startsTomorrow: Bool = false, now: Date = Date()) {
+    func startPause(
+        _ reason: RoutinePause.Reason,
+        area: RoutinePause.InjuryArea? = nil,
+        days: Int,
+        startsTomorrow: Bool = false,
+        now: Date = Date()
+    ) {
         profile.routinePause = PauseEngine.start(
-            reason, days: days, startsTomorrow: startsTomorrow, now: now, previous: profile.routinePause, calendar: .current
+            reason, area: area, days: days, startsTomorrow: startsTomorrow, now: now,
+            previous: profile.routinePause, calendar: .current
         )
         pauseChanged()
     }
@@ -2969,6 +2982,7 @@ final class DataStore {
             profile.healthConnected = false
             save()
             EnergyWidgetPublisher.publish(nil)
+            updateWatchEnergy(nil)
             ActivityRingsPublisher.shared.stop()
             await refreshWatchVitals()
             return true
@@ -3520,10 +3534,11 @@ final class DataStore {
     /// today's points and banks only the increase over what today already
     /// earned, so a CloudKit pull or a habit toggled off/on can't
     /// double-count or roll the score back. Routes a level-up to
-    /// `CelebrationCenter`. Never calls `save()` — the in-flight debounced
+    /// `CelebrationCenter` unless `celebratesLevelUp` is off, for a caller
+    /// that shows it itself. Never calls `save()` — the in-flight debounced
     /// save persists these mutations (calling save would recurse through
     /// `scheduleAchievementCheck`).
-    private func accrueMomentumIfNeeded() {
+    private func accrueMomentumIfNeeded(celebratesLevelUp: Bool = true) {
         guard !isEphemeral else { return }
         let today = Calendar.current.startOfDay(for: Date())
 
@@ -3535,7 +3550,7 @@ final class DataStore {
             profile.momentumAwardedToday = 0
         }
 
-        let earnedToday = MomentumEngine.dailyPoints(momentumInputs())
+        let earnedToday = MomentumEngine.dailyPoints(momentumInputs(), closedDayScore: closedDayScore(on: today))
         guard earnedToday > profile.momentumAwardedToday else {
             recordMomentumHistory(on: today)
             return
@@ -3548,14 +3563,49 @@ final class DataStore {
         let newLevel = MomentumEngine.level(for: profile.atlasScore)
         if newLevel > previousLevel {
             profile.atlasLevel = newLevel
-            let tier = MomentumEngine.Tier.forLevel(newLevel)
-            CelebrationCenter.shared.celebrate(
-                .levelUp(level: newLevel, tier: tier)
-            )
+            if celebratesLevelUp {
+                CelebrationCenter.shared.celebrate(
+                    .levelUp(level: newLevel, tier: .forLevel(newLevel))
+                )
+            }
         } else {
             profile.atlasLevel = max(profile.atlasLevel, newLevel)
         }
         recordMomentumHistory(on: today)
+    }
+
+    /// Banks a just-closed day's result at once, so the result page can
+    /// tell whether it crossed a level. Idempotent: the day's ledger only
+    /// takes the increase. The result page shows a level it crosses, so
+    /// the usual celebration stays quiet. Returns the Winday Score before
+    /// and after, and the points the close's score added on its own.
+    /// `bonus` adds fixed points past the daily ceiling, such as a comeback's.
+    @discardableResult
+    func bankClosedDay(bonus: Int = 0) -> (before: Int, after: Int, closeAdded: Int) {
+        let before = profile.atlasScore
+        accrueMomentumIfNeeded(celebratesLevelUp: false)
+        addBonus(bonus)
+        if profile.atlasScore != before { save() }
+        let today = Calendar.current.startOfDay(for: Date())
+        let inputs = momentumInputs()
+        let withClose = MomentumEngine.dailyPoints(inputs, closedDayScore: closedDayScore(on: today))
+        let withoutClose = MomentumEngine.dailyPoints(inputs)
+        let closeAdded = min(profile.atlasScore - before, max(0, withClose - withoutClose))
+        return (before, profile.atlasScore, closeAdded)
+    }
+
+    /// Points outside the daily ceiling; the caller keeps them to once.
+    private func addBonus(_ points: Int) {
+        guard points > 0, !isEphemeral else { return }
+        profile.atlasScore += points
+        profile.atlasLevel = max(profile.atlasLevel, MomentumEngine.level(for: profile.atlasScore))
+        recordMomentumHistory(on: Calendar.current.startOfDay(for: Date()))
+    }
+
+    /// Today's result once the day was closed with a score.
+    private func closedDayScore(on day: Date) -> Int? {
+        guard let result = WinsJournalStore.shared.day(on: day)?.dayResult, result.closedAt != nil else { return nil }
+        return result.score
     }
 
     private func momentumInputs() -> MomentumEngine.Inputs {
@@ -3950,6 +4000,8 @@ final class DataStore {
     /// What the last refresh resolved from, so a Profile edit to age, sex,
     /// height, weight or labs re-resolves instead of waiting for tomorrow.
     @ObservationIgnored private var biologicalAgeInputs: Int?
+    /// The energy curve last sent to the Watch.
+    @ObservationIgnored private var watchEnergy: EnergyWidgetSnapshot?
 
     /// Biological Age from the profile and Health, as the Biology tab
     /// shows it.
@@ -4179,8 +4231,32 @@ final class DataStore {
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
             hapticsEnabled: profile.hapticFeedbackEnabled,
             biologicalAge: watchBiologicalAge,
-            dayPlan: widgetDayPlan
+            dayPlan: widgetDayPlan,
+            // Until Today computes energy after a relaunch, the widget's
+            // stored curve stands in, so this push doesn't wipe the Watch's.
+            energy: watchEnergy ?? EnergyWidgetPublisher.storedToday()
         )
+    }
+
+    /// Hands the Watch today's energy curve, but only when it tells a new
+    /// story (`EnergyWidgetPublisher.isClose`): each push that changes it
+    /// reloads the complications, which watchOS budgets.
+    /// At most one complication reload an hour for an unchanged curve.
+    static let watchEnergyRefresh: TimeInterval = 60 * 60
+
+    func updateWatchEnergy(_ day: BodyEnergyEngine.Day?, now: Date = Date()) {
+        let snapshot = day.map { EnergyWidgetPublisher.snapshot($0, now: now) }
+        switch (watchEnergy, snapshot) {
+        case (nil, nil): return
+        // A close curve is skipped, but not past `watchEnergyRefresh`: the
+        // complication marks a reading older than 90 min as an estimate, and
+        // a re-measured curve should clear that mark.
+        case let (stored?, fresh?) where EnergyWidgetPublisher.isClose(stored, fresh)
+            && now.timeIntervalSince(stored.updated) < Self.watchEnergyRefresh: return
+        default: break
+        }
+        watchEnergy = snapshot
+        updateWatchData()
     }
 
     /// Build the compact nutrition snapshot the Watch app renders.
@@ -4444,12 +4520,14 @@ final class DataStore {
     private func refreshRecentRuns() async {
         let workouts: [ImportedCardioWorkout]
         if profile.healthConnected {
-            let read = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
+            let read = await HealthKitService.shared.externalWorkoutsIfRead(days: RunPlanEngine.windowDays)
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read)
+            if let read { recordExternalWorkoutRead(read, now: Date(), calendar: .current) }
+            workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read ?? [])
         } else {
+            if externalWorkoutRead != nil { externalWorkoutRead = nil }
             workouts = []
         }
         let runs = workouts.filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
@@ -4464,6 +4542,15 @@ final class DataStore {
         if NowInputEngine.divedToday(dives, now: now, calendar: .current) != wasDiveDay {
             await DailyReminderScheduler.reconcile(dataStore: self)
         }
+    }
+
+    /// Every type counts, not only runs and rides. Stored only when the
+    /// days change or the last read was before today, so a re-read of
+    /// the same workouts doesn't bump `revision`.
+    private func recordExternalWorkoutRead(_ workouts: [ImportedCardioWorkout], now: Date, calendar: Calendar) {
+        let read = ExternalWorkoutRead(workouts, at: now, calendar: calendar)
+        if let stored = externalWorkoutRead, stored.days == read.days, stored.isFresh(now: now, calendar: calendar) { return }
+        externalWorkoutRead = read
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's

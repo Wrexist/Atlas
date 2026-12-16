@@ -77,7 +77,7 @@ final class LabScanService: Sendable {
         case .offline?:
             return String(localized: "You're offline — lab scanning needs an internet connection. Reconnect and try again.")
         case .proRequired?:
-            return String(localized: "Lab scanning is part of Atlas Pro. If you've subscribed, restore your purchase and try again, or enter the values by hand.")
+            return String(localized: "Lab scanning is part of Winday Pro. If you've subscribed, restore your purchase and try again, or enter the values by hand.")
         case .proxyNotConfigured?, .unauthorised?, .requestFailed?, .scanAllowanceSpent?:
             return error.localizedDescription
         case nil:

@@ -327,7 +327,7 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read your overnight vitals, daylight, workout effort, moods and caffeine"),
+                    subtitle: Text("Let Winday read your overnight vitals, daylight, workout effort, moods and caffeine"),
                     action: requestNewHealthTypes
                 )
                 .accessibilityHint("Asks Apple Health for access to your overnight vitals, daylight, workout effort, moods and caffeine")
@@ -552,7 +552,7 @@ struct BiologyView: View {
     private var askAtlasButton: some View {
         Button(action: openAskAtlas) {
             HStack(spacing: Spacing.xs) {
-                Label("Ask Atlas", systemImage: "sparkles")
+                Label("Ask Winday", systemImage: "sparkles")
                     .labelStyle(.titleAndIcon)
                 if !storeService.canAccessAIFeatures {
                     Badge("Pro")
@@ -645,7 +645,7 @@ struct BiologyView: View {
     }
 
     private var disclaimerFootnote: some View {
-        Text("Atlas estimates based on your personal biometrics. Not medical advice.")
+        Text("Winday estimates based on your personal biometrics. Not medical advice.")
             .font(AppFont.scaled(11))
             .foregroundStyle(AppColor.textTertiary)
             .multilineTextAlignment(.center)

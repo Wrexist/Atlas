@@ -631,7 +631,7 @@ struct FoodLibraryFlow: View {
                     emptyState(
                         icon: "questionmark.app.dashed",
                         title: "No results",
-                        body: "We couldn't find a match for “\(smartQuery.text)”. Let Atlas AI add it or scan its barcode.",
+                        body: "We couldn't find a match for “\(smartQuery.text)”. Let Winday AI add it or scan its barcode.",
                         action: .init(title: "Add “\(smartQuery.text)” with AI", icon: "sparkles") {
                             aiFillQuery = smartQuery.text
                             editingCustomFood = .blank
