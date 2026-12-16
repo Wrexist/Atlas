@@ -1202,6 +1202,16 @@
         }
       }
     },
+    "Today's plan is lighter. Today shows why.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens plan är lättare. Idag-fliken visar varför."
+          }
+        }
+      }
+    },
     "Turn off calisthenics": {
       "localizations": {
         "sv": {
@@ -13817,6 +13827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina nattvärden är högre än vanligt."
+          }
+        }
+      }
+    },
+    "Your overnight readings are higher than usual. Rest or take an easy walk today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden är högre än vanligt. Vila eller ta en lugn promenad idag."
           }
         }
       }

@@ -95,6 +95,36 @@ final class MorningSleepEngineTests: XCTestCase {
         XCTAssertEqual(MorningSleepEngine.summary(night: night(), energy: 130, targetHours: 8).energy, 100)
     }
 
+    // MARK: - Headline follows today's plan
+
+    func test_headline_chargedWithNothingLighter_pushes() {
+        XCTAssertEqual(MorningSleepEngine.headline(MorningSleepEngine.summary(night: night(), energy: 85, targetHours: 8)), .charged)
+    }
+
+    /// A late shift or a short night lightens the plan even when the
+    /// energy ring is full: the sheet must not say "push" beside it.
+    func test_headline_chargedOnALighterDay_saysThePlanIsLighter() {
+        let summary = MorningSleepEngine.summary(night: night(), energy: 85, targetHours: 8, lighterDay: .lateShift)
+        XCTAssertEqual(MorningSleepEngine.headline(summary), .lighterPlan)
+    }
+
+    func test_headline_lowOnALighterDay_keepsTheLowLine() {
+        let summary = MorningSleepEngine.summary(night: night(), energy: 30, targetHours: 8, lighterDay: .shortSleep)
+        XCTAssertEqual(MorningSleepEngine.headline(summary), .low)
+    }
+
+    func test_headline_restOrWalkDay_beatsAnyEnergy() {
+        let summary = MorningSleepEngine.summary(
+            night: night(), energy: 90, targetHours: 8,
+            lighterDay: .illnessRest([.restingHeartRate, .wristTemperature])
+        )
+        XCTAssertEqual(MorningSleepEngine.headline(summary), .restDay)
+    }
+
+    func test_headline_withoutEnergy_readsTheNight() {
+        XCTAssertEqual(MorningSleepEngine.headline(MorningSleepEngine.summary(night: night(), energy: nil, targetHours: 8)), .goodNight)
+    }
+
     // MARK: - Ledger
 
     func test_ledger_remembersTheShownNight() throws {

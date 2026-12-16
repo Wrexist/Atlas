@@ -275,4 +275,11 @@ final class LighterDayEngineTests: XCTestCase {
     func test_lowRecovery_winsOverStress() {
         XCTAssertEqual(stressReason(.init(feltDays: 4, highMinutesYesterday: 90), readiness: lowHRV), .lowRecovery)
     }
+
+    func test_advisesRest_onlyForTheTwoNightRise() {
+        XCTAssertTrue(LighterDayEngine.Reason.illnessRest([.restingHeartRate]).advisesRest)
+        XCTAssertFalse(LighterDayEngine.Reason.illness([.restingHeartRate]).advisesRest)
+        XCTAssertFalse(LighterDayEngine.Reason.lateShift.advisesRest)
+        XCTAssertFalse(LighterDayEngine.Reason.highStress.advisesRest)
+    }
 }

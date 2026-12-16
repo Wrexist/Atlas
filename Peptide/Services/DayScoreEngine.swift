@@ -82,7 +82,8 @@ enum DayScoreEngine {
         var workoutDone = false
         /// A training day by the week's plan.
         var workoutPlanned = false
-        /// Last night's close (or "Not today") made today a rest day.
+        /// Last night's close (or "Not today"), a dive, or a rest or walk
+        /// day from raised overnight readings made today a rest day.
         var plannedRest = false
         /// Nil without Health step data.
         var steps: Double?

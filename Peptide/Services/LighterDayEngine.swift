@@ -19,6 +19,12 @@ enum LighterDayEngine {
         case illness([IllnessWatchEngine.Signal])
         /// The same, two nights in a row: a rest or walk day.
         case illnessRest([IllnessWatchEngine.Signal])
+
+        /// A rest or walk day: no workout is asked for, so nothing should
+        /// ring for one or count it as missed.
+        var advisesRest: Bool {
+            if case .illnessRest = self { true } else { false }
+        }
     }
 
     /// Home after this, commute included, was a late shift.

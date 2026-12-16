@@ -93,14 +93,14 @@ struct MorningSleepSheet: View {
     }
 
     private var headline: LocalizedStringKey {
-        switch summary.energyLevel {
+        switch MorningSleepEngine.headline(summary) {
         case .charged: "Your body is charged. A good day to push."
         case .steady: "A solid night. Train as planned."
         case .low: "Running low today. Go lighter and rest well."
-        case nil:
-            summary.sleepScore >= 75
-                ? "A good night's sleep."
-                : "A shorter night than you need. Take it easy where you can."
+        case .goodNight: "A good night's sleep."
+        case .shortNight: "A shorter night than you need. Take it easy where you can."
+        case .lighterPlan: "Today's plan is lighter. Today shows why."
+        case .restDay: "Your overnight readings are higher than usual. Rest or take an easy walk today."
         }
     }
 
