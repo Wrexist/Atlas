@@ -118,7 +118,10 @@ struct SupplementsSheet: View {
             .task {
                 times = SupplementPlanEngine.Times(
                     settings: .load(training: dataStore.profile.trainingPreferences),
-                    bedtime: SupplementPlanEngine.bedtime(work: dataStore.profile.workSchedule, tonight: Date(), calendar: .current)
+                    bedtime: SupplementPlanEngine.bedtime(
+                        work: dataStore.profile.workSchedule, tonight: Date(), calendar: .current,
+                        closed: EveningClose.closed(on: Date())
+                    )
                 )
                 foodIntake = SupplementLabelEngine.foodIntake(lastWeekOfMeals())
             }

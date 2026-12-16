@@ -101,7 +101,9 @@ enum BedtimeReminderScheduler {
         calendar: Calendar
     ) -> CloseDayReminderEngine.Placement? {
         let weekday = calendar.component(.weekday, from: now)
-        let item = ReminderBudgetEngine.Item(priority: .other, weekday: weekday, minute: CloseDayReminderEngine.minute)
+        let tonight = WorkScheduleEngine.blocks(on: now, schedule: dataStore.profile.workSchedule?.planning(.bedtime), calendar: calendar)
+        let closeMinute = CloseDayReminderEngine.minute(after: tonight)
+        let item = ReminderBudgetEngine.Item(priority: .other, weekday: weekday, minute: closeMinute)
         let budget = ReminderBudgetPlanner.plan(
             profile: dataStore.profile, habits: dataStore.activeHabits, entries: dataStore.profile.habitEntries,
             settings: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
@@ -112,6 +114,7 @@ enum BedtimeReminderScheduler {
             isClosed: EveningClose.closed(on: now, calendar: calendar) != nil,
             bedtimeRing: bedtimeRing,
             cappedMinute: budget.minute(for: .other, weekday: weekday, minute: item.minute),
+            closeMinute: closeMinute,
             calendar: calendar
         )
     }

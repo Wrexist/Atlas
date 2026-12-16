@@ -7,8 +7,15 @@ import Foundation
 /// joins that ring instead of ringing on its own. Past the daily cap with
 /// no evening moment to join, it stays quiet.
 enum CloseDayReminderEngine {
-    /// Half an hour after the Now card's close is due.
+    /// Half an hour after the Now card's close is due on an evening off.
     static let minute = NowActionEngine.closeDayMinute + 30
+
+    /// Half an hour after the Now card's close is due tonight: later once
+    /// home from a late shift (`NowInputEngine.closeDayMinute`), so it
+    /// never rings at work.
+    static func minute(after tonight: [WorkScheduleEngine.Block]) -> Int {
+        NowInputEngine.closeDayMinute(after: tonight) + 30
+    }
     /// A wind-down ringing up to this long after `minute` carries the close.
     static let joinMinutes = 60
 
@@ -27,11 +34,12 @@ enum CloseDayReminderEngine {
         isClosed: Bool,
         bedtimeRing: Date?,
         cappedMinute: Int,
+        closeMinute: Int = minute,
         calendar: Calendar
     ) -> Placement? {
         guard !isClosed else { return nil }
-        if let bedtimeRing, joins(bedtimeRing, now: now, calendar: calendar) { return .bedtime }
-        guard cappedMinute >= WinsEngine.closeFromMinute,
+        if let bedtimeRing, joins(bedtimeRing, closeMinute: closeMinute, now: now, calendar: calendar) { return .bedtime }
+        guard cappedMinute >= WinsEngine.closeFromMinute, cappedMinute < 24 * 60,
               let fire = calendar.date(bySettingHour: cappedMinute / 60, minute: cappedMinute % 60, second: 0, of: now),
               fire > now
         else { return nil }
@@ -51,11 +59,11 @@ enum CloseDayReminderEngine {
     }
 
     /// A wind-down still ahead this evening, from the close's own hour to
-    /// `joinMinutes` past `minute`.
-    private static func joins(_ ring: Date, now: Date, calendar: Calendar) -> Bool {
+    /// `joinMinutes` past tonight's close minute.
+    private static func joins(_ ring: Date, closeMinute: Int, now: Date, calendar: Calendar) -> Bool {
         guard ring > now, calendar.isDate(ring, inSameDayAs: now) else { return false }
         let ringMinute = NowActionEngine.minuteOfDay(ring, calendar: calendar)
-        return (WinsEngine.closeFromMinute...(minute + joinMinutes)).contains(ringMinute)
+        return (WinsEngine.closeFromMinute...(closeMinute + joinMinutes)).contains(ringMinute)
     }
 }
 

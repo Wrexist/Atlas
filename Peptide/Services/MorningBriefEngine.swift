@@ -28,6 +28,9 @@ enum MorningBriefEngine {
     /// past `lastHour`: by lunch last night is old news.
     static let window: TimeInterval = 6 * 3600
     static let lastHour = 13
+    /// Waking at this hour or later was a day sleep, after a night shift:
+    /// `lastHour` doesn't apply, the paragraph keeps its `window`.
+    static let daySleepWakeHour = 11
 
     /// Within this of the target counts as meeting it: a watch that starts
     /// a night a few minutes late shouldn't turn a full night into a miss.
@@ -66,7 +69,8 @@ enum MorningBriefEngine {
         return sinceWake >= 0
             && sinceWake <= window
             && calendar.isDate(night.end, inSameDayAs: now)
-            && calendar.component(.hour, from: now) < lastHour
+            && (calendar.component(.hour, from: now) < lastHour
+                || calendar.component(.hour, from: night.end) >= daySleepWakeHour)
     }
 
     // MARK: - Sentences

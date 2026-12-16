@@ -79,6 +79,16 @@ final class MorningBriefEngineTests: XCTestCase {
         XCTAssertNil(paragraph(now: at(13, 5), night: night(endingAt: at(10), asleepMinutes: 480)))
     }
 
+    /// After a night shift the user sleeps by day: the paragraph greets
+    /// that wake-up too, past lunch.
+    func test_paragraph_afterDaySleepFollowingNightShift_shows() {
+        XCTAssertNotNil(paragraph(now: at(15), night: night(endingAt: at(14), asleepMinutes: 420)))
+    }
+
+    func test_paragraph_daySleepMoreThanSixHoursAgo_returnsNil() {
+        XCTAssertNil(paragraph(now: at(21), night: night(endingAt: at(14), asleepMinutes: 420)))
+    }
+
     func test_paragraph_moreThanSixHoursAfterWaking_returnsNil() {
         XCTAssertNil(paragraph(now: at(12, 30), night: night(endingAt: at(6), asleepMinutes: 480)))
     }

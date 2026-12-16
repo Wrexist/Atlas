@@ -85,7 +85,10 @@ enum RoutineQuickLog {
         let profile = store.profile
         let times = SupplementPlanEngine.Times(
             settings: DailyReminderSettings.load(training: profile.trainingPreferences),
-            bedtime: SupplementPlanEngine.bedtime(work: profile.workSchedule, tonight: day, calendar: calendar)
+            bedtime: SupplementPlanEngine.bedtime(
+                work: profile.workSchedule, tonight: day, calendar: calendar,
+                closed: EveningClose.closed(on: day, calendar: calendar)
+            )
         )
         return profile.supplements.map { supplement in
             var moved = supplement
