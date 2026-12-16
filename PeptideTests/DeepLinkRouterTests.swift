@@ -219,51 +219,43 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(state.pendingDoseLogEntryId, id)
     }
 
-    nonisolated func test_doseHost_withTabSheetOpen_parksEntryOnlyAfterSheetCloses() {
-        MainActor.assumeIsolated {
-            let state = AppState()
-            state.tabSheetSettleDelay = .milliseconds(10)
-            let checkIn = UUID()
-            state.reportTabSheet(checkIn, isPresented: true)
-            let id = UUID()
+    func test_doseHost_withTabSheetOpen_parksEntryOnlyAfterSheetCloses() async {
+        let state = AppState()
+        state.tabSheetSettleDelay = .milliseconds(10)
+        let checkIn = UUID()
+        state.reportTabSheet(checkIn, isPresented: true)
+        let id = UUID()
 
-            DeepLinkRouter.route(XCTUnwrapURL("peptidex://dose/\(id.uuidString)"), appState: state)
+        DeepLinkRouter.route(XCTUnwrapURL("peptidex://dose/\(id.uuidString)"), appState: state)
 
-            XCTAssertEqual(state.tabSheetDismissalRequest, 1)
-            XCTAssertNil(state.pendingDoseLogEntryId,
-                         "A root sheet can't present while Today's check-in is still up")
+        XCTAssertEqual(state.tabSheetDismissalRequest, 1)
+        XCTAssertNil(state.pendingDoseLogEntryId,
+                     "A root sheet can't present while Today's check-in is still up")
 
-            state.reportTabSheet(checkIn, isPresented: false)
-            XCTAssertNil(state.pendingDoseLogEntryId, "The check-in is still animating out")
+        state.reportTabSheet(checkIn, isPresented: false)
+        XCTAssertNil(state.pendingDoseLogEntryId, "The check-in is still animating out")
 
-            waitForLanding { state.pendingDoseLogEntryId == id }
-            XCTAssertEqual(state.pendingDoseLogEntryId, id)
-        }
+        await waitForLanding { state.pendingDoseLogEntryId == id }
+        XCTAssertEqual(state.pendingDoseLogEntryId, id)
     }
 
-    nonisolated func test_route_withTabSheetThatNeverReports_landsAfterTimeout() {
-        MainActor.assumeIsolated {
-            let state = AppState()
-            state.tabSheetReportTimeout = .milliseconds(10)
-            state.reportTabSheet(UUID(), isPresented: true)
+    func test_route_withTabSheetThatNeverReports_landsAfterTimeout() async {
+        let state = AppState()
+        state.tabSheetReportTimeout = .milliseconds(10)
+        state.reportTabSheet(UUID(), isPresented: true)
 
-            DeepLinkRouter.route(XCTUnwrapURL("peptidex://weekly/current"), appState: state)
-            XCTAssertFalse(state.pendingWeeklyRecap)
+        DeepLinkRouter.route(XCTUnwrapURL("peptidex://weekly/current"), appState: state)
+        XCTAssertFalse(state.pendingWeeklyRecap)
 
-            waitForLanding { state.pendingWeeklyRecap }
-            XCTAssertTrue(state.pendingWeeklyRecap)
-            XCTAssertTrue(state.tabSheetOwners.isEmpty, "A stale owner mustn't hold the next route")
-        }
+        await waitForLanding { state.pendingWeeklyRecap }
+        XCTAssertTrue(state.pendingWeeklyRecap)
+        XCTAssertTrue(state.tabSheetOwners.isEmpty, "A stale owner mustn't hold the next route")
     }
 
     /// Polls for up to a second, so a slow simulator doesn't fail the test.
-    /// The two tests that wait are nonisolated and spin the main run loop:
-    /// run as main-actor tests, XCTest wraps them in a task, the route's
-    /// own Task starts inside it, and on CI that tripped a task-allocator
-    /// abort in XCTest's error observation.
-    private func waitForLanding(_ landed: () -> Bool) {
+    private func waitForLanding(_ landed: () -> Bool) async {
         for _ in 0..<100 where !landed() {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+            try? await Task.sleep(for: .milliseconds(10))
         }
     }
 }
