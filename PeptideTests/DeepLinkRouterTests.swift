@@ -219,7 +219,7 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(state.pendingDoseLogEntryId, id)
     }
 
-    func test_doseHost_withTabSheetOpen_parksEntryOnlyAfterSheetCloses() async {
+    func test_doseHost_withTabSheetOpen_parksEntryOnlyAfterSheetCloses() {
         let state = AppState()
         state.tabSheetSettleDelay = .milliseconds(10)
         let checkIn = UUID()
@@ -235,11 +235,11 @@ final class DeepLinkRouterTests: XCTestCase {
         state.reportTabSheet(checkIn, isPresented: false)
         XCTAssertNil(state.pendingDoseLogEntryId, "The check-in is still animating out")
 
-        await waitForLanding { state.pendingDoseLogEntryId == id }
+        waitForLanding { state.pendingDoseLogEntryId == id }
         XCTAssertEqual(state.pendingDoseLogEntryId, id)
     }
 
-    func test_route_withTabSheetThatNeverReports_landsAfterTimeout() async {
+    func test_route_withTabSheetThatNeverReports_landsAfterTimeout() {
         let state = AppState()
         state.tabSheetReportTimeout = .milliseconds(10)
         state.reportTabSheet(UUID(), isPresented: true)
@@ -247,15 +247,18 @@ final class DeepLinkRouterTests: XCTestCase {
         DeepLinkRouter.route(XCTUnwrapURL("peptidex://weekly/current"), appState: state)
         XCTAssertFalse(state.pendingWeeklyRecap)
 
-        await waitForLanding { state.pendingWeeklyRecap }
+        waitForLanding { state.pendingWeeklyRecap }
         XCTAssertTrue(state.pendingWeeklyRecap)
         XCTAssertTrue(state.tabSheetOwners.isEmpty, "A stale owner mustn't hold the next route")
     }
 
     /// Polls for up to a second, so a slow simulator doesn't fail the test.
-    private func waitForLanding(_ landed: () -> Bool) async {
+    /// Spins the main run loop rather than awaiting: the route lands on a
+    /// main-actor Task, and an async test here tripped a task-allocator
+    /// abort inside XCTest's own error observation on CI.
+    private func waitForLanding(_ landed: () -> Bool) {
         for _ in 0..<100 where !landed() {
-            try? await Task.sleep(for: .milliseconds(10))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
         }
     }
 }
