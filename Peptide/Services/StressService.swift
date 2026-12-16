@@ -43,10 +43,6 @@ final class StressService {
         if let explained {
             self.explained = (now, explained)
         }
-        // Diagnostic: keep Health reads out of the unit-test host.
-        guard !ProcessInfo.processInfo.isRunningUnitTests else {
-            return StressEngine.day(StressEngine.Inputs(wake: now, now: now))
-        }
         let kit = HealthKitService.shared
         let segments = await kit.recentSleepSegments()
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
