@@ -48,7 +48,7 @@ final class DayReviewEngineTests: XCTestCase {
 
         let review = DayReviewEngine.review(today: today, previous: [day(70, [.move: 1])], wins: ["Took a walk", "Logged your first meal"], tomorrow: tomorrow)
 
-        XCTAssertEqual(review.glow, "The day counts. You still: Took a walk, Logged your first meal.")
+        XCTAssertEqual(review.glow, "Done anyway: Took a walk · Logged your first meal")
     }
 
     // MARK: - Grow

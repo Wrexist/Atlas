@@ -1055,23 +1055,23 @@
         }
       }
     },
-    "The day counts. Closing it was a step too.": {
+    "Closing the day was a step too.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagen räknas. Att stänga den var också ett steg."
+            "value": "Att stänga dagen var också ett steg."
           }
         }
       }
     },
-    "The day counts. You still: %@.": {
-      "comment": "Day result on a low day, followed by the day's wins, e.g. The day counts. You still: Took a walk, Logged your first meal.",
+    "Done anyway: %@": {
+      "comment": "Day result on a low day, followed by the day's wins separated by middle dots, e.g. Done anyway: Took a walk · Logged your first meal",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagen räknas. Du gjorde ändå: %@."
+            "value": "Gjort ändå: %@"
           }
         }
       }

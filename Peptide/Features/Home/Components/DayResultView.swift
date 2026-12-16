@@ -292,6 +292,9 @@ private struct DayResultChip: View {
 /// What went well, what to make easier and the next step, under the score.
 private struct DayReviewCard: View {
     let review: DayReviewEngine.Review
+    /// One icon column, so the three rows' text starts on the same line
+    /// whatever each symbol's own width.
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -319,6 +322,7 @@ private struct DayReviewCard: View {
             Image(systemName: systemImage)
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
+                .frame(width: iconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)

@@ -65,11 +65,12 @@ enum DayReviewEngine {
         }
     }
 
-    /// "The day counts. You still: …" with the day's own wins.
+    /// "Done anyway: …" with the day's own wins. The band above already
+    /// says the day counts, so the line doesn't repeat it.
     static func hardDayLine(wins: [String]) -> String {
         let named = Array(wins.prefix(winsNamed))
-        guard !named.isEmpty else { return String(localized: "The day counts. Closing it was a step too.") }
-        return String(localized: "The day counts. You still: \(named.joined(separator: ", ")).", comment: "Day result on a low day, followed by the day's wins, e.g. The day counts. You still: Took a walk, Logged your first meal.")
+        guard !named.isEmpty else { return String(localized: "Closing the day was a step too.") }
+        return String(localized: "Done anyway: \(named.joined(separator: " · "))", comment: "Day result on a low day, followed by the day's wins separated by middle dots, e.g. Done anyway: Took a walk · Logged your first meal")
     }
 
     /// The earned part with the longest run of earned days ending today,
