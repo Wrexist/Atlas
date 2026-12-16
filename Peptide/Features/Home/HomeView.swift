@@ -203,6 +203,12 @@ struct HomeView: View {
         var missedDays: [Date] = []
         /// Today's facts for the wins card and the close.
         var wins = WinsEngine.Context()
+        /// This week's plan from the check-in, counted so far. Nil on a
+        /// past day or a week without a plan.
+        var weekPlan: WeeklyIntentionEngine.Progress?
+        /// Today's day-score facts, before the close's questions. Nil on a
+        /// past day. The live result and the evening nudge both read it.
+        var dayInput: DayScoreEngine.Input?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -327,6 +333,12 @@ struct HomeView: View {
         // when nothing is left: the card re-picks its rows each minute, and
         // the done row shows this once the last one runs out.
         let tomorrow = nowInput.flatMap { _ in NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist) }
+        let weekPlan = isViewingToday ? weekPlanProgress(now: reference) : nil
+        var wins = winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+        wins.weeklyPlanMet = weekPlan?.metToday ?? false
+        let dayInput = isViewingToday
+            ? dayScoreInput(on: reference, loggedEverything: nil, checklist: checklist, workoutDone: wins.workoutDone)
+            : nil
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -346,10 +358,14 @@ struct HomeView: View {
             now: nowInput,
             tomorrow: tomorrow,
             missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
-            wins: winsContext(checklist: checklist, habits: habits, workoutDone: checklist.trainedToday, on: day)
+            wins: wins,
+            weekPlan: weekPlan,
+            dayInput: dayInput
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
+        if let dayInput { saveLiveDayScore(dayInput, on: reference) }
+        consumeCloseDayDeepLink()
         // The lock screen gets the same plan, ahead for the rest of the day.
         if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
@@ -378,6 +394,8 @@ struct HomeView: View {
         // counts is read whole rather than cut at the fetch's start.
         let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.debtWindow + 1)
         recentNights = SleepScoreEngine.nights(from: segments, calendar: .current)
+        // The bedtime win and the week plan's nights read these nights.
+        refreshDerived()
     }
 
     /// Rebuilds everything that depends on the clock rather than the store —
@@ -568,6 +586,8 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             refreshDerived()
         }
+        // The week's plan lives outside the store; the wins card counts it.
+        .onChange(of: WeeklyIntentionStore.shared.intentions) { refreshDerived() }
         .sheet(item: $closeDayPrompt) { $0.sheet }
         .sheet(isPresented: $showProgramStart) {
             ProgramStartSheet()
@@ -964,6 +984,7 @@ struct HomeView: View {
                 checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
+                consumeCloseDayDeepLink()
                 Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
@@ -978,6 +999,9 @@ struct HomeView: View {
             }
             .onChange(of: appState.pendingWeeklyRecap) { _, _ in
                 consumeWeeklyDeepLink()
+            }
+            .onChange(of: appState.pendingCloseDay) { _, _ in
+                consumeCloseDayDeepLink()
             }
             .onChange(of: appState.pendingWaterToast, initial: true) { _, _ in
                 consumePendingWaterToast()
@@ -1173,11 +1197,12 @@ struct HomeView: View {
             )
             .sectionAppear(index: appearIndex)
         }
-        if let weeklyCheckIn, WeeklyCheckInEngine.isCheckInDay(Date(), calendar: .current) {
+        if let weeklyCheckIn, showsWeeklyCheckIn(on: Date()) {
             WeeklyCheckInCard(
                 checkIn: weeklyCheckIn,
                 unit: dataStore.profile.bodyMetrics.unit,
-                onLogWeight: { showWeightSheet = true }
+                onLogWeight: { showWeightSheet = true },
+                planInputs: dataStore.weeklyPlanInputs()
             )
             .transition(.opacity.combined(with: .scale(0.98)))
             .sectionAppear(index: appearIndex)
@@ -1395,7 +1420,10 @@ struct HomeView: View {
         TimelineView(.everyMinute) { timeline in
             TodayWinsCard(
                 context: derived.wins,
+                weekPlan: derived.weekPlan,
+                showsIfThen: showsIfThen(at: timeline.date),
                 offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
+                nudge: dayNudge(at: timeline.date),
                 onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
             )
         }
@@ -1681,6 +1709,36 @@ struct HomeView: View {
         return NowActionEngine.minuteOfDay(date)
     }
 
+    /// The check-in sits on Today at the turn of the week; a
+    /// `--weekly-plan-fixture` run shows it any day.
+    private func showsWeeklyCheckIn(on date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        return WeeklyCheckInEngine.isCheckInDay(date, calendar: .current)
+    }
+
+    /// The plan's if-then joins the wins card in the evening, or once
+    /// today's work and the commute home are over.
+    private func showsIfThen(at date: Date) -> Bool {
+        #if DEBUG
+        if WeeklyPlanFixture.isRequested { return true }
+        #endif
+        let afterWork = HabitAnchorEngine.minute(
+            for: .afterWork(minutes: 0), on: date, work: dataStore.profile.workSchedule, calendar: .current
+        )
+        return WeeklyIntentionEngine.showsIfThen(minuteOfDay: NowActionEngine.minuteOfDay(date), afterWorkMinute: afterWork)
+    }
+
+    /// This week's plan counted from the week's workouts, meals, steps
+    /// and nights.
+    private func weekPlanProgress(now: Date) -> WeeklyIntentionEngine.Progress? {
+        let calendar = Calendar.current
+        guard let intention = WeeklyIntentionStore.shared.intention(forWeekOf: now, calendar: calendar) else { return nil }
+        let facts = dataStore.weeklyPlanFacts(steps: stepBuckets, sleepStarts: recentNights.map(\.start))
+        return WeeklyIntentionEngine.progress(intention, facts: facts, now: now, calendar: calendar)
+    }
+
     private func asksOneGoodThing(on date: Date, calendar: Calendar) -> Bool {
         #if DEBUG
         if WinsFixture.isRequested { return true }
@@ -1814,7 +1872,10 @@ struct HomeView: View {
                 calendar: calendar
             ),
             wins: WinsEngine.wins(derived.wins, added: WinsJournalStore.shared.day(on: now)?.added ?? []),
-            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar)
+            asksOneGoodThing: asksOneGoodThing(on: now, calendar: calendar),
+            dayResult: { tomorrow, loggedEverything in
+                recordDayResult(tomorrow: tomorrow, loggedEverything: loggedEverything)
+            }
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder;
@@ -1825,6 +1886,108 @@ struct HomeView: View {
                 await dataStore.rescheduleHabitReminders()
             }
         }
+    }
+
+    /// Scores the day just closed, keeps the result in the wins journal
+    /// and banks its points. Nil on a paused or empty day, which closes as
+    /// before.
+    private func recordDayResult(tomorrow: DayReviewEngine.Tomorrow, loggedEverything: Bool?) -> DayResultView.Model? {
+        let now = Date()
+        let input = dayScoreInput(
+            on: now,
+            loggedEverything: loggedEverything,
+            checklist: derived.checklist,
+            workoutDone: derived.wins.workoutDone
+        )
+        guard var result = DayScoreEngine.result(input) else { return nil }
+        let journal = WinsJournalStore.shared
+        let previous = journal.results(before: now, count: 6)
+        let lastWeek = journal.results(before: now, count: 7).compactMap { $0?.score }
+        let comparison = DayScoreEngine.comparison(score: result.score, earlier: journal.scores(before: now), lastWeek: lastWeek)
+        result.closedAt = now
+        let isNewComeback = journal.day(on: now)?.comebackPoints == nil
+            && DayScoreEngine.isComeback(today: now, lastClosed: journal.lastClosedDay(before: now), calendar: .current)
+        if isNewComeback { journal.setComeback(points: DayScoreEngine.comebackPoints, on: now) }
+        journal.setDayResult(result, on: now)
+        let banked = dataStore.bankClosedDay(bonus: isNewComeback ? DayScoreEngine.comebackPoints : 0)
+        let level = MomentumEngine.level(for: banked.after)
+        let crossed = level > MomentumEngine.level(for: banked.before)
+        let wins = WinsEngine.wins(derived.wins, added: journal.day(on: now)?.added ?? []).map(\.title)
+        return DayResultView.Model(
+            result: result,
+            comparison: comparison,
+            review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
+            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil,
+            comebackPoints: journal.day(on: now)?.comebackPoints
+        )
+    }
+
+    /// "+8 to 70: a protein shake" in the evening of a day still open.
+    private func dayNudge(at date: Date) -> DayScoreEngine.Nudge? {
+        guard let input = derived.dayInput, EveningClose.closed(on: date) == nil else { return nil }
+        return DayScoreEngine.nudge(input, minuteOfDay: winsMinute(at: date))
+    }
+
+    /// Kept for the evening close reminder, planned when the app leaves
+    /// the foreground. A day with no result yet keeps the last one saved,
+    /// so a derive before Health lands can't wipe it; a paused day has
+    /// none to show.
+    private func saveLiveDayScore(_ input: DayScoreEngine.Input, on day: Date) {
+        if let score = DayScoreEngine.result(input)?.score {
+            LiveDayScore.save(score, on: day)
+        } else if input.isPaused {
+            LiveDayScore.erase()
+        }
+    }
+
+    /// The day's facts for its result, read fresh so habits answered in
+    /// the close count.
+    private func dayScoreInput(
+        on day: Date,
+        loggedEverything: Bool?,
+        checklist: TodayChecklistEngine.State?,
+        workoutDone: Bool
+    ) -> DayScoreEngine.Input {
+        let calendar = Calendar.current
+        let profile = dataStore.profile
+        let consumption = dataStore.consumption(for: day)
+        let habits = HabitsHeroSnapshot.build(
+            activeHabits: dataStore.activeHabits,
+            entries: profile.habitEntries,
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys,
+            on: day
+        )
+        let doses = dataStore.todayEntries
+        var input = DayScoreEngine.Input()
+        input.isPaused = TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
+        input.workoutDone = workoutDone
+        input.workoutPlanned = checklist?.isTrainingDay ?? false
+        input.plannedRest = EveningClose.plannedRest(for: day, calendar: calendar) == true
+        input.steps = checklist?.steps
+        input.stepGoal = checklist?.stepGoal ?? StepGoalEngine.defaultGoal
+        input.proteinEatenG = consumption.proteinG
+        input.proteinTargetG = profile.nutritionTargets?.proteinG
+        input.caloriesEaten = consumption.caloriesKcal
+        input.calorieTarget = profile.nutritionTargets?.calories
+        input.mealsLogged = checklist?.loggedMeals.count ?? 0
+        input.loggedEverything = loggedEverything
+        input.bedtimeMinutesLate = lastNightBedtimeMinutesLate(on: day, calendar: calendar)
+        input.habitsDue = habits.dueCount
+        input.habitsDone = habits.doneCount
+        input.dosesDue = doses.count
+        input.dosesDone = doses.filter(\.completed).count
+        return input
+    }
+
+    /// Last night's sleep start against the bedtime picked at its close.
+    private func lastNightBedtimeMinutesLate(on day: Date, calendar: Calendar) -> Int? {
+        guard let plan = EveningClose.plan(for: day, calendar: calendar) else { return nil }
+        let lastNight = recentNights.last(where: { calendar.isDate($0.end, inSameDayAs: day) })
+        return DayScoreEngine.bedtimeMinutesLate(
+            planned: WinsEngine.plannedBedtimeDate(closedOn: plan.closedOn, minute: plan.bedtimeMinute, calendar: calendar),
+            sleepStart: lastNight?.start
+        )
     }
 
     /// The routine suggested for `day`: the same pick, from the same
@@ -2811,6 +2974,24 @@ struct HomeView: View {
 
     private func isCurrentWeek(_ weekStart: String) -> Bool {
         WeeklySummaryService.shared.cached(in: dataStore.profile, for: Date())?.weekStart == weekStart
+    }
+
+    /// Honours the evening close reminder's `peptidex://close/today`.
+    /// Waits for a derive of today, so the sheet's wins are today's: the
+    /// derive that follows (first launch, or the switch back from a past
+    /// day) calls this again.
+    private func consumeCloseDayDeepLink() {
+        guard appState.pendingCloseDay else { return }
+        guard isViewingToday else {
+            backToToday()
+            return
+        }
+        // Nil until today has been derived, as on a cold launch.
+        guard derived.dayInput != nil else { return }
+        appState.pendingCloseDay = false
+        // A reminder tapped after the day was closed elsewhere.
+        guard EveningClose.closed(on: Date()) == nil else { return }
+        closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
     }
 
     /// Honours the `peptidex://weekly/current` deep-link. Sets the

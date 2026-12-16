@@ -22,4 +22,29 @@ extension DataStore {
             calendar: .current
         )
     }
+
+    /// What the week's plan suggests a goal from: the user's own targets.
+    /// The bedtime is the one set in Work & sleep, else last night's pick.
+    func weeklyPlanInputs(now: Date = Date()) -> WeeklyIntentionEngine.Inputs {
+        WeeklyIntentionEngine.Inputs(
+            sessionsPerWeek: profile.trainingPreferences?.daysPerWeek,
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            bedtimeMinute: profile.workSchedule?.bedtimeMinutes ?? EveningClose.plan(for: now)?.bedtimeMinute,
+            stepGoal: profile.trainingPreferences?.stepGoal ?? StepGoalEngine.defaultGoal,
+            healthConnected: profile.healthConnected
+        )
+    }
+
+    /// This week's facts for the plan's count. Steps and sleep come from
+    /// Health, so the caller passes them in.
+    func weeklyPlanFacts(steps: [(date: Date, value: Double)], sleepStarts: [Date]) -> WeeklyIntentionEngine.Facts {
+        WeeklyIntentionEngine.Facts(
+            // A week reaches back at most six days before today.
+            workoutDates: recentWorkoutDates(days: 7),
+            proteinByDay: profile.dailyConsumption.values.map { (date: $0.date, value: Double($0.proteinG)) },
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            stepsByDay: steps,
+            sleepStarts: sleepStarts
+        )
+    }
 }

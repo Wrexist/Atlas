@@ -18,6 +18,7 @@ enum WinsEngine {
         case steps
         case bedtime
         case firstMeal
+        case weeklyPlan
         case habit(UUID)
         case added(UUID)
     }
@@ -49,6 +50,8 @@ enum WinsEngine {
         /// when no bedtime was planned or Health has no sleep start.
         var inBedByPlan = false
         var firstMealLogged = false
+        /// True on the day the week's plan from the check-in was reached.
+        var weeklyPlanMet = false
         var habitsDone: [DoneHabit] = []
         /// True on a planned training day not yet trained, so the empty
         /// day suggests the workout instead of a walk.
@@ -103,6 +106,7 @@ enum WinsEngine {
         add(context.stepsTargetHit, .steps, String(localized: "Reached your step goal"), "figure.walk")
         add(context.inBedByPlan, .bedtime, String(localized: "Went to bed as planned"), "bed.double.fill")
         add(context.firstMealLogged, .firstMeal, String(localized: "Logged your first meal"), "square.and.pencil")
+        add(context.weeklyPlanMet, .weeklyPlan, String(localized: "Reached this week's plan"), "flag.checkered")
         for habit in context.habitsDone {
             add(true, .habit(habit.id), habit.name, habit.systemImage)
         }
@@ -126,9 +130,10 @@ enum WinsEngine {
         ]
     }
 
-    /// The count only once it says something.
+    /// The count only once it says something. The week's plan is left
+    /// out: on a workout day it is the same session counted twice.
     static func showsCount(_ wins: [Win]) -> Bool {
-        wins.count >= countThreshold
+        wins.filter { $0.kind != .weeklyPlan }.count >= countThreshold
     }
 
     /// The empty day's one small next step, from the day's plan.
@@ -166,15 +171,24 @@ enum WinsEngine {
     /// (past 1440 is after midnight); `sleepStart` the night's first sleep.
     /// Read as wall-clock time, so a daylight-saving day's plan holds.
     static func inBedByPlan(closedOn: Date?, plannedBedtime: Int?, sleepStart: Date?, calendar: Calendar) -> Bool {
-        guard let closedOn, let plannedBedtime, let sleepStart else { return false }
-        let minutesPerDay = 24 * 60
-        let wall = plannedBedtime % minutesPerDay
-        guard let night = calendar.date(byAdding: .day, value: plannedBedtime / minutesPerDay, to: calendar.startOfDay(for: closedOn)),
-              let planned = calendar.date(bySettingHour: wall / 60, minute: wall % 60, second: 0, of: night)
+        guard let closedOn, let plannedBedtime, let sleepStart,
+              let planned = plannedBedtimeDate(closedOn: closedOn, minute: plannedBedtime, calendar: calendar)
         else { return false }
-        // A sleep start long before the plan is another night's.
-        return sleepStart <= planned.addingTimeInterval(bedtimeGrace)
-            && sleepStart >= planned.addingTimeInterval(-6 * 3600)
+        return sleepStart <= planned.addingTimeInterval(bedtimeGrace) && isSameNight(sleepStart, planned: planned)
+    }
+
+    /// The close's bedtime as an instant: `minute` after `closedOn`'s
+    /// midnight, set as wall-clock time.
+    static func plannedBedtimeDate(closedOn: Date, minute: Int, calendar: Calendar) -> Date? {
+        let minutesPerDay = 24 * 60
+        let wall = minute % minutesPerDay
+        guard let night = calendar.date(byAdding: .day, value: minute / minutesPerDay, to: calendar.startOfDay(for: closedOn)) else { return nil }
+        return calendar.date(bySettingHour: wall / 60, minute: wall % 60, second: 0, of: night)
+    }
+
+    /// A sleep start long before the plan is another night's.
+    static func isSameNight(_ sleepStart: Date, planned: Date) -> Bool {
+        sleepStart >= planned.addingTimeInterval(-6 * 3600)
     }
 
     /// True when any of the records was set on `day`.

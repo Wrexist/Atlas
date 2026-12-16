@@ -3534,10 +3534,11 @@ final class DataStore {
     /// today's points and banks only the increase over what today already
     /// earned, so a CloudKit pull or a habit toggled off/on can't
     /// double-count or roll the score back. Routes a level-up to
-    /// `CelebrationCenter`. Never calls `save()` — the in-flight debounced
+    /// `CelebrationCenter` unless `celebratesLevelUp` is off, for a caller
+    /// that shows it itself. Never calls `save()` — the in-flight debounced
     /// save persists these mutations (calling save would recurse through
     /// `scheduleAchievementCheck`).
-    private func accrueMomentumIfNeeded() {
+    private func accrueMomentumIfNeeded(celebratesLevelUp: Bool = true) {
         guard !isEphemeral else { return }
         let today = Calendar.current.startOfDay(for: Date())
 
@@ -3549,7 +3550,7 @@ final class DataStore {
             profile.momentumAwardedToday = 0
         }
 
-        let earnedToday = MomentumEngine.dailyPoints(momentumInputs())
+        let earnedToday = MomentumEngine.dailyPoints(momentumInputs(), closedDayScore: closedDayScore(on: today))
         guard earnedToday > profile.momentumAwardedToday else {
             recordMomentumHistory(on: today)
             return
@@ -3562,14 +3563,49 @@ final class DataStore {
         let newLevel = MomentumEngine.level(for: profile.atlasScore)
         if newLevel > previousLevel {
             profile.atlasLevel = newLevel
-            let tier = MomentumEngine.Tier.forLevel(newLevel)
-            CelebrationCenter.shared.celebrate(
-                .levelUp(level: newLevel, tier: tier)
-            )
+            if celebratesLevelUp {
+                CelebrationCenter.shared.celebrate(
+                    .levelUp(level: newLevel, tier: .forLevel(newLevel))
+                )
+            }
         } else {
             profile.atlasLevel = max(profile.atlasLevel, newLevel)
         }
         recordMomentumHistory(on: today)
+    }
+
+    /// Banks a just-closed day's result at once, so the result page can
+    /// tell whether it crossed a level. Idempotent: the day's ledger only
+    /// takes the increase. The result page shows a level it crosses, so
+    /// the usual celebration stays quiet. Returns the Winday Score before
+    /// and after, and the points the close's score added on its own.
+    /// `bonus` adds fixed points past the daily ceiling, such as a comeback's.
+    @discardableResult
+    func bankClosedDay(bonus: Int = 0) -> (before: Int, after: Int, closeAdded: Int) {
+        let before = profile.atlasScore
+        accrueMomentumIfNeeded(celebratesLevelUp: false)
+        addBonus(bonus)
+        if profile.atlasScore != before { save() }
+        let today = Calendar.current.startOfDay(for: Date())
+        let inputs = momentumInputs()
+        let withClose = MomentumEngine.dailyPoints(inputs, closedDayScore: closedDayScore(on: today))
+        let withoutClose = MomentumEngine.dailyPoints(inputs)
+        let closeAdded = min(profile.atlasScore - before, max(0, withClose - withoutClose))
+        return (before, profile.atlasScore, closeAdded)
+    }
+
+    /// Points outside the daily ceiling; the caller keeps them to once.
+    private func addBonus(_ points: Int) {
+        guard points > 0, !isEphemeral else { return }
+        profile.atlasScore += points
+        profile.atlasLevel = max(profile.atlasLevel, MomentumEngine.level(for: profile.atlasScore))
+        recordMomentumHistory(on: Calendar.current.startOfDay(for: Date()))
+    }
+
+    /// Today's result once the day was closed with a score.
+    private func closedDayScore(on day: Date) -> Int? {
+        guard let result = WinsJournalStore.shared.day(on: day)?.dayResult, result.closedAt != nil else { return nil }
+        return result.score
     }
 
     private func momentumInputs() -> MomentumEngine.Inputs {

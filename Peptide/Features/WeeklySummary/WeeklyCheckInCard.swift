@@ -3,11 +3,14 @@ import SwiftUI
 /// The weekly check-in: weight trend with a sparkline, calorie and protein
 /// adherence, training days, sleep, and one suggestion for next week.
 /// Presentation only — `DataStore.weeklyCheckIn(sleepHours:)` builds it.
+/// With `planInputs`, "Plan the week" closes the card.
 struct WeeklyCheckInCard: View {
     let checkIn: WeeklyCheckIn
     let unit: MeasurementUnit
     /// Shown as a button when there is no recent weigh-in. Nil hides it.
     var onLogWeight: (() -> Void)?
+    /// The user's targets the week's plan suggests from. Nil hides the step.
+    var planInputs: WeeklyIntentionEngine.Inputs?
 
     /// Adherence bars grow in once the card is on screen.
     @State private var revealed = false
@@ -24,6 +27,10 @@ struct WeeklyCheckInCard: View {
                     metricRows
                 }
                 suggestionCallout
+                if let planInputs {
+                    Divider().overlay(AppColor.glassBorder)
+                    WeeklyPlanStep(inputs: planInputs)
+                }
             }
         }
         .appAnimation(AppAnimation.settle, value: checkIn)

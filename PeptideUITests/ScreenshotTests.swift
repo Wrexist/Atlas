@@ -747,6 +747,79 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The day's result after Close the day: the score page once a tap
+    /// skips its reveal to the end, then the review card below it, in
+    /// English dark and Swedish light. `--wins-fixture` pins the card at
+    /// 21:00 and seeds eight closed days before today to compare with.
+    func test_captureDayResult() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            tapRevealed(app.buttons["wins-close-day"].firstMatch)
+            let save = app.buttons["close-day-save"].firstMatch
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "The close didn't open")
+            save.tap()
+            let result = app.descendants(matching: .any)["day-result"].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 5), "Close the day didn't show the day's result")
+            result.tap()
+            XCTAssertTrue(app.buttons["day-result-done"].firstMatch.waitForExistence(timeout: 5), "The result has no Done")
+            capture(named: "day-result-\(run.name)")
+            let review = app.descendants(matching: .any)["day-result-review"].firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5), "The result has no review card")
+            reveal(review)
+            capture(named: "day-result-review-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The week's plan in the weekly check-in: last week's plan offered to
+    /// keep, then a new plan taken through its four taps (goal, doable,
+    /// obstacle, if-then), and the plan's line on Today's wins card.
+    /// `--weekly-plan-fixture` seeds last week's plan, shows the check-in
+    /// whatever the weekday and the if-then whatever the hour.
+    func test_captureWeeklyPlan() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extraArguments: ["--weekly-plan-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("weekly-plan-step", named: "weekly-plan-keep-\(appearance)")
+
+            tapRevealed(app.buttons["weekly-plan-new"].firstMatch)
+            let wishes = app.descendants(matching: .any)["weekly-plan-wishes"].firstMatch
+            XCTAssertTrue(wishes.waitForExistence(timeout: 5), "No goals to pick from")
+            reveal(wishes)
+            capture(named: "weekly-plan-wish-\(appearance)")
+            tapRevealed(wishes.buttons.firstMatch)
+            tapRevealed(app.buttons["weekly-plan-doable"].firstMatch)
+            let obstacles = app.descendants(matching: .any)["weekly-plan-obstacles"].firstMatch
+            XCTAssertTrue(obstacles.waitForExistence(timeout: 5), "No obstacles to pick from")
+            tapRevealed(obstacles.buttons.firstMatch)
+            let option = app.buttons["weekly-plan-option-0"].firstMatch
+            reveal(option)
+            capture(named: "weekly-plan-if-then-\(appearance)")
+            option.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["weekly-plan-summary"].firstMatch.waitForExistence(timeout: 5),
+                          "The plan wasn't saved")
+
+            scrollToTop()
+            let line = app.descendants(matching: .any)["wins-week-plan"].firstMatch
+            XCTAssertTrue(findByScrolling(line), "The wins card has no line for the week's plan")
+            captureCard("wins-card", named: "weekly-plan-wins-\(appearance)")
+            app.terminate()
+        }
+    }
+
+    private func tapRevealed(_ element: XCUIElement) {
+        reveal(element)
+        element.tap()
+    }
+
     /// The kind check-in: yesterday's self-compassion line and the low-mood
     /// support card on Today, the check-in with two feeling words named,
     /// and Profile's "Need support?" sheet. `--kind-fixture` seeds the

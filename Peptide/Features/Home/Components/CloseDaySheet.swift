@@ -4,6 +4,7 @@ import SwiftUI
 /// wins card: a one-line look back at today's wins, then tomorrow's workout,
 /// tomorrow's prep box and tonight's bedtime, each one row of chips with
 /// the likely answer already picked. Closing with the defaults is one tap.
+/// Closing swaps the sheet to the day's result when the day has one.
 struct CloseDaySheet: View {
     struct Option: Identifiable, Equatable {
         let id: UUID
@@ -38,6 +39,10 @@ struct CloseDaySheet: View {
     var wins: [WinsEngine.Win] = []
     /// "One good thing today" on its two evenings a week.
     var asksOneGoodThing = false
+    /// Scores the closed day from tonight's picks and the answer to "is
+    /// the log complete?" (nil when unanswered); nil (a paused or empty
+    /// day) closes the sheet as before.
+    var dayResult: ((DayReviewEngine.Tomorrow, Bool?) -> DayResultView.Model?)?
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -69,6 +74,10 @@ struct CloseDaySheet: View {
     @State private var countsBefore: [UUID: Int] = [:]
     /// Kept only when Close the day is tapped, and only if written.
     @State private var goodThing = ""
+    /// Set once Close the day is tapped, so a second tap saves nothing.
+    @State private var isSaved = false
+    /// The day's result, shown in place of the close once it's saved.
+    @State private var result: DayResultView.Model?
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -84,6 +93,21 @@ struct CloseDaySheet: View {
     }
 
     var body: some View {
+        Group {
+            if let result {
+                DayResultView(model: result) { dismiss() }
+                    .transition(.sectionSwap(forward: true))
+            } else {
+                closeForm
+            }
+        }
+        // The good-thing field would push tomorrow's plan below a medium
+        // sheet's fold, so on its evenings the sheet opens full height; the
+        // result takes the full height too.
+        .liquidGlassPresentation(detents: asksOneGoodThing || result != nil ? [.large] : [.medium, .large])
+    }
+
+    private var closeForm: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 Text("Close the day")
@@ -132,9 +156,16 @@ struct CloseDaySheet: View {
                         shortRestLine(sleepMinutes: wake - bedtime)
                     }
                     Toggle(isOn: $remindsAtBedtime) {
-                        Text("Remind me 30 min before")
-                            .font(AppFont.subheadline)
-                            .foregroundStyle(AppColor.textPrimary)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Remind me 30 min before")
+                                .font(AppFont.subheadline)
+                                .foregroundStyle(AppColor.textPrimary)
+                            // Off silences the close reminder as well.
+                            Text("Also asks at \(WorkScheduleEngine.clock(CloseDayReminderEngine.minute)) to close a day still open")
+                                .font(AppFont.footnote)
+                                .foregroundStyle(AppColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .tint(AppColor.accentPrimary)
                     .accessibilityIdentifier("close-day-bedtime-reminder")
@@ -171,9 +202,6 @@ struct CloseDaySheet: View {
         .onAppear(perform: pickDefaults)
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
-        // The good-thing field would push tomorrow's plan below a medium
-        // sheet's fold, so on its evenings the sheet opens full height.
-        .liquidGlassPresentation(detents: asksOneGoodThing ? [.large] : [.medium, .large])
     }
 
     private var openHabits: [Habit] {
@@ -553,7 +581,8 @@ struct CloseDaySheet: View {
     }
 
     private func save() {
-        Haptics.success()
+        guard !isSaved else { return }
+        isSaved = true
         if asksForCarryOver {
             CarryOverNote.save(carryOver, writtenAt: Date())
         }
@@ -567,7 +596,22 @@ struct CloseDaySheet: View {
             boxBatchID: boxID,
             bedtimeMinute: bedtime
         ))
-        dismiss()
+        if let model = dayResult?(tomorrowPicks, loggedEverything) {
+            AppAnimation.with(AppAnimation.step) { result = model }
+        } else {
+            Haptics.success()
+            dismiss()
+        }
+    }
+
+    /// Tonight's picks, for the result's next step.
+    private var tomorrowPicks: DayReviewEngine.Tomorrow {
+        DayReviewEngine.Tomorrow(
+            bedtime: Self.label(bedtime, on: closedOn),
+            routineName: isRestDay ? nil : routines.first(where: { $0.id == routineID })?.name,
+            isRestDay: isRestDay,
+            boxName: boxes.first(where: { $0.id == boxID })?.name
+        )
     }
 
     /// Wall-clock time, set by hour and minute so a daylight-saving

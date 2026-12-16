@@ -107,6 +107,18 @@ enum MomentumEngine {
         return Int(total.rounded())
     }
 
+    /// A closed day's result, as its share of the daily ceiling.
+    static func dayScorePoints(_ score: Int) -> Int {
+        Int((Double(min(100, max(0, score))) / 100 * Double(dailyMaxPoints)).rounded())
+    }
+
+    /// Today's points once the day is closed: the better of the logged
+    /// behaviour and the day's result, so closing can only raise what the
+    /// day banks and the daily ceiling stays one ceiling.
+    static func dailyPoints(_ inputs: Inputs, closedDayScore: Int?) -> Int {
+        max(dailyPoints(inputs), closedDayScore.map(dayScorePoints) ?? 0)
+    }
+
     // MARK: - Levels
 
     /// Cumulative points required to *reach* `level`. Level 1 is the
