@@ -213,9 +213,16 @@ final class HealthKitService {
     func hasRequestedReadAuthorization() async -> Bool {
         guard isAvailable else { return false }
         for type in readTypes {
-            if await requestStatus(read: [type]) == .unnecessary { return true }
+            if await requestStatus(read: Self.readGroup(type)) == .unnecessary { return true }
         }
         return false
+    }
+
+    /// A type plus the type HealthKit requires beside it. Asking about a
+    /// heartbeat series without HRV raises an Objective-C exception, which
+    /// Swift can't catch, so the series always travels with HRV.
+    static func readGroup(_ type: HKObjectType) -> Set<HKObjectType> {
+        type == HKSeriesType.heartbeat() ? [type, HKQuantityType(.heartRateVariabilitySDNN)] : [type]
     }
 
     private func requestStatus(read types: Set<HKObjectType>) async -> HKAuthorizationRequestStatus {

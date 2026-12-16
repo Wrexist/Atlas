@@ -1,3 +1,4 @@
+import HealthKit
 import XCTest
 @testable import Peptide
 
@@ -8,6 +9,12 @@ final class HealthKitServiceTests: XCTestCase {
     // rather than throwing or hanging — the iPad-without-Health path. The
     // simulator reports HealthKit available, so availability is forced off.
     private var service: HealthKitService { HealthKitService(availability: { false }) }
+
+    func test_readGroup_heartbeatSeries_travelsWithHRV() {
+        let group = HealthKitService.readGroup(HKSeriesType.heartbeat())
+        XCTAssertEqual(group, [HKSeriesType.heartbeat(), HKQuantityType(.heartRateVariabilitySDNN)])
+        XCTAssertEqual(HealthKitService.readGroup(HKQuantityType(.heartRate)), [HKQuantityType(.heartRate)])
+    }
 
     func test_accessors_whenHealthKitUnavailable_returnNoData() async {
         let hrv = await service.averageHRV(days: 7)
