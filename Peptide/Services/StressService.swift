@@ -115,6 +115,13 @@ final class StressService {
         )
     }
 
+    /// Reads what `lighterDayStress` needs without scoring today, so a
+    /// lighter day from stress is known before Today has run: opening
+    /// Train or the session builder first sees it too.
+    func refreshLighterDayInputs(now: Date = .now) async {
+        await refreshHistory(now: now)
+    }
+
     /// Recent stressed moods on every refresh; yesterday's High minutes once a day.
     private func refreshHistory(now: Date) async {
         let calendar = Calendar.current

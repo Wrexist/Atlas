@@ -1233,6 +1233,11 @@ final class WorkoutSessionService {
             lastReadiness = ReadinessEngine.Reading(assessment: fresh, measuredAt: now)
         }
         setReadiness(ReadinessEngine.retained(fresh: fresh, last: lastReadiness, now: now, calendar: .current))
+        // Yesterday's stress and recent stressed moods can lighten the day
+        // too (`LighterDayEngine.Reason.highStress`). Read after readiness
+        // so the stress baseline never delays it, then plan again.
+        await StressService.shared.refreshLighterDayInputs(now: now)
+        setReadiness(readiness)
     }
 
     /// Re-reads the lighter day too: the check-in's energy or last night's
