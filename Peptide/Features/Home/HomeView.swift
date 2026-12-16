@@ -1779,7 +1779,7 @@ struct HomeView: View {
             WinsEngine.Context.DoneHabit(id: item.habit.id, name: item.habit.name, systemImage: item.habit.iconSymbol)
         }
         // A rest or walk day suggests the walk, as the Now card does.
-        context.workoutPlanned = checklist.isTrainingDay && !DailyReminderScheduler.isRestAdvised(dataStore: dataStore)
+        context.workoutPlanned = checklist.isTrainingDay && sessionService.lighterDay?.advisesRest != true
         return context
     }
 
@@ -1968,7 +1968,8 @@ struct HomeView: View {
         input.workoutPlanned = checklist?.isTrainingDay ?? false
         // A rest or walk day from raised overnight readings is a rest day
         // too: resting as asked never costs the Move part.
-        input.plannedRest = DailyReminderScheduler.plannedRest(for: day, dataStore: dataStore, calendar: calendar) == true
+        input.plannedRest = EveningClose.plannedRest(for: day, calendar: calendar) == true
+            || (calendar.isDateInToday(day) && sessionService.lighterDay?.advisesRest == true)
         input.steps = checklist?.steps
         input.stepGoal = checklist?.stepGoal ?? StepGoalEngine.defaultGoal
         input.proteinEatenG = consumption.proteinG
@@ -2741,7 +2742,9 @@ struct HomeView: View {
         // This morning's readings, so the sheet's line agrees with the
         // Now card's lighter day; the wait can let another prompt in.
         await sessionService.refreshReadiness()
-        guard appState.selectedTab == .today, !isPresentingSheet, !Self.isAnotherPromptShowing else { return }
+        guard MorningSleepEngine.shouldShow(night: night, lastShownEnd: MorningSleepLedger.lastShownEnd(), now: Date()),
+              appState.selectedTab == .today, !isPresentingSheet, !Self.isAnotherPromptShowing
+        else { return }
         MorningSleepLedger.markShown(night)
         morningSummary = MorningSleepEngine.summary(
             night: night,
