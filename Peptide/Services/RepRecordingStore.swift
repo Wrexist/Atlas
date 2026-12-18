@@ -19,7 +19,8 @@ enum RepRecordingStore {
     static func adopt(_ url: URL, metadata: [String: Any]?) {
         guard metadata?["kind"] as? String == transferKind, let directory else { return }
         let manager = FileManager.default
-        let name = (metadata?["name"] as? String).map { ($0 as NSString).lastPathComponent } ?? url.lastPathComponent
+        let sent = (metadata?["name"] as? String).map { ($0 as NSString).lastPathComponent }
+        let name = sent.flatMap { $0.hasPrefix("reps-") ? $0 : nil } ?? url.lastPathComponent
         let destination = directory.appendingPathComponent(name)
         do {
             try manager.createDirectory(at: directory, withIntermediateDirectories: true)

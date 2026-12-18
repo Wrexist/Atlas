@@ -42,7 +42,19 @@ final class RepSensing: NSObject, ObservableObject {
     private var workout: WatchWorkoutSnapshot?
     private var recorder: RepRecorder?
     private var recordingSessionID: UUID?
-    private var completedSetIDs: Set<UUID> = []
+    /// Reps and load of each completed set as last logged, so a set fixed
+    /// after it was ticked logs its corrected answer.
+    private var loggedSets: [UUID: LoggedSet] = [:]
+    /// Files of recordings still being flushed, kept out of a transfer.
+    private var stoppingFiles: Set<String> = []
+    /// Starts of the stay-awake session since the app last came to the
+    /// front, so a session that keeps failing isn't retried on every push.
+    private var runtimeAttempts = 0
+
+    private struct LoggedSet: Equatable {
+        let reps: Int
+        let weightKg: Double
+    }
     private var runtime: WKExtendedRuntimeSession?
     private var observation: AnyCancellable?
 
@@ -66,6 +78,7 @@ final class RepSensing: NSObject, ObservableObject {
     /// The extended runtime session can only start while the app is
     /// frontmost, so each return to the front is a chance to restart it.
     func appDidBecomeActive() {
+        runtimeAttempts = 0
         reconcile()
     }
 
@@ -75,7 +88,7 @@ final class RepSensing: NSObject, ObservableObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         let inFlight = Set(session.outstandingFileTransfers.map(\.file.fileURL.lastPathComponent))
-        let recording = Set(recorder?.files.all.map(\.lastPathComponent) ?? [])
+        let recording = Set(recorder?.files.all.map(\.lastPathComponent) ?? []).union(stoppingFiles)
         let files = (try? FileManager.default.contentsOfDirectory(at: RepRecorder.directory, includingPropertiesForKeys: nil)) ?? []
         for url in files where !inFlight.contains(url.lastPathComponent) && !recording.contains(url.lastPathComponent) {
             session.transferFile(url, metadata: ["kind": Self.transferKind, "name": url.lastPathComponent])
@@ -104,7 +117,8 @@ final class RepSensing: NSObject, ObservableObject {
     }
 
     private func startRecording(_ workout: WatchWorkoutSnapshot) {
-        guard let recorder = RepRecorder(name: "reps-\(Self.stampFormatter.string(from: Date()))") else { return }
+        let name = "reps-\(Self.stampFormatter.string(from: Date()))-\(UUID().uuidString.prefix(4))"
+        guard let recorder = RepRecorder(name: name) else { return }
         recorder.onFirstAirPodsSample = { [weak self] in self?.hasAirPods = true }
         recorder.log("start", [
             "workout": workout.name,
@@ -118,59 +132,84 @@ final class RepSensing: NSObject, ObservableObject {
         recordingSessionID = workout.sessionId
         hasAirPods = false
         // Sets done before recording began have no motion to match.
-        completedSetIDs = Set(workout.exercises.flatMap(\.sets).filter(\.completed).map(\.id))
+        loggedSets = Dictionary(uniqueKeysWithValues: workout.exercises.flatMap(\.sets).filter(\.completed).map {
+            ($0.id, LoggedSet(reps: $0.reps, weightKg: $0.weightKg))
+        })
     }
 
     private func finishRecording() {
         guard let recorder else { return }
         recorder.log("stop")
+        let names = Set(recorder.files.all.map(\.lastPathComponent))
+        stoppingFiles.formUnion(names)
         recorder.stop { _ in
-            Task { @MainActor in RepSensing.shared.sendPendingRecordings() }
+            Task { @MainActor in
+                RepSensing.shared.stoppingFiles.subtract(names)
+                RepSensing.shared.sendPendingRecordings()
+            }
         }
         self.recorder = nil
         recordingSessionID = nil
-        completedSetIDs = []
+        loggedSets = [:]
         hasAirPods = false
     }
 
-    /// One event per set that turned completed since the last snapshot,
-    /// and one per set un-ticked, so an undo doesn't leave a false answer.
+    /// One event per set that turned completed, one with the corrected
+    /// values when a ticked set's reps or load is fixed, and one per set
+    /// un-ticked, so the answer key ends up holding what was really done.
     private func logNewlyCompletedSets() {
         guard let recorder, let workout else { return }
         let now = Date()
-        var stillCompleted: Set<UUID> = []
+        var current: [UUID: LoggedSet] = [:]
         for exercise in workout.exercises {
             for set in exercise.sets where set.completed {
-                stillCompleted.insert(set.id)
-                guard !completedSetIDs.contains(set.id) else { continue }
-                var fields: [String: Any] = [
-                    "exercise": exercise.name,
-                    "setId": set.id.uuidString,
-                    "setIndex": set.index,
-                    "reps": set.reps,
-                    "weightKg": set.weightKg,
-                    "warmup": set.isWarmup,
-                    "logsReps": set.logsReps,
-                ]
-                if let libraryID = exercise.libraryID { fields["exerciseId"] = libraryID }
-                // The phone starts the rest when it files the set, so the
-                // rest's start is when the set was logged, wherever it was tapped.
-                if let rest = workout.rest, rest.sourceExerciseID == exercise.id {
-                    fields["restStartedAt"] = rest.endsAt.addingTimeInterval(-rest.totalSeconds).timeIntervalSince1970
+                let values = LoggedSet(reps: set.reps, weightKg: set.weightKg)
+                current[set.id] = values
+                switch loggedSets[set.id] {
+                case nil:
+                    recorder.log("set", at: now, fields(for: set, in: exercise, rest: workout.rest))
+                case let logged? where logged != values:
+                    recorder.log("setEdited", at: now, ["setId": set.id.uuidString, "reps": set.reps, "weightKg": set.weightKg])
+                default:
+                    break
                 }
-                recorder.log("set", at: now, fields)
             }
         }
-        for undone in completedSetIDs.subtracting(stillCompleted) {
+        for undone in Set(loggedSets.keys).subtracting(current.keys) {
             recorder.log("unset", at: now, ["setId": undone.uuidString])
         }
-        completedSetIDs = stillCompleted
+        loggedSets = current
+    }
+
+    private func fields(
+        for set: WatchWorkoutSnapshot.SetRow,
+        in exercise: WatchWorkoutSnapshot.Exercise,
+        rest: WatchWorkoutSnapshot.Rest?
+    ) -> [String: Any] {
+        var fields: [String: Any] = [
+            "exercise": exercise.name,
+            "setId": set.id.uuidString,
+            "setIndex": set.index,
+            "reps": set.reps,
+            "weightKg": set.weightKg,
+            "warmup": set.isWarmup,
+            "logsReps": set.logsReps,
+        ]
+        if let libraryID = exercise.libraryID { fields["exerciseId"] = libraryID }
+        // The phone starts the rest when it files the set, so a rest that
+        // follows this set dates its logging, wherever it was tapped.
+        if let rest, rest.sourceExerciseID == exercise.id {
+            fields["restStartedAt"] = rest.endsAt.addingTimeInterval(-rest.totalSeconds).timeIntervalSince1970
+        }
+        return fields
     }
 
     // MARK: - Runtime session
 
     private func startRuntimeIfPossible() {
-        guard runtime == nil, WKApplication.shared().applicationState == .active else { return }
+        guard runtime == nil, runtimeAttempts < 3,
+              WKApplication.shared().applicationState == .active else { return }
+        runtimeAttempts += 1
         let session = WKExtendedRuntimeSession()
         session.delegate = self
         session.start()

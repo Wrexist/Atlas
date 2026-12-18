@@ -239,6 +239,8 @@ targets:
     info:
       path: PeptideWatch/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKBackgroundModes:
           - physical-therapy
         NSMotionUsageDescription: "With Record reps on, Winday records your wrist's and your AirPods' movement during a workout to learn to count reps. The recording goes to your iPhone and stays on your devices."
