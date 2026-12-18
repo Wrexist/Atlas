@@ -387,4 +387,87 @@ final class WatchTrainingCatalogBuilderTests: XCTestCase {
         XCTAssertEqual(catalog.routines.count, WatchWorkoutSnapshotBuilder.catalogRoutineLimit)
         XCTAssertEqual(catalog.routines.first?.name, "R0")
     }
+
+    // MARK: - Day form
+
+    private let legs = Routine(name: "Legs", exercises: [
+        RoutineExercise(exerciseID: "squat", index: 0, targetSets: 4, targetReps: 6),
+        RoutineExercise(exerciseID: "bench-press", index: 1, targetSets: 3, targetReps: 8),
+    ])
+
+    private func dayCatalog(_ dayForm: WatchWorkoutSnapshotBuilder.DayForm) -> WatchTrainingCatalog {
+        let last: [String: SetEntry] = ["squat": completed(100, 6), "bench-press": completed(80, 8)]
+        let session = WorkoutSession(startedAt: now, finishedAt: now.addingTimeInterval(3_600), exercises: [
+            WorkoutExerciseEntry(exerciseID: "squat", index: 0, sets: [completed(100, 6), completed(100, 6)]),
+        ])
+        return WatchWorkoutSnapshotBuilder.catalog(
+            routines: [legs], recent: [session], defaultRestSeconds: 90, dayForm: dayForm,
+            lastSet: { last[$0] }, name: { $0 }
+        )
+    }
+
+    private func dayForm(_ adjustment: ProgressionEngine.Adjustment?) -> WatchWorkoutSnapshotBuilder.DayForm {
+        WatchWorkoutSnapshotBuilder.DayForm(adjustment: adjustment, incrementKg: { _ in 2.5 })
+    }
+
+    func test_catalog_lighterDay_lowersTheLoadButKeepsRepsAndSets() {
+        let catalog = dayCatalog(dayForm(.lowRecovery))
+
+        let lifts = catalog.routines.first?.lifts ?? []
+        XCTAssertEqual(lifts.map(\.weightKg), [90, 72.5], "About 10% lighter, on the load step")
+        XCTAssertEqual(lifts.map(\.reps), [6, 8])
+        XCTAssertEqual(lifts.map(\.sets), [4, 3])
+        XCTAssertEqual(catalog.recentLifts.first?.weightKg, 90, "A quick workout opens lighter too")
+    }
+
+    func test_catalog_deloadWeek_lowersLoadAndReps() {
+        let lifts = dayCatalog(dayForm(.deload)).routines.first?.lifts ?? []
+
+        XCTAssertEqual(lifts.first?.weightKg, 90)
+        XCTAssertEqual(lifts.first?.reps, 4, "A third fewer reps")
+    }
+
+    func test_catalog_firstWeekBack_trimsTheSets() {
+        let lifts = dayCatalog(dayForm(.returnFirstWeek)).routines.first?.lifts ?? []
+
+        XCTAssertEqual(lifts.first?.weightKg, 85)
+        XCTAssertEqual(lifts.first?.sets, 3)
+    }
+
+    func test_catalog_usualDay_isUnchanged() {
+        XCTAssertEqual(dayCatalog(dayForm(nil)), dayCatalog(WatchWorkoutSnapshotBuilder.DayForm()))
+        XCTAssertEqual(dayCatalog(dayForm(nil)).routines.first?.lifts.map(\.weightKg), [100, 80])
+    }
+
+    func test_catalog_liftWithoutHistory_isNotLowered() {
+        let routine = Routine(name: "New", exercises: [RoutineExercise(exerciseID: "lunge", index: 0, targetSets: 3, targetReps: 10)])
+
+        let catalog = WatchWorkoutSnapshotBuilder.catalog(
+            routines: [routine], recent: [], defaultRestSeconds: 90, dayForm: dayForm(.deload),
+            lastSet: { _ in nil }, name: { $0 }
+        )
+
+        XCTAssertEqual(catalog.routines.first?.lifts.first?.reps, 10)
+        XCTAssertEqual(catalog.routines.first?.lifts.first?.weightKg, 0)
+    }
+
+    func test_catalog_injuredArea_leavesItsExercisesOut() {
+        let targets: [String: Set<InjuryEngine.Target>] = ["squat": [.quads, .glutes], "bench-press": [.chest, .triceps]]
+        let injured = WatchWorkoutSnapshotBuilder.DayForm(
+            resting: InjuryEngine.targets(of: .hipKnee),
+            targets: { targets[$0] ?? [] }
+        )
+
+        let catalog = dayCatalog(injured)
+
+        XCTAssertEqual(catalog.routines.first?.lifts.map(\.exerciseID), ["bench-press"])
+        XCTAssertTrue(catalog.recentLifts.isEmpty, "The squat rests in a quick workout too")
+    }
+
+    func test_trainingPlan_followsThePhonesDayPlan() {
+        XCTAssertNil(WatchWorkoutSnapshotBuilder.trainingPlan(nil))
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.lowRecovery), WatchVitalsSnapshot.lighterPlan)
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.illness([])), WatchVitalsSnapshot.lighterPlan)
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.illnessRest([])), WatchVitalsSnapshot.restPlan)
+    }
 }

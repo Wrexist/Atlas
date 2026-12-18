@@ -85,6 +85,14 @@ struct WatchVitalsSnapshot: Codable, Hashable, Sendable {
     let measuredAt: Date
     /// The latest stress level the phone scored, if it had one.
     var stress: WatchStressSnapshot? = nil
+    /// What the phone's day plan asks of training when it isn't the usual
+    /// day: `lighterPlan` or `restPlan`. Nil on a usual day, and on
+    /// payloads older than the field. A string, like the stress zone, so a
+    /// value a newer phone adds can't fail an older Watch's decode.
+    var trainingPlan: String? = nil
+
+    static let lighterPlan = "lighter"
+    static let restPlan = "rest"
 
     /// Recovery, resting heart rate and HRV measured on an earlier day, or
     /// over a day ago, are no longer today's: the phone only re-reads them
@@ -99,7 +107,8 @@ struct WatchVitalsSnapshot: Codable, Hashable, Sendable {
     var withoutSleep: WatchVitalsSnapshot {
         WatchVitalsSnapshot(recoveryScore: recoveryScore, restingHeartRate: restingHeartRate,
                             restingHeartRateBaseline: restingHeartRateBaseline, hrv: hrv,
-                            hrvBaseline: hrvBaseline, sleep: nil, measuredAt: measuredAt, stress: stress)
+                            hrvBaseline: hrvBaseline, sleep: nil, measuredAt: measuredAt, stress: stress,
+                            trainingPlan: trainingPlan)
     }
 }
 

@@ -127,6 +127,15 @@ struct RecoveryPage: View {
                     .opacity(stale ? Self.staleOpacity : 1)
                     .entrance(1)
                 }
+                // The phone's plan for the day, so a good score here never
+                // reads as a go-ahead the phone didn't give.
+                if !stale, let plan = Self.planLine(vitals.trainingPlan) {
+                    Text(plan)
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .foregroundStyle(WatchPalette.heart)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .entrance(1)
+                }
                 // Its own line: three capsules don't fit across a small watch.
                 if let stress = vitals.stress, stress.isFresh(at: now) {
                     Label(String(localized: "Stress \(Self.zoneName(stress.zone))"), systemImage: "wind")
@@ -152,6 +161,15 @@ struct RecoveryPage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private static func planLine(_ plan: String?) -> String? {
+        guard let plan else { return nil }
+        switch plan {
+        case WatchVitalsSnapshot.restPlan: return String(localized: "Rest day today")
+        case WatchVitalsSnapshot.lighterPlan: return String(localized: "Lighter day today")
+        default: return nil
         }
     }
 

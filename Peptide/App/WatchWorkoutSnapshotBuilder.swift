@@ -48,15 +48,58 @@ enum WatchWorkoutSnapshotBuilder {
     /// Lifts per routine, and recent lifts, the wrist carries.
     static let catalogLiftLimit = 16
 
+    /// Today's form as the phone's own workout start reads it, so a
+    /// workout started on the wrist opens as one started on the phone.
+    struct DayForm {
+        /// What a workout started now lowers its seed for
+        /// (`WorkoutSessionService.upcomingAdjustment`); nil on a usual day.
+        var adjustment: ProgressionEngine.Adjustment?
+        /// The muscles an injury keeps resting (`InjuryEngine.restingTargets`).
+        var resting: Set<InjuryEngine.Target> = []
+        /// The exercise's smallest load jump; nil where load isn't comparable.
+        var incrementKg: (String) -> Double? = { _ in nil }
+        /// The muscles an exercise trains (`SessionBuilderEngine.targets(of:)`).
+        var targets: (String) -> Set<InjuryEngine.Target> = { _ in [] }
+
+        /// False for an exercise that leans on the injured area, which the
+        /// phone trains around rather than offers.
+        func allows(_ exerciseID: String) -> Bool {
+            !InjuryEngine.routineHitsInjury(trains: targets(exerciseID), resting: resting)
+        }
+
+        /// `lift` lowered as `WorkoutSessionService` lowers its seed: the
+        /// load (and a deload's reps) through `ProgressionEngine.adjusted`,
+        /// and the first week back's sets through `ReturnRampEngine`. Only
+        /// a lift with history, as the phone lowers only those.
+        func applied(to lift: WatchLift, hasHistory: Bool) -> WatchLift {
+            guard let adjustment, hasHistory, let increment = incrementKg(lift.exerciseID) else { return lift }
+            let lowered = ProgressionEngine.adjusted(
+                ProgressionEngine.Suggestion(weightKg: lift.weightKg, reps: lift.reps, reason: .repeatLoad),
+                for: adjustment, incrementKg: increment, lastKg: lift.weightKg
+            )
+            return WatchLift(
+                exerciseID: lift.exerciseID,
+                name: lift.name,
+                restSeconds: lift.restSeconds,
+                sets: adjustment == .returnFirstWeek ? ReturnRampEngine.setCount(working: lift.sets) : lift.sets,
+                weightKg: lowered.weightKg,
+                reps: lowered.reps,
+                measurement: lift.measurement
+            )
+        }
+    }
+
     /// What the Watch can start while the phone is out of reach: each
     /// routine seeded the way `WorkoutSessionService.startWorkout` seeds
     /// it from the user's last sets, and the lifts logged in `recent`
     /// (newest first) for a quick workout. `lastSet` is the last completed
-    /// set of an exercise; `name` resolves a library id.
+    /// set of an exercise; `name` resolves a library id. `dayForm` lowers
+    /// the loads and leaves out the injured area as the phone would today.
     static func catalog(
         routines: [Routine],
         recent: [WorkoutSession],
         defaultRestSeconds: Int,
+        dayForm: DayForm = DayForm(),
         lastSet: (String) -> SetEntry?,
         name: (String) -> String
     ) -> WatchTrainingCatalog {
@@ -65,18 +108,20 @@ enum WatchWorkoutSnapshotBuilder {
                 id: routine.id,
                 name: routine.name,
                 lifts: RoutineSeedEngine.sessionExercises(for: routine, previousSet: lastSet)
+                    .filter { dayForm.allows($0.exerciseID) }
                     .prefix(catalogLiftLimit)
                     .compactMap { lift(from: $0, defaultRestSeconds: defaultRestSeconds, name: name) }
+                    .map { dayForm.applied(to: $0, hasHistory: lastSet($0.exerciseID) != nil) }
             )
         }
         var seen = Set<String>()
         let recentLifts = recent
             .filter { $0.finishedAt != nil }
             .flatMap { session in session.exercises.sorted { $0.index < $1.index } }
-            .filter { seen.insert($0.exerciseID).inserted }
+            .filter { seen.insert($0.exerciseID).inserted && dayForm.allows($0.exerciseID) }
             .compactMap { entry -> WatchLift? in
                 guard let last = lastSet(entry.exerciseID), last.supportsRepLogging else { return nil }
-                return WatchLift(
+                return dayForm.applied(to: WatchLift(
                     exerciseID: entry.exerciseID,
                     name: name(entry.exerciseID),
                     restSeconds: entry.restSeconds ?? defaultRestSeconds,
@@ -84,10 +129,20 @@ enum WatchWorkoutSnapshotBuilder {
                     weightKg: last.weightKg,
                     reps: last.reps,
                     measurement: last.measurement.map { WatchSetMeasurement($0) }
-                )
+                ), hasHistory: true)
             }
             .prefix(catalogLiftLimit)
         return WatchTrainingCatalog(routines: watchRoutines, recentLifts: Array(recentLifts))
+    }
+
+    /// The phone's day plan for the Watch's Recovery page, as the morning
+    /// sheet reads it (`MorningSleepEngine.Plan`): nil on a usual day.
+    static func trainingPlan(_ lighterDay: LighterDayEngine.Reason?) -> String? {
+        switch MorningSleepEngine.Plan(lighterDay) {
+        case .asPlanned: return nil
+        case .lighter: return WatchVitalsSnapshot.lighterPlan
+        case .rest: return WatchVitalsSnapshot.restPlan
+        }
     }
 
     /// A seeded routine entry as the Watch logs it. Nil for an entry the

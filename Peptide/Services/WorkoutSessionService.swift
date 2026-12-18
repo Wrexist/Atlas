@@ -1225,6 +1225,25 @@ final class WorkoutSessionService {
     /// days the Now card and the session builder go short, and not when
     /// "Adapt to recovery" is off.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
+        Self.adjustment(deload: deload, lighterDay: lighterDay, returnRamp: returnRamp)
+    }
+
+    /// What a workout started at `now` would lower its seed for, read the
+    /// way `startWorkout` reads it, so the Watch can start one offline at
+    /// the same loads. Nil with auto-progression off: the user lifts their
+    /// own loads.
+    func upcomingAdjustment(now: Date = Date()) -> ProgressionEngine.Adjustment? {
+        guard autoProgression else { return nil }
+        return Self.adjustment(
+            deload: dueDeload(now: now, sessionID: nil),
+            lighterDay: DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: readiness, now: now) },
+            returnRamp: dueReturnRamp(now: now, excluding: nil)
+        )
+    }
+
+    private static func adjustment(
+        deload: DeloadEngine.Reason?, lighterDay: LighterDayEngine.Reason?, returnRamp: ReturnRampEngine.Ramp?
+    ) -> ProgressionEngine.Adjustment? {
         ProgressionEngine.lightest([
             deload == nil ? nil : ProgressionEngine.Adjustment.deload,
             // Stress shortens the session but keeps the weights.
@@ -1308,6 +1327,7 @@ final class WorkoutSessionService {
         readiness = assessment
         lighterDay = lighter
         reseedUntouchedSets(from: before)
+        DataStore.current?.refreshWatchDayForm()
         // A rest or walk day quiets today's workout reminder; one that
         // starts or ends re-plans it.
         if restChanged, let store = DataStore.current {
