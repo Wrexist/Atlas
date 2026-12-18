@@ -177,11 +177,18 @@ struct MealPlanSheet: View {
         .appAnimation(AppAnimation.springSnappy, value: addedDays)
     }
 
+    /// Lunches the prepped boxes cover and what the fridge holds are left
+    /// off, so nothing at home is bought twice.
     private func addToShoppingList(_ plan: MealPlanEngine.Plan, days: Int) {
-        let items = GroceryListEngine.ingredients(from: plan, days: days, locale: locale).map {
+        let now = Date()
+        let prep = WeeklyPrepStore.shared
+        let boxLunches = WeeklyPrepEngine.lunchesCovered(
+            by: prep.boxes, recipes: prep.recipes, days: days, now: now, calendar: .current
+        )
+        let items = GroceryListEngine.ingredients(from: plan, days: days, boxLunches: boxLunches, locale: locale).map {
             (name: $0.name, quantity: ShoppingQuantity(amount: $0.amount, unit: $0.unit))
         }
-        ShoppingListStore.shared.add(items, origin: .mealPlan)
+        ShoppingListStore.shared.add(items, origin: .mealPlan, held: FridgeStore.shared.heldAmounts(now: now), now: now)
         addedDays = days
         Haptics.success()
     }

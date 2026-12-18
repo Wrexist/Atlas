@@ -647,6 +647,28 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(week.map(\.recipeID), ["chicken-a", "salmon", "lentils"])
     }
 
+    // MARK: - Lunches the boxes cover
+
+    func test_lunchesCovered_countsFridgeBoxesStillGoodOnEachDay() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 3)
+        // Cooked on the 27th: good through the 30th.
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: nil, count: 5)
+        let frozen = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: date(day: 27), count: 4)
+
+        let recipes = byID([dish])
+
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(by: [fridge, frozen], recipes: recipes, days: 1, now: date(), calendar: calendar), 1
+        )
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(by: [fridge, frozen], recipes: recipes, days: 7, now: date(), calendar: calendar), 3,
+            "the 28th to the 30th; the rest go off and the freezer waits"
+        )
+    }
+
+    func test_lunchesCovered_noBoxes_coversNothing() {
+        XCTAssertEqual(WeeklyPrepEngine.lunchesCovered(by: [], recipes: [:], days: 3, now: date(), calendar: calendar), 0)
+    }
 }
 
 @MainActor

@@ -98,6 +98,11 @@ final class FridgeStore {
         FridgeEngine.expiringKeys(items: items, products: productsByID, now: now, calendar: calendar)
     }
 
+    /// How much is at home of each recipe key, for the shopping list.
+    func heldAmounts(now: Date, calendar: Calendar = .current) -> [String: ShoppingQuantity] {
+        FridgeEngine.heldAmounts(items: items, products: productsByID, now: now, calendar: calendar)
+    }
+
     /// What the Today meal row suggests using up, by name.
     func useFirstName(now: Date, calendar: Calendar = .current) -> String? {
         FridgeEngine.useFirstName(items: items, products: productsByID, now: now, calendar: calendar)

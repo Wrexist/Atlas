@@ -469,6 +469,38 @@ enum WeeklyPrepEngine {
         return fresh.first { $0.id == planned } ?? fresh.first
     }
 
+    /// Lunches of the `days` days from `now`'s that a fridge box can be:
+    /// each day takes the box going off soonest that is still good on it.
+    /// Frozen boxes wait for a later week and aren't counted.
+    static func lunchesCovered(
+        by batches: [PrepBoxBatch],
+        recipes: [String: LibraryRecipe],
+        days: Int,
+        now: Date,
+        calendar: Calendar
+    ) -> Int {
+        let eatBys = batches
+            .filter { !$0.isFrozen }
+            .flatMap { batch in
+                Array(
+                    repeating: eatBy(batch, fridgeDays: recipes[batch.recipeID]?.fridgeDays, calendar: calendar),
+                    count: max(0, batch.count)
+                )
+            }
+            .sorted()
+        let today = calendar.startOfDay(for: now)
+        var next = 0
+        var covered = 0
+        for offset in 0..<max(0, days) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            while next < eatBys.count, eatBys[next] < day { next += 1 }
+            guard next < eatBys.count else { break }
+            covered += 1
+            next += 1
+        }
+        return covered
+    }
+
     /// One box fewer; the batch goes when it is empty.
     static func removingOne(from batches: [PrepBoxBatch], id: UUID) -> [PrepBoxBatch] {
         batches.compactMap { batch -> PrepBoxBatch? in
