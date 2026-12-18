@@ -11,6 +11,9 @@ extension DataStore {
             goalRaw: profile.primaryGoal,
             dietPhase: profile.dietPhase,
             targetsAreCustom: profile.nutritionTargets != adaptiveTargetsSetting.followedTargets,
+            // Only a measured estimate moves the targets; the formula
+            // fallback leaves them where they are.
+            targetsFollowEstimate: targetsFollowEstimate && expenditureEstimate(asOf: now)?.source == .adaptive,
             // Four weeks: the usual-week baseline averages the three
             // before this one.
             workoutDates: recentWorkoutDates(days: 28),

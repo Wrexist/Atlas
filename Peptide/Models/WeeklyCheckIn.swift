@@ -102,6 +102,10 @@ struct WeeklyCheckIn: Equatable, Sendable {
         case gainingOnCut(kcal: Int)
         /// Weight went down a week while the goal is to gain.
         case losingOnBulk(kcal: Int)
+        /// The weight calls for a calorie change, but the target already
+        /// follows the measured expenditure and will move on its own: a
+        /// manual nudge on top would count the change twice.
+        case targetAdjustsItself
         case prioritizeProtein
         case planWorkouts(goal: Int)
         case prioritizeSleep

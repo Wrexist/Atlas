@@ -1332,6 +1332,16 @@
         }
       }
     },
+    "Your calorie target adjusts itself to your weight trend, so leave it as it is": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorimålet anpassar sig själv efter viktkurvan, så låt det vara"
+          }
+        }
+      }
+    },
     "Your curve starts after two sessions.": {
       "localizations": {
         "sv": {

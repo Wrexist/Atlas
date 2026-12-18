@@ -45,6 +45,8 @@ enum WeeklyCheckInEngine {
     /// Nil when nothing was logged in the last four weeks.
     /// `uncountedIntakeDays` and `uncountedWeighInDays` (`DayKey.compact`)
     /// are left out of the numbers, as `UncountedDaysEngine` decides.
+    /// `targetsFollowEstimate` is true while the adaptive estimate moves
+    /// the calorie target, so the check-in never adds a nudge of its own.
     static func build(
         weights: [WeightEntry],
         consumption: [DailyConsumption],
@@ -52,6 +54,7 @@ enum WeeklyCheckInEngine {
         goalRaw: String?,
         dietPhase: DietPhase? = nil,
         targetsAreCustom: Bool = false,
+        targetsFollowEstimate: Bool = false,
         workoutDates: [Date],
         plannedWorkoutsPerWeek: Int?,
         sleepHours: [(date: Date, value: Double)],
@@ -85,7 +88,8 @@ enum WeeklyCheckInEngine {
                 training: training,
                 sleep: sleep,
                 intent: intent,
-                plannedFraction: dietPhase?.weeklyFraction ?? 0
+                plannedFraction: dietPhase?.weeklyFraction ?? 0,
+                targetsFollowEstimate: targetsFollowEstimate
             ),
             pace: pace(weight, phase: dietPhase, targetsAreCustom: targetsAreCustom)
         )
@@ -294,7 +298,8 @@ enum WeeklyCheckInEngine {
         training: WeeklyCheckIn.Training?,
         sleep: WeeklyCheckIn.Sleep?,
         intent: NutritionMath.GoalIntent,
-        plannedFraction: Double
+        plannedFraction: Double,
+        targetsFollowEstimate: Bool = false
     ) -> WeeklyCheckIn.Suggestion {
         let coachable = (nutrition?.loggedDays ?? 0) >= minimumLoggedDays
         // A calorie nudge means nothing until the current target is met.
@@ -302,7 +307,7 @@ enum WeeklyCheckInEngine {
             return .hitCalorieTarget
         }
         if let weightAdvice = weightSuggestion(weight, stalled: stalled, intent: intent, plannedFraction: plannedFraction) {
-            return weightAdvice
+            return targetsFollowEstimate ? .targetAdjustsItself : weightAdvice
         }
         if coachable, let adherence = nutrition?.proteinAdherence, adherence < poorAdherence {
             return .prioritizeProtein

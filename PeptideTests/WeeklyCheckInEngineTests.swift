@@ -41,6 +41,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         consumption: [DailyConsumption] = [],
         targets: NutritionTargets? = nil,
         goalRaw: String? = nil,
+        targetsFollowEstimate: Bool = false,
         workoutDates: [Date] = [],
         planned: Int? = nil,
         sleep: [(date: Date, value: Double)] = []
@@ -50,6 +51,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
             consumption: consumption,
             targets: targets,
             goalRaw: goalRaw,
+            targetsFollowEstimate: targetsFollowEstimate,
             workoutDates: workoutDates,
             plannedWorkoutsPerWeek: planned,
             sleepHours: sleep,
@@ -335,6 +337,34 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         let weights = [weigh(-20, 80.0), weigh(-13, 80.0), weigh(-5, 80.0), weigh(-3, 80.0), weigh(-1, 80.0)]
         let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
         XCTAssertNotEqual(checkIn?.suggestion, .weightStalledEatLess(kcal: 150))
+    }
+
+    func test_suggestion_stalledWhileTargetsFollowEstimate_saysTargetAdjustsItself() {
+        let checkIn = build(
+            weights: flatThreeWeeks, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .targetAdjustsItself)
+    }
+
+    func test_suggestion_gainingOnCutWhileTargetsFollowEstimate_saysTargetAdjustsItself() {
+        let weights = [weigh(-12, 80), weigh(-10, 80), weigh(-8, 80), weigh(-5, 80.5), weigh(-3, 80.5), weigh(-1, 80.5)]
+        let checkIn = build(
+            weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .targetAdjustsItself)
+    }
+
+    func test_suggestion_offTargetWhileTargetsFollowEstimate_stillHitsTargetFirst() {
+        let checkIn = build(
+            weights: flatThreeWeeks,
+            consumption: (-6...0).map { eat($0, kcal: 2600, protein: 160) },
+            targets: targets,
+            goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .hitCalorieTarget)
     }
 
     func test_suggestion_everythingOnTrack_keepsGoing() {
