@@ -863,6 +863,16 @@
         }
       }
     },
+    "Did it go?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick det?"
+          }
+        }
+      }
+    },
     "Dip": {
       "localizations": {
         "sv": {
@@ -919,6 +929,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L-sit"
+          }
+        }
+      }
+    },
+    "Last week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan"
           }
         }
       }
@@ -1089,6 +1109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alternativ"
+          }
+        }
+      }
+    },
+    "Partly": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delvis"
           }
         }
       }
@@ -1409,6 +1439,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din kurva börjar efter två pass."
+          }
+        }
+      }
+    },
+    "Your plan this week: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din plan i veckan: %@"
           }
         }
       }

@@ -259,4 +259,49 @@ final class WeeklyIntentionEngineTests: XCTestCase {
         XCTAssertTrue(WeeklyIntentionEngine.showsIfThen(minuteOfDay: 17 * 60, afterWorkMinute: nil))
         XCTAssertFalse(WeeklyIntentionEngine.showsIfThen(minuteOfDay: 16 * 60, afterWorkMinute: nil))
     }
+    // MARK: - Through the week
+
+    func test_tomorrowsIfThen_midweekWithPlan_returnsThePickedIfThen() {
+        let plan = intention(WeeklyIntention.Wish(kind: .sessions, count: 3), weekOf: date(16))
+
+        let line = WeeklyIntentionEngine.tomorrowsIfThen([plan], now: date(16, hour: 21), calendar: stockholm)
+
+        XCTAssertEqual(line, "When I feel too tired after work, I do just the first warm-up set.")
+    }
+
+    func test_tomorrowsIfThen_sundayWithOnlyThisWeeksPlan_isNil() {
+        let plan = intention(WeeklyIntention.Wish(kind: .sessions, count: 3), weekOf: date(16))
+
+        XCTAssertNil(WeeklyIntentionEngine.tomorrowsIfThen([plan], now: date(20, hour: 21), calendar: stockholm))
+    }
+
+    func test_tomorrowsIfThen_sundayWithNextWeeksPlan_returnsIt() {
+        let thisWeek = intention(WeeklyIntention.Wish(kind: .sessions, count: 3), weekOf: date(16))
+        let nextWeek = intention(WeeklyIntention.Wish(kind: .sessions, count: 3), weekOf: date(22), obstacle: .phoneScrolling)
+
+        let line = WeeklyIntentionEngine.tomorrowsIfThen([nextWeek, thisWeek], now: date(20, hour: 21), calendar: stockholm)
+
+        XCTAssertEqual(line, "When I get home, I leave my phone in the hallway and change clothes.")
+    }
+
+    func test_tomorrowsIfThen_noPlans_isNil() {
+        XCTAssertNil(WeeklyIntentionEngine.tomorrowsIfThen([], now: date(16, hour: 21), calendar: stockholm))
+    }
+
+    func test_suggestsKeeping_onlyAWeekThatDidntGo_asksForANewPlan() {
+        XCTAssertTrue(WeeklyIntentionEngine.suggestsKeeping(nil))
+        XCTAssertTrue(WeeklyIntentionEngine.suggestsKeeping(.yes))
+        XCTAssertTrue(WeeklyIntentionEngine.suggestsKeeping(.partly))
+        XCTAssertFalse(WeeklyIntentionEngine.suggestsKeeping(.no))
+    }
+
+    func test_kept_previousWithOutcome_startsTheNewWeekUnanswered() {
+        var previous = intention(WeeklyIntention.Wish(kind: .sessions, count: 3), weekOf: date(16))
+        previous.outcome = .partly
+
+        let kept = WeeklyIntentionEngine.kept(previous, now: date(20, hour: 19), calendar: stockholm)
+
+        XCTAssertEqual(kept?.weekKey, "2026-W52")
+        XCTAssertNil(kept?.outcome)
+    }
 }

@@ -1925,10 +1925,12 @@ struct HomeView: View {
         let level = MomentumEngine.level(for: banked.after)
         let crossed = level > MomentumEngine.level(for: banked.before)
         let wins = WinsEngine.wins(derived.wins, added: journal.day(on: now)?.added ?? []).map(\.title)
+        var picks = tomorrow
+        picks.weeklyIfThen = WeeklyIntentionEngine.tomorrowsIfThen(WeeklyIntentionStore.shared.intentions, now: now, calendar: .current)
         return DayResultView.Model(
             result: result,
             comparison: comparison,
-            review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
+            review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: picks),
             levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil,
             comebackPoints: journal.day(on: now)?.comebackPoints
         )

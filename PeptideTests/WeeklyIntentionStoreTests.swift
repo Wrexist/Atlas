@@ -92,6 +92,30 @@ final class WeeklyIntentionStoreTests: XCTestCase {
         XCTAssertEqual(WeeklyIntentionStore(fileURL: fileURL).intentions.count, WeeklyIntentionStore.keptWeeks)
         XCTAssertEqual(store.intentions.first?.weekKey, "2026-W51")
     }
+
+    func test_setOutcome_afterRelaunch_readsTheAnswerBack() {
+        let store = WeeklyIntentionStore(fileURL: fileURL)
+        store.set(plan(4, weeksBack: 1))
+        store.set(plan(3))
+
+        store.setOutcome(.partly, forWeekKey: "2026-W50")
+
+        let reread = WeeklyIntentionStore(fileURL: fileURL).intentions
+        XCTAssertEqual(reread.map(\.outcome), [nil, .partly])
+    }
+
+    func test_load_planSavedBeforeOutcomes_decodesWithoutOne() throws {
+        let saved = """
+        [{"id":"6F1C2A2E-6E2B-4C55-9C1B-3E0B6D9F4A10","weekKey":"2026-W51","weekStart":787014000,\
+        "wish":{"kind":"sessions","count":4},"obstacle":"phoneScrolling","planIndex":1,"setAt":787100000}]
+        """
+        try Data(saved.utf8).write(to: fileURL)
+
+        let reread = WeeklyIntentionStore(fileURL: fileURL).intentions
+
+        XCTAssertEqual(reread.map(\.weekKey), ["2026-W51"])
+        XCTAssertNil(reread.first?.outcome)
+    }
 }
 
 private extension WeeklyIntention {
@@ -99,7 +123,7 @@ private extension WeeklyIntention {
     func withID(_ id: UUID?) -> WeeklyIntention {
         WeeklyIntention(
             id: id ?? self.id, weekKey: weekKey, weekStart: weekStart, wish: wish,
-            obstacle: obstacle, planIndex: planIndex, setAt: setAt
+            obstacle: obstacle, planIndex: planIndex, setAt: setAt, outcome: outcome
         )
     }
 }

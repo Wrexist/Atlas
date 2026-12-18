@@ -131,6 +131,27 @@ final class DayReviewEngineTests: XCTestCase {
         XCTAssertNotNil(review.grow)
     }
 
+    // MARK: - Weekly plan
+
+    func test_nextStep_weeklyPlanExists_quotesItInsteadOfItsOwn() {
+        var picks = tomorrow
+        picks.weeklyIfThen = "When I get home and put my bag down, I change into gym clothes."
+        let today = day(70, [.move: 1, .protein: 0.7, .bedtime: 0.4])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil], wins: [], tomorrow: picks)
+
+        XCTAssertEqual(review.nextStep, "Your plan this week: When I get home and put my bag down, I change into gym clothes.")
+        XCTAssertEqual(review.growPart, .bedtime)
+    }
+
+    func test_nextStep_noWeeklyPlan_writesItsOwnIfThen() {
+        let today = day(70, [.move: 1, .protein: 0.7, .bedtime: 0.4])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil], wins: [], tomorrow: tomorrow)
+
+        XCTAssertEqual(review.nextStep, "When it's 22:30 tonight, put the phone away and go to bed.")
+    }
+
     // MARK: - Copy
 
     func test_copy_everyLine_hasNoBannedWordsOrMarks() {

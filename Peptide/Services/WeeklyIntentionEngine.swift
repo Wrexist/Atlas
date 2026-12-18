@@ -144,6 +144,20 @@ enum WeeklyIntentionEngine {
         return intentions.first { $0.weekKey == previous }
     }
 
+    /// Last week's outcome asks for a fresh plan only when it didn't go;
+    /// unanswered, yes or partly, keeping it stays the first offer.
+    static func suggestsKeeping(_ outcome: WeeklyIntention.Outcome?) -> Bool {
+        outcome != .no
+    }
+
+    /// The if-then of the plan for the week holding tomorrow, for the
+    /// evening close. Nil when that week has no plan.
+    static func tomorrowsIfThen(_ intentions: [WeeklyIntention], now: Date, calendar: Calendar) -> String? {
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return nil }
+        let key = weekKey(for: tomorrow, calendar: calendar)
+        return intentions.first { $0.weekKey == key }.map { ifThen($0) }
+    }
+
     /// `previous` carried into the planned week: same wish, obstacle and plan.
     static func kept(_ previous: WeeklyIntention, now: Date, calendar: Calendar) -> WeeklyIntention? {
         guard let start = plannedWeekStart(now: now, calendar: calendar) else { return nil }

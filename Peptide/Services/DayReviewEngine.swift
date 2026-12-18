@@ -1,7 +1,8 @@
 import Foundation
 
 /// The closed day's three lines: what went well, what to make easier, and
-/// one concrete if-then step from tonight's close. About tasks, never about
+/// one concrete if-then step from tonight's close, or the week's own
+/// if-then when the weekly check-in made one. About tasks, never about
 /// the person; a pattern over the week beats a single day, so one evening
 /// doesn't become the lesson. After a second hard day in a row, the "make
 /// easier" line gives way to a kind one.
@@ -18,6 +19,10 @@ enum DayReviewEngine {
         var isRestDay = false
         /// Tomorrow's prep box.
         var boxName: String?
+        /// The if-then from the weekly check-in for tomorrow's week. It
+        /// takes the next step's place, so the evening doesn't compete
+        /// with the plan the user picked.
+        var weeklyIfThen: String?
     }
 
     struct Review: Equatable, Sendable {
@@ -142,9 +147,13 @@ enum DayReviewEngine {
 
     // MARK: - Next step
 
-    /// An if-then for the part to ease, from what the close just decided;
-    /// without one, tonight's bedtime.
+    /// The week's if-then when there is one; else an if-then for the part
+    /// to ease, from what the close just decided; without one, tonight's
+    /// bedtime.
     static func nextStep(for part: DayScoreEngine.Part?, tomorrow: Tomorrow) -> String? {
+        if let plan = tomorrow.weeklyIfThen {
+            return String(localized: "Your plan this week: \(plan)", comment: "Day result next step quoting the weekly check-in's if-then, e.g. Your plan this week: When I get home, I change into gym clothes.")
+        }
         switch part {
         case .move?:
             return moveStep(tomorrow)
