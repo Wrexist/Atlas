@@ -34,9 +34,31 @@ final class ReminderBudgetEngineTests: XCTestCase {
 
     // MARK: - Daily cap
 
-    func test_capOff_returnsEmptyPlan() {
+    func test_capOff_quietEvening_nothingMoves() {
         let items = anchors(on: monday) + [Item(priority: .habit, weekday: monday, minute: minute(21))]
-        XCTAssertEqual(ReminderBudgetEngine.plan(items, cap: nil), .off)
+        let plan = ReminderBudgetEngine.plan(items, cap: nil)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertTrue(plan.dropped.isEmpty)
+    }
+
+    func test_capOff_busyEvening_keepsDefaultEveningCap() {
+        let items = anchors(on: monday) + [
+            Item(priority: .bedtime, weekday: monday, minute: minute(22)),
+            Item(priority: .close, weekday: monday, minute: minute(21, 30)),
+            Item(priority: .habit, weekday: monday, minute: minute(20)),
+            Item(priority: .fridge, weekday: monday, minute: minute(18)),
+            Item(priority: .prepBox, weekday: monday, minute: minute(17, 30)),
+            Item(priority: .energyDip, weekday: monday, minute: minute(18, 45)),
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: nil)
+        let evening = items
+            .filter { $0.priority != .dose && !plan.dropped.contains($0) }
+            .map { plan.minute(for: $0.priority, weekday: $0.weekday, minute: $0.minute) }
+            .filter { $0 >= ReminderBudgetEngine.eveningStartMinute }
+        XCTAssertLessThanOrEqual(Set(evening).count, ReminderBudgetEngine.defaultEveningCap)
+        XCTAssertEqual(plan.dropped, [Item(priority: .energyDip, weekday: monday, minute: minute(18, 45))])
+        XCTAssertNil(plan.targets[Item(priority: .bedtime, weekday: monday, minute: minute(22))])
+        XCTAssertNil(plan.targets[Item(priority: .meal, weekday: monday, minute: minute(19))])
     }
 
     func test_underTheCap_nothingMoves() {
@@ -125,6 +147,178 @@ final class ReminderBudgetEngineTests: XCTestCase {
         XCTAssertEqual(plan.moments[monday], 2)
     }
 
+    // MARK: - Evening cap
+
+    /// Where each non-dose item rings under `plan`, leaving out dropped ones.
+    private func ringMinutes(_ items: [Item], plan: ReminderBudgetEngine.Plan) -> [Item: Int] {
+        Dictionary(uniqueKeysWithValues: items
+            .filter { $0.priority != .dose && !plan.dropped.contains($0) }
+            .map { ($0, plan.minute(for: $0.priority, weekday: $0.weekday, minute: $0.minute)) })
+    }
+
+    func test_eveningCap_isHalfTheDailyCapRoundedUp() {
+        XCTAssertEqual(ReminderBudgetEngine.capChoices.map { ReminderBudgetEngine.eveningCap(for: $0) }, [2, 3, 3, 4])
+    }
+
+    func test_workEveningWithEveryKind_ringsAtMostTheEveningCapAndKeepsTheHighest() {
+        let bedtime = Item(priority: .bedtime, weekday: monday, minute: minute(22, 15))
+        let close = Item(priority: .close, weekday: monday, minute: minute(21, 30))
+        let chore = Item(priority: .life, weekday: monday, minute: minute(20))
+        let supplement = Item(priority: .supplement, weekday: monday, minute: minute(18, 30))
+        let habit = Item(priority: .habit, weekday: monday, minute: minute(21, 15))
+        let fridge = Item(priority: .fridge, weekday: monday, minute: minute(18))
+        let prepBox = Item(priority: .prepBox, weekday: monday, minute: minute(18))
+        let dip = Item(priority: .energyDip, weekday: monday, minute: minute(19, 45))
+        let dose = Item(priority: .dose, weekday: monday, minute: minute(21))
+        let items = anchors(on: monday) + [bedtime, close, chore, supplement, habit, fridge, prepBox, dip, dose]
+
+        let plan = ReminderBudgetEngine.plan(items, cap: 8)
+        let rings = ringMinutes(items, plan: plan)
+        let evening = Set(rings.values.filter { $0 >= ReminderBudgetEngine.eveningStartMinute })
+
+        XCTAssertEqual(evening, [minute(19), minute(20), minute(21, 30), minute(22, 15)])
+        XCTAssertLessThanOrEqual(evening.count, ReminderBudgetEngine.eveningCap(for: 8))
+        XCTAssertEqual(rings[bedtime], minute(22, 15))
+        XCTAssertEqual(rings[close], minute(21, 30))
+        XCTAssertEqual(rings[chore], minute(20))
+        XCTAssertEqual(rings[supplement], minute(19))
+        XCTAssertEqual(rings[habit], minute(21, 30))
+        XCTAssertEqual(rings[fridge], minute(19))
+        XCTAssertEqual(rings[prepBox], minute(19))
+        XCTAssertEqual(plan.dropped, [dip])
+    }
+
+    func test_quietEvening_nothingMovesOrDrops() {
+        let items = anchors(on: monday) + [
+            Item(priority: .bedtime, weekday: monday, minute: minute(22, 15)),
+            Item(priority: .habit, weekday: monday, minute: minute(21)),
+            Item(priority: .energyDip, weekday: monday, minute: minute(14)),
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 8)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertTrue(plan.dropped.isEmpty)
+        XCTAssertEqual(plan.moments[monday], 7)
+    }
+
+    func test_eveningDoses_areNeverCountedMovedOrDropped() {
+        let doses = [minute(18), minute(19, 30), minute(21), minute(22)].map {
+            Item(priority: .dose, weekday: monday, minute: $0)
+        }
+        let habit = Item(priority: .habit, weekday: monday, minute: minute(20))
+        let items = doses + [
+            Item(priority: .meal, weekday: monday, minute: minute(19)),
+            Item(priority: .bedtime, weekday: monday, minute: minute(22, 30)),
+            habit,
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 4)
+        XCTAssertTrue(doses.allSatisfy { plan.targets[$0] == nil && !plan.dropped.contains($0) })
+        XCTAssertFalse(plan.targets.values.contains { target in doses.contains { abs($0.minute - target) < NotificationService.crossTypeCooldownMinutes } })
+        XCTAssertEqual(plan.targets[habit], minute(19))
+        XCTAssertEqual(plan.moments[monday], 2)
+    }
+
+    func test_closeOutranksHabitsAndMeals_forTheLastEveningMoment() {
+        let close = Item(priority: .close, weekday: monday, minute: minute(21, 30))
+        let habit = Item(priority: .habit, weekday: monday, minute: minute(20, 30))
+        let items = [Item(priority: .meal, weekday: monday, minute: minute(19)), close, habit]
+        let plan = ReminderBudgetEngine.plan(items, cap: 4)
+        XCTAssertNil(plan.targets[close])
+        XCTAssertEqual(plan.targets[habit], minute(21, 30))
+    }
+
+    func test_eveningCapAlone_movesWhatTheDailyCapWouldLetThrough() {
+        let habit = Item(priority: .habit, weekday: monday, minute: minute(21))
+        let items = [
+            Item(priority: .meal, weekday: monday, minute: minute(12)),
+            Item(priority: .meal, weekday: monday, minute: minute(19)),
+            Item(priority: .bedtime, weekday: monday, minute: minute(22, 30)),
+            Item(priority: .supplement, weekday: monday, minute: minute(20)),
+            habit,
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 6)
+        XCTAssertNil(plan.targets[items[3]], "The third evening moment is still free")
+        XCTAssertEqual(plan.targets[habit], minute(20))
+    }
+
+    private func mondayDate(at hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute))!
+    }
+
+    func test_placedOneOff_joinsALaterMoment() {
+        let fridge = Item(priority: .fridge, weekday: monday, minute: minute(18))
+        let items = [
+            Item(priority: .meal, weekday: monday, minute: minute(19)),
+            Item(priority: .bedtime, weekday: monday, minute: minute(22)),
+            fridge,
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 4)
+        XCTAssertEqual(plan.targets[fridge], minute(19))
+        XCTAssertEqual(
+            ReminderBudgetEngine.placed(mondayDate(at: 18), priority: .fridge, plan: plan, calendar: calendar),
+            mondayDate(at: 19)
+        )
+    }
+
+    func test_placedOneOff_neverMovesEarlier() {
+        let prepBox = Item(priority: .prepBox, weekday: monday, minute: minute(18))
+        let items = [
+            Item(priority: .meal, weekday: monday, minute: minute(17, 30)),
+            Item(priority: .bedtime, weekday: monday, minute: minute(22)),
+            prepBox,
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 4)
+        XCTAssertEqual(plan.targets[prepBox], minute(17, 30))
+        XCTAssertEqual(
+            ReminderBudgetEngine.placed(mondayDate(at: 18), priority: .prepBox, plan: plan, calendar: calendar),
+            mondayDate(at: 18)
+        )
+    }
+
+    func test_placedEnergyDipPastTheCap_isDropped() {
+        let items = [
+            Item(priority: .meal, weekday: monday, minute: minute(19)),
+            Item(priority: .bedtime, weekday: monday, minute: minute(22)),
+            Item(priority: .energyDip, weekday: monday, minute: minute(20, 15)),
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: 4)
+        XCTAssertNil(ReminderBudgetEngine.placed(mondayDate(at: 20, 15), priority: .energyDip, plan: plan, calendar: calendar))
+        XCTAssertEqual(
+            ReminderBudgetEngine.placed(mondayDate(at: 20, 15), priority: .energyDip, plan: .off, calendar: calendar),
+            mondayDate(at: 20, 15)
+        )
+    }
+
+    // MARK: - One-offs around the repeating plan
+
+    /// Supplements at 18, 19 and 20 fill the evening; tonight's bedtime
+    /// at 23:30 and a close at 21:30 come on top. The supplements ring
+    /// there whatever the close's rank, so the close joins a moment
+    /// instead of making a fifth ring.
+    func test_closeOverAFullRepeatingEvening_joinsAMomentInsteadOfRingingAlone() {
+        let supplements = [18, 19, 20].map { Item(priority: .supplement, weekday: monday, minute: minute($0)) }
+        let bedtime = Item(priority: .bedtime, weekday: monday, minute: minute(23, 30))
+        let close = Item(priority: .close, weekday: monday, minute: minute(21, 30))
+        let plan = ReminderBudgetEngine.plan([bedtime, close], cap: nil, committed: supplements)
+        XCTAssertEqual(plan.targets[close], minute(20), "The nearest kept moment")
+        XCTAssertEqual(plan.moments[monday], ReminderBudgetEngine.defaultEveningCap + 1, "Three evening moments plus the fixed bedtime")
+    }
+
+    func test_committedItemsPastTheCap_areNeverMovedOrDropped() {
+        let committed: [Item] = [17, 18, 19, 20, 21].map { Item(priority: .habit, weekday: monday, minute: minute($0)) }
+            + [Item(priority: .energyDip, weekday: monday, minute: minute(22))]
+        let plan = ReminderBudgetEngine.plan([], cap: 4, committed: committed)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertTrue(plan.dropped.isEmpty)
+        XCTAssertEqual(plan.moments[monday], 6)
+    }
+
+    func test_energyDipOverAFullRepeatingEvening_isDropped() {
+        let supplements = [18, 19, 20].map { Item(priority: .supplement, weekday: monday, minute: minute($0)) }
+        let dip = Item(priority: .energyDip, weekday: monday, minute: minute(21))
+        let plan = ReminderBudgetEngine.plan([dip], cap: nil, committed: supplements)
+        XCTAssertEqual(plan.dropped, [dip])
+    }
+
     // MARK: - Work schedule one-shots
 
     func test_workMovedOneShot_countsOnItsOwnDayAtItsMovedTime() {
@@ -170,6 +364,40 @@ final class ReminderBudgetEngineTests: XCTestCase {
             triggers, priority: .habit, plan: ReminderBudgetEngine.plan(items, cap: nil), now: now, calendar: calendar
         )
         XCTAssertEqual(applied, triggers)
+    }
+
+    /// No daily reminder on, so only the supplements and one-offs ring.
+    private var noDailyReminders: DailyReminderSettings {
+        DailyReminderSettings(slots: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map {
+            ($0, DailyReminderSettings.Slot(isEnabled: false, hour: 8, minute: 0))
+        }))
+    }
+
+    @MainActor
+    func test_capOffQuietRepeats_oneOffsTonight_leaveEveryDayTriggersUnchanged() {
+        var profile = UserProfile.fresh
+        profile.supplements = [
+            Supplement(name: "Magnesium", minuteOfDay: minute(20), reminderEnabled: true),
+            Supplement(name: "Zinc", minuteOfDay: minute(21, 30), reminderEnabled: true),
+        ]
+        // Four fixed one-offs this Monday evening would fill its evening
+        // cap and move Monday's repeat for every week after.
+        profile.lifeReminders = [(17, 15), (18, 15), (19, 15), (20, 45)].map { hour, minute in
+            LifeReminder(title: "Chore", dueAt: mondayDate(at: hour, minute), createdAt: now, updatedAt: now)
+        }
+        let settings = noDailyReminders
+        XCTAssertNil(settings.dailyCap)
+
+        let plan = ReminderBudgetPlanner.plan(
+            profile: profile, habits: [], entries: [], settings: settings, now: now, calendar: calendar
+        )
+        let triggers = SupplementEngine.reminderPlan(profile.supplements, now: now, calendar: calendar).map(\.trigger)
+        XCTAssertFalse(triggers.isEmpty)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertEqual(
+            ReminderBudgetEngine.applied(triggers, priority: .supplement, plan: plan, now: now, calendar: calendar),
+            triggers
+        )
     }
 
     func test_everyDayRepeatMovedOnOneWeekday_splitsIntoWeeklyRepeatsThatKeepFiring() {

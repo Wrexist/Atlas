@@ -87,8 +87,9 @@ final class NotificationService {
 
     /// Prefix for the user's own reminders (`LifeReminder`): one
     /// non-repeating request per reminder, owned by
-    /// `scheduleLifeReminders`. They count as external requests, outside
-    /// the daily reminder cap: the user set each one by hand.
+    /// `scheduleLifeReminders`. They count as external requests, and as
+    /// fixed moments under the daily reminder cap: the user set each one
+    /// by hand, so the cap never moves them.
     nonisolated static let lifeIDPrefix = "life-"
     nonisolated static let lifeCategoryID = "LIFE_REMINDER"
     nonisolated static let lifeDoneAction = "LIFE_DONE"

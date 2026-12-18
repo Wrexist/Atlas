@@ -892,6 +892,16 @@
         }
       }
     },
+    "Medication and fasting alerts don't count. Evenings from 17:00 ring at most 3 times, or half the limit, though meals, workouts, weigh-ins, bedtime and your own reminders always ring. The day's close joins bedtime when that's near. Past the limit, the close, supplements and habits ring with another reminder, food alerts ring later when they can and the energy dip alert stays quiet.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin- och fastepåminnelser räknas inte. Kvällar från 17.00 ringer högst 3 gånger, eller hälften av gränsen, men måltider, pass, vägningar, läggdags och dina egna påminnelser ringer alltid. ”Avsluta dagen” följer med läggdagspåminnelsen när den ligger nära. Över gränsen ringer ”Avsluta dagen”, tillskott och vanor med en annan påminnelse, matpåminnelser ringer senare när det går och energidippen hålls tyst."
+          }
+        }
+      }
+    },
     "Medicine": {
       "localizations": {
         "sv": {
@@ -63447,16 +63457,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Midjemått. Visar ofta förändringar i kroppssammansättningen tidigare än vikten, till exempel efter en ändring i träning eller kost."
-          }
-        }
-      }
-    },
-    "Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medicin, läggdags-, kylskåps- och fastepåminnelser räknas inte. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
           }
         }
       }

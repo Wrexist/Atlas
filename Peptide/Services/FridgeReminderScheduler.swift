@@ -39,7 +39,9 @@ enum FridgeReminderScheduler {
               !PauseEngine.isHeld(
                   reminder.fireDate,
                   until: PauseEngine.heldUntil(.fridge, pause: DataStore.current?.profile.routinePause, now: Date())
-              )
+              ),
+              // Past the daily cap it joins a later moment that evening.
+              let fire = ReminderBudgetPlanner.placed(reminder.fireDate, priority: .fridge, now: Date(), calendar: calendar)
         else { return }
 
         let names = reminder.itemIDs.compactMap { id in
@@ -67,7 +69,7 @@ enum FridgeReminderScheduler {
             itemIDsKey: reminder.itemIDs.map(\.uuidString),
         ]
 
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         do {
             try await UNUserNotificationCenter.current()

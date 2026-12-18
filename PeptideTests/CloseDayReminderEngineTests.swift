@@ -79,12 +79,39 @@ final class CloseDayReminderEngineTests: XCTestCase {
         XCTAssertEqual(placement(now: at(18), bedtimeRing: at(0, 30, day: 16)), .own(at(21, 30)))
     }
 
+    // MARK: - Counted under the daily cap
+
+    func test_closeJoiningTheWindDown_isNotAMomentOfItsOwn() {
+        XCTAssertFalse(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: at(22), now: at(18), calendar: stockholm
+        ))
+    }
+
+    func test_closeWithLateOrNoWindDown_isAMomentOfItsOwn() {
+        XCTAssertTrue(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: at(23), now: at(18), calendar: stockholm
+        ))
+        XCTAssertTrue(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: nil, now: at(18), calendar: stockholm
+        ))
+    }
+
     func test_capMovesToEveningMoment_ringsThere() {
         XCTAssertEqual(placement(now: at(12), cappedMinute: 19 * 60), .own(at(19)))
     }
 
-    func test_capMovesBeforeEvening_ringsNothing() {
-        XCTAssertNil(placement(now: at(9), cappedMinute: 12 * 60 + 30))
+    func test_capMovesBeforeEvening_ringsAtItsOwnTimeRatherThanNever() {
+        XCTAssertEqual(placement(now: at(9), cappedMinute: 12 * 60 + 30), .own(at(21, 30)))
+    }
+
+    func test_capMovesWithALateWindDownAhead_ridesOnTheWindDown() {
+        XCTAssertEqual(placement(now: at(18), bedtimeRing: at(23), cappedMinute: 20 * 60), .bedtime)
+    }
+
+    func test_closeTimePassed_isNotAMomentOfItsOwn() {
+        XCTAssertFalse(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: nil, now: at(21, 45), calendar: stockholm
+        ))
     }
 
     func test_bodyWithScore_namesIt() {

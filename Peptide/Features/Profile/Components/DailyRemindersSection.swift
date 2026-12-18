@@ -385,7 +385,7 @@ private struct DailyCapRow: View {
                 Text("Max reminders per day")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.")
+                Text("Medication and fasting alerts don't count. Evenings from 17:00 ring at most 3 times, or half the limit, though meals, workouts, weigh-ins, bedtime and your own reminders always ring. The day's close joins bedtime when that's near. Past the limit, the close, supplements and habits ring with another reminder, food alerts ring later when they can and the energy dip alert stays quiet.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

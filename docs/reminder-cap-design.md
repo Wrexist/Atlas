@@ -20,7 +20,7 @@ today, counts them for a heavy realistic setup against iOS's limit of
 | 8 | Prep boxes to eat | `PrepBoxReminderScheduler` | Dated one-shot (18:00 the evening before) | 1 | none |
 | 9 | Fasting done / still fasting | `FastingStore` via `scheduleOneShot` | Time-interval one-shots | 2 | none |
 | 10 | Weekly recap | `WeeklySummaryNotificationScheduler` | Dated one-shot, Sunday 09:00 | 1 | none |
-| 11 | Bedtime wind-down, evening close | `BedtimeReminderScheduler` | Dated one-shots; the 21:30 close joins the wind-down when that rings by 22:30, else rings on its own as an `other` item the cap may move to an evening moment (or drop). The close is planned in its own pass (`extra`), which the daily and habit passes don't see, so on an edge day it can sit one over the cap | 1 to 2 | none |
+| 11 | Bedtime wind-down, evening close | `BedtimeReminderScheduler` | Dated one-shots; the close joins the wind-down when that rings near it, else rings on its own as a `close` item, ranked right after bedtime (see 3.1.1) | 1 to 2 | none |
 | 12 | Rest timer, cooking timers, trial ending | `WorkoutSessionService`, `CookingTimers`, `NotificationService` | One-shots | 1 each while running | none |
 
 ## 2. Pending total in a heavy setup
@@ -63,7 +63,8 @@ planning, per weekday:
    `moved` day) on the weekday it fires. So a moved one-shot is counted
    on its own day at its moved time.
 2. `ReminderBudgetEngine.plan` walks each weekday in priority order:
-   dose > workout > meals > weigh-in > supplements > habits > other.
+   dose > workout > meals > weigh-in > supplements > habits (the full
+   order, with the one-offs, is in 3.1.1).
    A *moment* is a distinct minute something non-medical rings.
    - Doses are never counted, never moved and never a merge target.
    - Workout, meals and weigh-in are fixed: always kept, always counted.
@@ -91,11 +92,46 @@ action rather than text inside the host's body, because a meal reminder
 is skipped on a day the meal is logged: a supplement folded into its
 body would then silently vanish.
 
-The fridge, prep box, fasting, recap, bedtime and timer one-shots are
-not capped in this version. Each is a single event-timed request
-(food expiring, a fast ending, a chosen bedtime) whose time is its
-purpose, and they are planned by separate schedulers. The engine has an
-`other` priority for them if that changes.
+#### 3.1.1 Evening cap (K5)
+
+A work evening could still ring eight times: the bedtime wind-down,
+the close, the user's own reminders ("Tonight" is 20:00), the energy
+dip heads-up, the fridge's and the prep boxes' "by tomorrow" were not
+counted. With the cap on they now are, from `ReminderBudgetPlanner`,
+each on the day it rings (one-offs further than a week out are left
+out: a weekday stands for one date). The order is:
+
+dose > bedtime > close > workout > meals > weigh-in > own reminders >
+supplements > habits > fridge > prep box > energy dip.
+
+- Bedtime and the user's own reminders are fixed like the anchors: a
+  chosen bedtime and a time set by hand are never moved.
+- From 17:00 (`eveningStartMinute`) the evening also has its own cap,
+  half the daily one rounded up (4 gives 2, 6 gives 3, 8 gives 4). A
+  movable reminder past either cap joins the nearest kept moment.
+- The fridge and prep box one-shots only ever join a *later* moment
+  (`ReminderBudgetEngine.placed`), so "use by tomorrow" never comes
+  early; with only an earlier one to join they keep their time.
+- The energy dip is last and is dropped past the cap rather than
+  moved: "Energy dip around 19:45" at 21:30 would be wrong.
+- Fasting, the weekly recap, the blood test reminder and timers stay
+  uncapped, as before.
+
+The daily, supplement and habit passes plan against the repeating
+reminders and doses only. A one-off rings on one date but would be
+counted on its weekday, so it would move that weekday's repeat for
+every week after and split an every-day repeat into seven weekly ones.
+Bedtime and the close are planned for tonight only, so they are left
+out there too. The close, fridge, prep box and dip passes place their
+one-off against everything: the repeating reminders, every one-off the
+coming week holds (a close that joins the wind-down is not a moment of
+its own, and what a pause holds is left out) and themselves. The
+repeating reminders go in *committed*, at the times their own plan gives
+them: they ring there whatever the one-offs do, so they count toward
+both caps but are never moved or dropped, even below a one-off's rank.
+A close with no evening room left rides on a later wind-down that
+night, else rings at the moment it joined, else at its own time: it
+is never lost.
 
 ### 3.2 Pending-request budget guard (always on)
 
@@ -130,6 +166,9 @@ a cap belongs to the phone that buzzes.
 **Default: Av.** The roadmap schedules the cap for January week 3 and
 asks for no behaviour changes in the first two weeks of strict use; an
 off default lets this ship inert and be switched on deliberately.
+The evening cap is the exception (2026-12-18): with the daily cap off,
+evenings from 17:00 still ring at most `defaultEveningCap` (3) moments,
+because a work evening could otherwise ring eight times.
 **Recommended value when switched on: 6** — the five fixed anchors plus
 one free moment, so supplements and habits fold into meals instead of
 the meals themselves being squeezed. 4 and 5 are below the anchors'
@@ -147,5 +186,5 @@ own count and fold every supplement and habit into them.
 | Expansion to 7 weekly triggers raises the count | Applied before each source's `capped` limit, so the share and budget still hold. |
 | Doses plus others over 64 | Guard: doses first, lower sources shrink and evict, total ≤ 60. |
 | Pass ordering races on activation | Each pass reads iOS's real pending list; higher passes evict lower ones before they could overflow. |
-| Cap off | Engine returns an empty plan; triggers pass through unchanged (regression-tested). |
+| Cap off | Only the evening cap applies; a quiet evening passes through unchanged (regression-tested). |
 | Next week differs from this week (a single work exception) | The budget uses the next 7 days. A repeat placed around an exception is re-planned on the next foreground or background; until then it rings at the placed minute, never not at all. |
