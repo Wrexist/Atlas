@@ -19,8 +19,8 @@ struct WeeklyCheckIn: Equatable, Sendable {
         /// Average of this week's weigh-ins, or the latest reading when
         /// this week has none.
         let currentKg: Double
-        /// This week's average minus last week's. Nil until both weeks
-        /// have at least one weigh-in.
+        /// This week's average trend weight minus last week's
+        /// (`WeightTrendEngine`). Nil until both weeks have a weigh-in.
         let changeKgPerWeek: Double?
         let weighInsThisWeek: Int
         /// Exponentially smoothed trend at each weigh-in of the two weeks,
@@ -102,6 +102,10 @@ struct WeeklyCheckIn: Equatable, Sendable {
         case gainingOnCut(kcal: Int)
         /// Weight went down a week while the goal is to gain.
         case losingOnBulk(kcal: Int)
+        /// The weight calls for a calorie change, but the target already
+        /// follows the measured expenditure and will move on its own: a
+        /// manual nudge on top would count the change twice.
+        case targetAdjustsItself
         case prioritizeProtein
         case planWorkouts(goal: Int)
         case prioritizeSleep

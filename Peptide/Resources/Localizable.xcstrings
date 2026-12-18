@@ -1332,6 +1332,16 @@
         }
       }
     },
+    "Your calorie target follows your weight trend, so there's nothing to change by hand this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorimålet följer viktkurvan, så du behöver inte ändra något själv den här veckan"
+          }
+        }
+      }
+    },
     "Your curve starts after two sessions.": {
       "localizations": {
         "sv": {

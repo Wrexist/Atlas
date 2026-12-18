@@ -263,20 +263,37 @@ final class DietPhaseTests: XCTestCase {
         )
     }
 
+    func test_pace_trendStillSettling_isNil() {
+        XCTAssertNil(
+            WeeklyCheckInEngine.pace(week(change: -0.1), phase: phase(.lose, 50), targetsAreCustom: false, trendSettled: false)
+        )
+    }
+
     func test_pace_withoutPhase_isNil() {
         XCTAssertNil(WeeklyCheckInEngine.pace(week(change: -0.4), phase: nil, targetsAreCustom: false))
     }
 
     func test_build_weekOnPlan_reportsOnTrack() throws {
-        let weights = [-13, -11, -9].map { weigh($0, 80.4) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        // A steady 0.4 kg a week over four weeks: 0.5 % at 80 kg.
+        let weights = [-27, -25, -23, -20, -18, -16, -13, -11, -9, -6, -4, -2]
+            .map { weigh($0, 80 + 0.4 * Double(-$0 - 1) / 7) }
         let checkIn = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 50)))
         guard case .measured(let verdict, _) = checkIn.pace else { return XCTFail("No measured pace") }
         XCTAssertEqual(verdict, .onTrack)
     }
 
+    func test_build_underTwoWeeksOfWeighIns_givesNoPace() throws {
+        // The trend seeds at day -13 and still lags the 0.4 kg drop.
+        let weights = [-13, -11, -9].map { weigh($0, 80.4) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        let checkIn = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 50)))
+        XCTAssertNil(checkIn.pace)
+    }
+
     func test_build_plannedSteepLoss_isNotLosingFast() throws {
-        // 0.9 kg a week at 80 kg is past the 1 % default but within a 1.25 % plan.
-        let weights = [-13, -11, -9].map { weigh($0, 80.9) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        // A steady 0.9 kg a week at 80 kg is past the 1 % default but
+        // within a 1.25 % plan.
+        let weights = [-27, -25, -23, -20, -18, -16, -13, -11, -9, -6, -4, -2]
+            .map { weigh($0, 80 + 0.9 * Double(-$0 - 1) / 7) }
         let unplanned = try XCTUnwrap(build(weights: weights, phase: nil))
         let planned = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 125)))
 

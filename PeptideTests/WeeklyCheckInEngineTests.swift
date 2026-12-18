@@ -41,6 +41,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         consumption: [DailyConsumption] = [],
         targets: NutritionTargets? = nil,
         goalRaw: String? = nil,
+        targetsFollowEstimate: Bool = false,
         workoutDates: [Date] = [],
         planned: Int? = nil,
         sleep: [(date: Date, value: Double)] = []
@@ -50,6 +51,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
             consumption: consumption,
             targets: targets,
             goalRaw: goalRaw,
+            targetsFollowEstimate: targetsFollowEstimate,
             workoutDates: workoutDates,
             plannedWorkoutsPerWeek: planned,
             sleepHours: sleep,
@@ -61,6 +63,11 @@ final class WeeklyCheckInEngineTests: XCTestCase {
     /// Three weeks of flat weigh-ins, three per week.
     private var flatThreeWeeks: [WeightEntry] {
         [-20, -18, -16, -13, -11, -9, -6, -4, -2].map { weigh($0, 80.0) }
+    }
+
+    /// Steady change at `kgPerWeek` over four weeks, three weigh-ins a week.
+    private func steady(kgPerWeek: Double) -> [WeightEntry] {
+        [-27, -25, -23, -20, -18, -16, -13, -11, -9, -6, -4, -2].map { weigh($0, 80 + kgPerWeek * Double($0 + 1) / 7) }
     }
 
     /// A week of logging that sits on the calorie and protein targets.
@@ -80,13 +87,16 @@ final class WeeklyCheckInEngineTests: XCTestCase {
 
     // MARK: - Weight
 
-    func test_weight_bothWeeks_changeIsDifferenceOfWeeklyAverages() throws {
+    func test_weight_bothWeeks_changeIsDifferenceOfWeeklyTrendAverages() throws {
         let weight = try XCTUnwrap(build(weights: [
             weigh(-13, 80.0), weigh(-10, 80.2), weigh(-8, 80.4),
             weigh(-5, 79.6), weigh(-1, 79.8),
         ])?.weight)
         XCTAssertEqual(weight.currentKg, 79.7, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(weight.changeKgPerWeek), -0.5, accuracy: 0.001)
+        // Trend 80.0, 80.116, 80.240 then 79.870, 79.822, carried over
+        // each day of the week: 79.909 against 80.102. The raw averages'
+        // −0.5 is a jump the trend only partly follows.
+        XCTAssertEqual(try XCTUnwrap(weight.changeKgPerWeek), -0.1924, accuracy: 0.001)
         XCTAssertEqual(weight.weighInsThisWeek, 2)
         XCTAssertEqual(weight.trend.count, 5)
     }
@@ -109,15 +119,23 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertNil(checkIn.weight)
     }
 
-    func test_trend_consecutiveDays_movesQuarterOfTheGap() {
-        let points = WeeklyCheckInEngine.trend([weigh(-2, 80), weigh(-1, 82)], since: day(-10), calendar: calendar)
-        XCTAssertEqual(points.map(\.kg).last ?? 0, 80.5, accuracy: 0.001)
+    func test_weight_steadyLoss_changeMatchesTheRate() throws {
+        let weight = try XCTUnwrap(build(weights: steady(kgPerWeek: -0.5))?.weight)
+        XCTAssertEqual(try XCTUnwrap(weight.changeKgPerWeek), -0.5, accuracy: 0.01)
     }
 
-    func test_trend_twoDayGap_smoothsAsTwoDays() {
-        let points = WeeklyCheckInEngine.trend([weigh(-3, 80), weigh(-1, 82)], since: day(-10), calendar: calendar)
-        // 1 - 0.75² = 0.4375 of the 2 kg gap.
-        XCTAssertEqual(points.map(\.kg).last ?? 0, 80.875, accuracy: 0.001)
+    func test_weight_changeIsTheSharedTrendChange() throws {
+        let weights = [weigh(-20, 85), weigh(-12, 80), weigh(-5, 79.4), weigh(-2, 79)]
+        let weight = try XCTUnwrap(build(weights: weights)?.weight)
+        XCTAssertEqual(weight.changeKgPerWeek, WeightTrendEngine.weeklyChange(weights, now: now, calendar: calendar))
+    }
+
+    func test_suggestion_oneWaterSpikeOnCut_isNotGaining() {
+        let checkIn = build(
+            weights: flatThreeWeeks + [weigh(-1, 81.5)], consumption: onTargetWeek, targets: targets, goalRaw: "loseFat"
+        )
+        XCTAssertNotEqual(checkIn?.suggestion, .gainingOnCut(kcal: 150))
+        XCTAssertLessThan(abs(checkIn?.weight?.changeKgPerWeek ?? 1), WeeklyCheckInEngine.stallThresholdKg)
     }
 
     func test_trend_seedsFromEarlierWeeksButPlotsOnlyTheFortnight() throws {
@@ -283,8 +301,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
     }
 
     func test_suggestion_cutLosingOverOnePercent_eatsMore() {
-        let weights = [weigh(-12, 81), weigh(-10, 81), weigh(-8, 81), weigh(-5, 80), weigh(-3, 80), weigh(-1, 80)]
-        let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        let checkIn = build(weights: steady(kgPerWeek: -1.0), consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
         XCTAssertEqual(checkIn?.suggestion, .losingFast(kcal: 150))
     }
 
@@ -335,6 +352,42 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         let weights = [weigh(-20, 80.0), weigh(-13, 80.0), weigh(-5, 80.0), weigh(-3, 80.0), weigh(-1, 80.0)]
         let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
         XCTAssertNotEqual(checkIn?.suggestion, .weightStalledEatLess(kcal: 150))
+    }
+
+    func test_suggestion_stalledWhileTargetsFollowEstimate_saysTargetAdjustsItself() {
+        let checkIn = build(
+            weights: flatThreeWeeks, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .targetAdjustsItself)
+    }
+
+    func test_suggestion_gainingOnCutWhileTargetsFollowEstimate_saysTargetAdjustsItself() {
+        let weights = [weigh(-12, 80), weigh(-10, 80), weigh(-8, 80), weigh(-5, 80.5), weigh(-3, 80.5), weigh(-1, 80.5)]
+        let checkIn = build(
+            weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .targetAdjustsItself)
+    }
+
+    func test_suggestion_losingFastWhileTargetsFollowEstimate_stillWarns() {
+        let checkIn = build(
+            weights: steady(kgPerWeek: -1.0), consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .losingFast(kcal: 150))
+    }
+
+    func test_suggestion_offTargetWhileTargetsFollowEstimate_stillHitsTargetFirst() {
+        let checkIn = build(
+            weights: flatThreeWeeks,
+            consumption: (-6...0).map { eat($0, kcal: 2600, protein: 160) },
+            targets: targets,
+            goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .hitCalorieTarget)
     }
 
     func test_suggestion_everythingOnTrack_keepsGoing() {

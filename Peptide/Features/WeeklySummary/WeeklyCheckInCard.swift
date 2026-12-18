@@ -285,6 +285,8 @@ struct WeeklyCheckInCard: View {
             String(localized: "Weight went up this week: cut \(kcal) kcal a day")
         case .losingOnBulk(let kcal):
             String(localized: "Weight went down this week: add \(kcal) kcal a day")
+        case .targetAdjustsItself:
+            String(localized: "Your calorie target follows your weight trend, so there's nothing to change by hand this week")
         case .prioritizeProtein:
             String(localized: "Get protein into every meal to reach your target")
         case .planWorkouts(let goal):
@@ -303,6 +305,7 @@ struct WeeklyCheckInCard: View {
         case .hitCalorieTarget, .weightStalledEatLess, .weightStalledEatMore, .losingFast, .gainingFast,
              .gainingOnCut, .losingOnBulk:
             "dial.medium.fill"
+        case .targetAdjustsItself: "arrow.triangle.2.circlepath"
         case .prioritizeProtein: "fork.knife"
         case .planWorkouts: "calendar.badge.plus"
         case .prioritizeSleep: "moon.zzz.fill"
