@@ -147,6 +147,7 @@ enum WeeklyPrepEngine {
         for now: Date,
         in plans: [PrepWeek],
         recipes: [String: LibraryRecipe],
+        limit: Int = dishRange.upperBound,
         calendar: Calendar
     ) -> [PrepDish]? {
         let current = plan(for: now, in: plans, calendar: calendar)
@@ -157,7 +158,7 @@ enum WeeklyPrepEngine {
         else { return nil }
         let dishes = previous.dishes
             .filter { recipes[$0.recipeID] != nil }
-            .prefix(dishRange.upperBound)
+            .prefix(max(0, limit))
             .map { dish -> PrepDish in
                 let servings = min(servingRange.upperBound, max(servingRange.lowerBound, dish.servings))
                 return PrepDish(recipeID: dish.recipeID, servings: servings)
@@ -469,13 +470,19 @@ enum WeeklyPrepEngine {
         return fresh.first { $0.id == planned } ?? fresh.first
     }
 
+    /// Hour from which today's lunch is taken as eaten.
+    static let lunchOverHour = 14
+
     /// Lunches of the `days` days from `now`'s that a fridge box can be:
     /// each day takes the box going off soonest that is still good on it.
-    /// Frozen boxes wait for a later week and aren't counted.
+    /// With a `schedule` only shift days take a box; today's lunch counts
+    /// until `lunchOverHour`. Frozen boxes wait for a later week and
+    /// aren't counted.
     static func lunchesCovered(
         by batches: [PrepBoxBatch],
         recipes: [String: LibraryRecipe],
         days: Int,
+        schedule: WorkSchedule?,
         now: Date,
         calendar: Calendar
     ) -> Int {
@@ -489,10 +496,13 @@ enum WeeklyPrepEngine {
             }
             .sorted()
         let today = calendar.startOfDay(for: now)
+        let firstDay = calendar.component(.hour, from: now) >= lunchOverHour ? 1 : 0
         var next = 0
         var covered = 0
-        for offset in 0..<max(0, days) {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+        for offset in firstDay..<max(firstDay, days) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  schedule.map({ $0.shift(on: day, calendar: calendar) != nil }) ?? true
+            else { continue }
             while next < eatBys.count, eatBys[next] < day { next += 1 }
             guard next < eatBys.count else { break }
             covered += 1

@@ -42,7 +42,7 @@ struct WeeklyPrepView: View {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     header(plan: plan, now: now)
-                    if let lastWeek = prep.lastWeekDishes(now: now, calendar: calendar) {
+                    if let lastWeek = prep.lastWeekDishes(schedule: prepSchedule, now: now, calendar: calendar) {
                         sameAsLastWeek(lastWeek)
                     }
                 }
@@ -308,7 +308,7 @@ struct WeeklyPrepView: View {
     private func repeatLastWeek() {
         let previous = prep.plan(now: Date(), calendar: calendar).dishes
         AppAnimation.with(AppAnimation.springSmooth) {
-            prep.repeatLastWeek(calendar: calendar)
+            prep.repeatLastWeek(schedule: prepSchedule, calendar: calendar)
         }
         Haptics.impact(.medium)
         if !previous.isEmpty { presentToast("Last week's dishes planned", undo: .dishes(previous)) }

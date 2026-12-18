@@ -101,15 +101,22 @@ final class WeeklyPrepStore {
         setDishes(dishes, now: context.now, calendar: context.calendar)
     }
 
-    /// Last week's dishes to plan again, when there are any to offer
-    /// (see `WeeklyPrepEngine.lastWeekDishes`).
-    func lastWeekDishes(now: Date = .now, calendar: Calendar = .current) -> [PrepDish]? {
-        WeeklyPrepEngine.lastWeekDishes(for: now, in: plans, recipes: recipes, calendar: calendar)
+    /// Last week's dishes to plan again, as many as this week holds
+    /// (`dishLimit`), when there are any to offer (see
+    /// `WeeklyPrepEngine.lastWeekDishes`).
+    func lastWeekDishes(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) -> [PrepDish]? {
+        WeeklyPrepEngine.lastWeekDishes(
+            for: now,
+            in: plans,
+            recipes: recipes,
+            limit: dishLimit(schedule: schedule, now: now, calendar: calendar),
+            calendar: calendar
+        )
     }
 
     /// "Same as last week": this week gets last week's dishes and servings.
-    func repeatLastWeek(now: Date = .now, calendar: Calendar = .current) {
-        guard let dishes = lastWeekDishes(now: now, calendar: calendar) else { return }
+    func repeatLastWeek(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) {
+        guard let dishes = lastWeekDishes(schedule: schedule, now: now, calendar: calendar) else { return }
         setDishes(dishes, now: now, calendar: calendar)
     }
 

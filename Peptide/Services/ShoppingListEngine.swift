@@ -400,6 +400,9 @@ enum ShoppingListEngine {
                 !$0.isChecked && $0.origin == entry.origin && mergeKey($0) == mergeKey(entry)
             }) {
                 result[index].quantity += entry.quantity
+                if let covered = entry.coveredByHome {
+                    result[index].coveredByHome = (result[index].coveredByHome ?? ShoppingQuantity()) + covered
+                }
             } else {
                 result.append(entry)
             }
@@ -408,11 +411,13 @@ enum ShoppingListEngine {
     }
 
     /// `new` less what is at home (`held`, by recipe key) beyond what
-    /// unticked entries on the list already count on. Only an entry whose
-    /// name is exactly a recipe ingredient's is matched, since buying less
-    /// on a near match risks coming home short; and only grams against
-    /// grams, millilitres against millilitres. An entry the fridge covers
-    /// in full is left out, one it covers in part keeps the rest.
+    /// unticked entries on the list already took from it (`coveredByHome`;
+    /// an entry's own quantity is what is still to buy, so it claims
+    /// nothing). Only an entry whose name is exactly a recipe ingredient's
+    /// is matched, since buying less on a near match risks coming home
+    /// short; and only grams against grams, millilitres against
+    /// millilitres. An entry the fridge covers in full is left out, one it
+    /// covers in part keeps the rest and records what the fridge took.
     static func subtractingHeld(
         _ new: [ShoppingEntry],
         held: [String: ShoppingQuantity],
@@ -422,8 +427,8 @@ enum ShoppingListEngine {
         guard !held.isEmpty else { return new }
         var left = held
         for entry in listed where !entry.isChecked {
-            guard let key = entry.pantryKey, let have = left[key] else { continue }
-            left[key] = measured(have, less: entry.quantity)
+            guard let key = entry.pantryKey, let have = left[key], let covered = entry.coveredByHome else { continue }
+            left[key] = measured(have, less: covered)
         }
         return new.compactMap { entry -> ShoppingEntry? in
             guard let key = entry.pantryKey, let have = left[key],
@@ -436,6 +441,7 @@ enum ShoppingListEngine {
             guard !rest.isEmpty || wanted.isEmpty else { return nil }
             var updated = entry
             updated.quantity = rest
+            updated.coveredByHome = measured(wanted, less: rest)
             return updated
         }
     }

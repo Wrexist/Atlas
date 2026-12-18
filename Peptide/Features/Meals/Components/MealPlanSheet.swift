@@ -183,7 +183,12 @@ struct MealPlanSheet: View {
         let now = Date()
         let prep = WeeklyPrepStore.shared
         let boxLunches = WeeklyPrepEngine.lunchesCovered(
-            by: prep.boxes, recipes: prep.recipes, days: days, now: now, calendar: .current
+            by: prep.boxes,
+            recipes: prep.recipes,
+            days: days,
+            schedule: dataStore.profile.workSchedule?.planning(.prep),
+            now: now,
+            calendar: .current
         )
         let items = GroceryListEngine.ingredients(from: plan, days: days, boxLunches: boxLunches, locale: locale).map {
             (name: $0.name, quantity: ShoppingQuantity(amount: $0.amount, unit: $0.unit))

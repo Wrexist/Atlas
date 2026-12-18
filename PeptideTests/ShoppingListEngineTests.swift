@@ -299,13 +299,24 @@ final class ShoppingListEngineTests: XCTestCase {
         XCTAssertEqual(needed.map(\.quantity), [ShoppingQuantity(millilitres: 500)])
     }
 
-    func test_subtractingHeld_fridgeAlreadyCountedOnByTheList_isNotCountedTwice() {
+    func test_subtractingHeld_fridgeAlreadyTakenByTheList_isNotCountedTwice() {
+        var listed = entry("Kycklingbröst", key: "chicken breast", grams: 100, origin: .mealPlan)
+        listed.coveredByHome = ShoppingQuantity(grams: 400)
+        let new = [entry("Kycklingbröst", key: "chicken breast", grams: 300, origin: .mealPlan)]
+
+        let needed = Engine.subtractingHeld(new, held: ["chicken breast": ShoppingQuantity(grams: 500)], listed: [listed], ingredients: homeIngredients)
+
+        XCTAssertEqual(needed.map(\.quantity), [ShoppingQuantity(grams: 200)])
+        XCTAssertEqual(needed.map(\.coveredByHome), [ShoppingQuantity(grams: 100)])
+    }
+
+    func test_subtractingHeld_listedWithoutLookingAtHome_claimsNoFridgeStock() {
         let listed = [entry("Chicken breast", key: "chicken breast", grams: 400, origin: .weeklyPrep(weekStart: week))]
         let new = [entry("Kycklingbröst", key: "chicken breast", grams: 300, origin: .mealPlan)]
 
         let needed = Engine.subtractingHeld(new, held: ["chicken breast": ShoppingQuantity(grams: 500)], listed: listed, ingredients: homeIngredients)
 
-        XCTAssertEqual(needed.map(\.quantity), [ShoppingQuantity(grams: 200)])
+        XCTAssertTrue(needed.isEmpty)
     }
 
     func test_subtractingHeld_nearMatchOrOtherMeasure_isLeftAsAsked() {
@@ -356,6 +367,19 @@ final class ShoppingListStoreTests: XCTestCase {
 
         store.add([(name: "Kycklingbröst", quantity: ShoppingQuantity(grams: 900))], origin: .mealPlan, held: held, ingredients: ingredients)
         XCTAssertEqual(store.entries.map(\.quantity), [ShoppingQuantity(grams: 400)])
+    }
+
+    func test_add_samePlanTwice_buysTheSecondNeedInFull() {
+        let (store, _) = makeStore()
+        let held = ["chicken breast": ShoppingQuantity(grams: 500)]
+        let plan = [(name: "Kycklingbröst", quantity: ShoppingQuantity(grams: 900))]
+
+        store.add(plan, origin: .mealPlan, held: held, ingredients: ingredients)
+        XCTAssertEqual(store.entries.map(\.quantity), [ShoppingQuantity(grams: 400)])
+
+        store.add(plan, origin: .mealPlan, held: held, ingredients: ingredients)
+        XCTAssertEqual(store.entries.map(\.quantity), [ShoppingQuantity(grams: 1300)])
+        XCTAssertEqual(store.entries.map(\.coveredByHome), [ShoppingQuantity(grams: 500)])
     }
 
     func test_finishTrip_emptiesTheBasketAndPutBackUndoesIt() {
