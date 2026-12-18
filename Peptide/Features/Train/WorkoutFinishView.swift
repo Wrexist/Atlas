@@ -185,10 +185,13 @@ struct WorkoutFinishView: View {
     }
 
     /// Protein still to eat today, as the Now card counts it; nil without
-    /// a target or once it's nearly met.
+    /// a target, once it's nearly met, or before anything is logged today:
+    /// someone who doesn't log food would only see the whole target.
     private var proteinLeftToday: Int? {
+        let eaten = dataStore.consumption()
+        guard eaten.caloriesKcal > 0 || eaten.proteinG > 0 else { return nil }
         let target = dataStore.profile.nutritionTargets?.proteinG
-        return NowActionEngine.proteinLeft(target.map { max(0, $0 - dataStore.consumption().proteinG) })
+        return NowActionEngine.proteinLeft(target.map { max(0, $0 - eaten.proteinG) })
     }
 
     /// The week count only reads as "this week" when the recap charts the

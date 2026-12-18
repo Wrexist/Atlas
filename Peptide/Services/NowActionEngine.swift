@@ -328,6 +328,8 @@ enum NowActionEngine {
 
         let meals = TodayChecklistEngine.countableMeals.filter(input.countedMeals.contains)
         var mealsLeft = 0
+        // The earliest meal due now: protein after a workout waits behind it.
+        var dueMealMinute: Int?
         for meal in meals where !input.loggedMeals.contains(meal) {
             let planned = meal == .breakfast
                 ? breakfastMinute
@@ -342,6 +344,7 @@ enum NowActionEngine {
             let beforeDose = meal == .breakfast && morningDose != nil
             let box = meal == .breakfast ? nil : input.box
             let useFirst = meal == .breakfast || box != nil ? nil : input.useFirst
+            if now >= planned - leadMinutes { dueMealMinute = min(dueMealMinute ?? planned, planned) }
             add(
                 .meal(meal, box: box, beforeDose: beforeDose, useFirst: useFirst),
                 planned: planned, dueFrom: planned - leadMinutes
@@ -408,7 +411,10 @@ enum NowActionEngine {
         if let grams = proteinLeft(input.proteinRemainingG), input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
             if let ended = input.workoutEndedMinute, now >= ended, now < ended + afterWorkoutMinutes {
-                add(.protein(grams: grams, perMeal: perMeal, afterWorkout: true), planned: nil, dueFrom: ended, sortMinute: ended)
+                add(
+                    .protein(grams: grams, perMeal: perMeal, afterWorkout: true),
+                    planned: nil, dueFrom: ended, sortMinute: max(ended, dueMealMinute ?? ended)
+                )
             } else if now >= afternoonStart {
                 add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
             }

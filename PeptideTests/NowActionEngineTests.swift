@@ -469,6 +469,29 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(afternoon?.isDue, false)
     }
 
+    func test_breakfastDueAfterWorkout_breakfastBeforeProtein() {
+        var input = day(checkedIn: true, weighedIn: true, trained: true, protein: 120)
+        input.workoutEndedMinute = at(8)
+
+        XCTAssertEqual(kinds(input, at(8, 15)).prefix(2), [
+            .meal(.breakfast, box: nil, beforeDose: false), .protein(grams: 120, perMeal: 40, afterWorkout: true),
+        ])
+    }
+
+    func test_belowMinimumAfterWorkout_noEarlyRow() {
+        var input = day(checkedIn: true, weighedIn: true, trained: true, protein: NowActionEngine.proteinMinimumG - 1)
+        input.workoutEndedMinute = at(7)
+
+        XCTAssertFalse(hasProtein(input, at(7, 15)))
+    }
+
+    func test_noProteinTargetAfterWorkout_noRow() {
+        var input = day(checkedIn: true, weighedIn: true, trained: true, protein: nil)
+        input.workoutEndedMinute = at(7)
+
+        XCTAssertFalse(hasProtein(input, at(7, 15)))
+    }
+
     func test_waterLast() {
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 40, waterDone: false)
         XCTAssertEqual(kinds(input, at(19)), [

@@ -87,8 +87,11 @@ enum NowInputReader {
         result.carryOver = CarryOverNote.text(on: now)
         // A Watch gym workout only Health has carries no end time here
         // (see `DataStore.trainedInHealth`), so it keeps the usual protein time.
-        let sessionEnds = SwiftDataRepository.shared
-            .loadWorkoutSessions(startedBetween: TodayDayEngine.dayRange(for: now))
+        // Newest first, from yesterday's start: a session begun before
+        // midnight that ended today counts.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: now)) ?? now
+        let sessionEnds = dataStore.finishedWorkoutHistory()
+            .prefix(while: { $0.startedAt >= yesterday })
             .compactMap(\.finishedAt)
         result.workoutEndedMinute = NowInputEngine.workoutEndedMinute(
             sessionEnds + (dataStore.recentRunsAndRides ?? []).map(\.end),

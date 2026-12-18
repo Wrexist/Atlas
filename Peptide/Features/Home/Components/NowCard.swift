@@ -422,7 +422,9 @@ extension NowActionEngine.Kind {
             String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
         case .habit(_, _, true):
             String(localized: "Log it in Habits", comment: "Today Now card — detail under a habit with a daily count, which a tap opens Habits to log")
-        case .protein(_, _, true):
+        case .protein(_, let perMeal?, true):
+            String(localized: "You trained today. A meal with about \(perMeal) g fits now.", comment: "Today Now card — detail under protein left, after today's workout: the protein left split over the meals still open. The value is grams. Never name a time window.")
+        case .protein(_, nil, true):
             String(localized: "You trained today. A protein-rich meal fits now.", comment: "Today Now card — detail under protein left, after today's workout. Never name a time window.")
         case .protein(_, let perMeal?, _):
             String(localized: "About \(perMeal) g at each meal left today", comment: "Today Now card — detail under protein left: the remaining protein split over the meals still open. The value is grams.")
