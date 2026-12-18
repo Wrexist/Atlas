@@ -535,6 +535,17 @@
         }
       }
     },
+    "+%lld to %lld: do the check-in": {
+      "comment": "Today's wins nudge in the evening, e.g. +3 to 70: do the check-in",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: gör incheckningen"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -912,6 +923,16 @@
         }
       }
     },
+    "Make the check-in easier: do it at the same time each day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör incheckningen lättare: gör den vid samma tid varje dag."
+          }
+        }
+      }
+    },
     "Medication and fasting alerts don't count. Evenings from 17:00 ring at most 3 times, or half the limit, though meals, workouts, weigh-ins, bedtime and your own reminders always ring. The day's close joins bedtime when that's near. Past the limit, the close, supplements and habits ring with another reminder, food alerts ring later when they can and the energy dip alert stays quiet.": {
       "localizations": {
         "sv": {
@@ -1278,6 +1299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vad vill du nå?"
+          }
+        }
+      }
+    },
+    "When you sit down to breakfast tomorrow, do the check-in.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du sätter dig vid frukosten i morgon, gör incheckningen."
           }
         }
       }

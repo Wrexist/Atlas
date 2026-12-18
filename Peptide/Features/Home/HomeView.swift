@@ -1970,7 +1970,22 @@ struct HomeView: View {
         input.habitsDone = habits.doneCount
         input.dosesDue = doses.count
         input.dosesDone = doses.filter(\.completed).count
+        input.checkIn = checkInState(on: day, input: input)
         return input
+    }
+
+    /// The check-in as the minimum day judges it, from facts already
+    /// read; `.unmeasured` when the user's minimum doesn't include it.
+    private func checkInState(on day: Date, input: DayScoreEngine.Input) -> MinimumDayEngine.PartState {
+        guard dataStore.minimumDay.parts.contains(.checkIn) else { return .unmeasured }
+        let facts = MinimumDayEngine.DayInput(
+            mealsLogged: input.mealsLogged,
+            proteinG: input.proteinEatenG,
+            proteinTargetG: input.proteinTargetG,
+            steps: input.steps,
+            checkedIn: dataStore.outcome(for: day) != nil
+        )
+        return MinimumDayEngine.state(of: .checkIn, in: facts)
     }
 
     /// Last night's sleep start against the bedtime picked at its close.
