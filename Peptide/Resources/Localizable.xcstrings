@@ -802,6 +802,16 @@
         }
       }
     },
+    "Caffeine after %@ can make sleep lighter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koffein efter %@ kan göra sömnen lättare."
+          }
+        }
+      }
+    },
     "Calisthenics": {
       "localizations": {
         "sv": {
@@ -1329,6 +1339,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "You had caffeine after %@ yesterday.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du fick i dig koffein efter %@ igår."
+          }
+        }
+      }
+    },
+    "You logged alcohol last night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du loggade alkohol igår kväll."
           }
         }
       }

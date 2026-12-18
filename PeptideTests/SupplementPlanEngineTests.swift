@@ -172,4 +172,49 @@ final class SupplementPlanEngineTests: XCTestCase {
         schedule.isEnabled = true
         XCTAssertEqual(SupplementPlanEngine.bedtime(work: schedule, beforeWorkday: true), 23 * 60)
     }
+
+    // MARK: - Caffeine cut-off
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 2025-12-15 00:00 UTC.
+    private let day = Date(timeIntervalSince1970: 1_765_756_800)
+
+    private func caffeine(at minute: Int) -> Supplement {
+        Supplement(name: "Caffeine", dose: "200 mg", minuteOfDay: minute, catalogID: "caffeine")
+    }
+
+    func test_caffeineCutoff_preWorkoutAfterCutoff_givesCutoff() {
+        // Bed at 23:00: a usual cup after 14:30 still leaves enough at bedtime.
+        let cutoff = SupplementPlanEngine.caffeineCutoff(for: caffeine(at: 17 * 60 + 15), bedtime: 23 * 60, on: day, calendar: utc)
+        XCTAssertEqual(cutoff, day.addingTimeInterval((14 * 60 + 30) * 60))
+    }
+
+    func test_caffeineCutoff_morningDose_isInTime() {
+        XCTAssertNil(SupplementPlanEngine.caffeineCutoff(for: caffeine(at: 9 * 60), bedtime: 23 * 60, on: day, calendar: utc))
+    }
+
+    func test_caffeineCutoff_bedtimeAfterMidnight_movesCutoffLater() {
+        let cutoff = SupplementPlanEngine.caffeineCutoff(for: caffeine(at: 17 * 60), bedtime: 24 * 60 + 30, on: day, calendar: utc)
+        XCTAssertEqual(cutoff, day.addingTimeInterval(16 * 3600))
+    }
+
+    func test_caffeineCutoff_withoutCaffeine_staysQuiet() {
+        let creatine = Supplement(name: "Creatine", dose: "5 g", minuteOfDay: 17 * 60 + 15, catalogID: "creatine")
+        XCTAssertNil(SupplementPlanEngine.caffeineCutoff(for: creatine, bedtime: 23 * 60, on: day, calendar: utc))
+    }
+
+    func test_markingLateCaffeine_takenRow_isLeftAlone() {
+        let rows = [
+            SupplementEngine.Row(supplement: caffeine(at: 17 * 60 + 15), isTaken: true),
+            SupplementEngine.Row(supplement: caffeine(at: 18 * 60), isTaken: false),
+        ]
+        let marked = SupplementPlanEngine.markingLateCaffeine(rows, work: nil, closed: nil, on: day, calendar: utc)
+        XCTAssertNil(marked[0].caffeineCutoff)
+        XCTAssertEqual(marked[1].caffeineCutoff, day.addingTimeInterval((14 * 60 + 30) * 60))
+    }
 }

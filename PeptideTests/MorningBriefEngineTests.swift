@@ -165,6 +165,132 @@ final class MorningBriefEngineTests: XCTestCase {
         XCTAssertNil(MorningBriefEngine.bodySentence(.init(hrv: 0.9, sleep: 1, rhr: nil)))
     }
 
+    // MARK: - Evening before
+
+    private func evening(
+        night: SleepScoreEngine.Night,
+        alcohol: [AlcoholEngine.Dose] = [],
+        caffeine: [CaffeineEngine.Dose] = []
+    ) -> String? {
+        MorningBriefEngine.paragraph(.init(
+            now: at(8),
+            lastNight: night,
+            sleepTargetHours: 8,
+            recovery: nil,
+            advice: nil,
+            alcohol: alcohol,
+            caffeine: caffeine
+        ), calendar: calendar)
+    }
+
+    func test_eveningReasons_drinkStillClearingAtOnset_namesAlcohol() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let drinks = [AlcoholEngine.Dose(date: at(23, day: 14), grams: 14)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: drinks, caffeine: []), [.alcohol])
+    }
+
+    func test_eveningReasons_oneDrinkClearedBeforeSleep_staysQuiet() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let drinks = [AlcoholEngine.Dose(date: at(17, day: 14), grams: 12)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: drinks, caffeine: []), [])
+    }
+
+    func test_eveningReasons_coffeeAfterCutoff_namesTheCutoff() {
+        // Onset 00:10: a usual cup after 15:45 still leaves enough at bedtime.
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let coffee = [CaffeineEngine.Dose(date: at(17, day: 14), milligrams: 90)]
+        XCTAssertEqual(
+            MorningBriefEngine.eveningReasons(short, alcohol: [], caffeine: coffee),
+            [.lateCaffeine(cutoff: at(15, 45, day: 14))]
+        )
+    }
+
+    func test_eveningReasons_coffeeBeforeCutoff_staysQuiet() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let coffee = [CaffeineEngine.Dose(date: at(13, day: 14), milligrams: 90)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: [], caffeine: coffee), [])
+    }
+
+    func test_eveningReasons_drinkAfterOnset_isIgnored() {
+        // Onset 00:10. With the 00:20 drink counted, the evening's 21 g
+        // would still be clearing at onset; the 23:00 drink alone is not.
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let drinks = [AlcoholEngine.Dose(date: at(23, day: 14), grams: 7),
+                      AlcoholEngine.Dose(date: at(0, 20), grams: 14)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: drinks, caffeine: []), [])
+    }
+
+    func test_eveningReasons_awakeBeforeFallingAsleep_judgesFromOnset() {
+        // In bed 23:00, asleep 00:30: a drink at 23:45 came before sleep.
+        let start = at(23, day: 14)
+        let onset = at(0, 30)
+        var lateOnset = SleepScoreEngine.Night(
+            start: start, end: at(7), deep: 3600, core: 4 * 3600, rem: 3600 + 30 * 60, unspecified: 0, awake: 90 * 60
+        )
+        lateOnset.awakeSpans = [DateInterval(start: start, end: onset)]
+        let drinks = [AlcoholEngine.Dose(date: at(23, 45, day: 14), grams: 14)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(lateOnset, alcohol: drinks, caffeine: []), [.alcohol])
+    }
+
+    func test_eveningReasons_alcoholAndLateCoffee_namesAlcoholFirst() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        XCTAssertEqual(
+            MorningBriefEngine.eveningReasons(
+                short,
+                alcohol: [.init(date: at(23, day: 14), grams: 14)],
+                caffeine: [.init(date: at(17, day: 14), milligrams: 90)]
+            ),
+            [.alcohol, .lateCaffeine(cutoff: at(15, 45, day: 14))]
+        )
+    }
+
+    func test_paragraph_alcoholAndLateCoffee_alcoholSentenceComesFirst() {
+        let text = evening(night: night(endingAt: at(7), asleepMinutes: 400),
+                           alcohol: [.init(date: at(23, day: 14), grams: 14)],
+                           caffeine: [.init(date: at(17, day: 14), milligrams: 90)]) ?? ""
+        let alcohol = text.range(of: "You logged alcohol last night.")
+        let caffeine = text.range(of: "You had caffeine after")
+        XCTAssertNotNil(alcohol)
+        XCTAssertNotNil(caffeine)
+        if let alcohol, let caffeine {
+            XCTAssertLessThan(alcohol.lowerBound, caffeine.lowerBound)
+        }
+    }
+
+    func test_paragraph_daySleep_namesNoEvening() {
+        // Woke 14:00 after a night shift, short: no "last night" to name.
+        let daySleep = night(endingAt: at(14), asleepMinutes: 300)
+        let text = MorningBriefEngine.paragraph(.init(
+            now: at(15),
+            lastNight: daySleep,
+            sleepTargetHours: 8,
+            recovery: nil,
+            advice: nil,
+            alcohol: [.init(date: at(7), grams: 14)]
+        ), calendar: calendar)
+        XCTAssertNotNil(text)
+        XCTAssertFalse(text?.contains("alcohol") ?? true)
+    }
+
+    func test_paragraph_alcoholBeforeShortNight_namesIt() {
+        let text = evening(night: night(endingAt: at(7), asleepMinutes: 400), alcohol: [.init(date: at(23, day: 14), grams: 14)])
+        XCTAssertTrue(text?.contains("You logged alcohol last night.") ?? false)
+    }
+
+    func test_paragraph_alcoholBeforeRestlessNight_namesIt() {
+        let restless = night(endingAt: at(7), asleepMinutes: 470, awakeMinutes: 60)
+        let text = evening(night: restless, alcohol: [.init(date: at(21, 30, day: 14), grams: 14)])
+        XCTAssertTrue(text?.contains("You logged alcohol last night.") ?? false)
+    }
+
+    func test_paragraph_alcoholBeforeGoodNight_staysQuiet() {
+        let good = night(endingAt: at(7), asleepMinutes: 480)
+        let text = evening(night: good, alcohol: [.init(date: at(22, day: 14), grams: 14)],
+                           caffeine: [.init(date: at(17, day: 14), milligrams: 90)])
+        XCTAssertFalse(text?.contains("alcohol") ?? true)
+        XCTAssertFalse(text?.contains("caffeine") ?? true)
+    }
+
     // MARK: - Duration
 
     func test_duration_roundsToFiveMinutes() {

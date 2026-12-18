@@ -355,7 +355,7 @@ struct HomeView: View {
             workoutsThisWeek: TrainingWeekEngine.trainedDaysThisWeek(weekSessions),
             workoutSummary: workoutSummary,
             checklist: checklist,
-            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
+            supplements: supplementRows(on: reference, isToday: isViewingToday),
             now: nowInput,
             tomorrow: tomorrow,
             missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
@@ -369,6 +369,16 @@ struct HomeView: View {
         // The lock screen gets the same plan, ahead for the rest of the day.
         if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
+    }
+
+    /// The day's supplements; today's carry the caffeine cut-off on any
+    /// set too late for tonight's sleep.
+    private func supplementRows(on day: Date, isToday: Bool) -> [SupplementEngine.Row] {
+        let rows = SupplementEngine.rows(dataStore.profile.supplements, on: day, calendar: .current)
+        guard isToday else { return rows }
+        return SupplementPlanEngine.markingLateCaffeine(
+            rows, work: dataStore.profile.workSchedule, closed: EveningClose.closed(on: day), on: day, calendar: .current
+        )
     }
 
     private func refreshWeeklyCheckIn() {
@@ -2487,14 +2497,35 @@ struct HomeView: View {
         }
         // The capture runs at any hour, so it reads a demo morning.
         let demo = ScreenshotMode.shared.isEnabled ? MorningBriefEngine.demoMorning(on: Date()) : nil
+        let night = demo?.night ?? recentNights.last
+        let evening = demo == nil ? night.map { eveningLogs(before: $0) } : nil
         return MorningBriefEngine.paragraph(.init(
             now: demo?.now ?? Date(),
-            lastNight: demo?.night ?? recentNights.last,
+            lastNight: night,
             sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
             recovery: heroSnapshot.recoveryComponents,
             advice: message.body,
-            advicePushes: message.kind == .strongRecovery
+            advicePushes: message.kind == .strongRecovery,
+            alcohol: evening?.alcohol ?? [],
+            caffeine: evening?.caffeine ?? []
         ))
+    }
+
+    /// Alcohol and caffeine logged in the app in the hours before `night`:
+    /// drinks from meals, and caffeine supplements checked off the day
+    /// before waking. The day before waking is the evening only for a
+    /// night sleep; the brief names nothing after a day sleep. Health's
+    /// drinks aren't read here: the brief is built synchronously and no
+    /// Health alcohol is loaded on this screen.
+    private func eveningLogs(before night: SleepScoreEngine.Night) -> (alcohol: [AlcoholEngine.Dose], caffeine: [CaffeineEngine.Dose]) {
+        let profile = dataStore.profile
+        let since = night.start.addingTimeInterval(-StressEngine.alcoholLookback)
+        let entries = profile.mealHistory.filter { $0.date >= since && $0.date < night.end }
+        let dayBefore = Calendar.current.date(byAdding: .day, value: -1, to: night.end) ?? night.end
+        return (
+            alcohol: entries.flatMap(Self.drinkAlcohol),
+            caffeine: CaffeineEngine.merged([Self.supplementCaffeine(profile.supplements, on: dayBefore), entries.flatMap(Self.drinkCaffeine)])
+        )
     }
 
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
@@ -2610,7 +2641,7 @@ struct HomeView: View {
             age: profile.bodyMetrics.age,
             activeWorkoutStart: sessionService.activeSession?.startedAt,
             caffeine: [
-                Self.supplementCaffeine(profile.supplements, now: now),
+                Self.supplementCaffeine(profile.supplements, on: now),
                 profile.mealHistory.filter { $0.date >= since }.flatMap(Self.drinkCaffeine),
             ],
             caffeineWeek: profile.mealHistory.filter { $0.date >= weekAgo && $0.date < today }.flatMap(Self.drinkCaffeine),
@@ -2667,14 +2698,17 @@ struct HomeView: View {
         )
     }
 
-    /// Caffeine supplements checked off today, at the time they were.
-    private static func supplementCaffeine(_ supplements: [Supplement], now: Date) -> [CaffeineEngine.Dose] {
+    /// Caffeine supplements checked off on `day` and not since, at the
+    /// time they were. `takenMinutes` keeps no day per sample, so a dose
+    /// on `day` is only known while it's the newest check-off: one taken
+    /// again the next morning hides the evening before's.
+    private static func supplementCaffeine(_ supplements: [Supplement], on day: Date) -> [CaffeineEngine.Dose] {
         let calendar = Calendar.current
-        let today = SupplementEngine.dayKey(for: now, calendar: calendar)
+        let key = SupplementEngine.dayKey(for: day, calendar: calendar)
         return supplements.compactMap { supplement in
-            guard supplement.latestTakenDay == today, let minute = supplement.takenMinutes?.last,
+            guard supplement.latestTakenDay == key, let minute = supplement.takenMinutes?.last,
                   let milligrams = SupplementLabelEngine.amounts(in: supplement).first(where: { $0.id == "caffeine" })?.amount,
-                  let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: now)
+                  let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day)
             else { return nil }
             return CaffeineEngine.Dose(date: date, milligrams: milligrams)
         }
