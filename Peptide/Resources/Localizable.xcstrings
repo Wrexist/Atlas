@@ -802,6 +802,16 @@
         }
       }
     },
+    "Caffeine after %@ can make sleep lighter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koffein efter %@ kan göra sömnen lättare."
+          }
+        }
+      }
+    },
     "Calisthenics": {
       "localizations": {
         "sv": {

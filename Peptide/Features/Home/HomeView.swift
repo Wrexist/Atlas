@@ -355,7 +355,7 @@ struct HomeView: View {
             workoutsThisWeek: TrainingWeekEngine.trainedDaysThisWeek(weekSessions),
             workoutSummary: workoutSummary,
             checklist: checklist,
-            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
+            supplements: supplementRows(on: reference, isToday: isViewingToday),
             now: nowInput,
             tomorrow: tomorrow,
             missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : [],
@@ -369,6 +369,16 @@ struct HomeView: View {
         // The lock screen gets the same plan, ahead for the rest of the day.
         if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
+    }
+
+    /// The day's supplements; today's carry the caffeine cut-off on any
+    /// set too late for tonight's sleep.
+    private func supplementRows(on day: Date, isToday: Bool) -> [SupplementEngine.Row] {
+        let rows = SupplementEngine.rows(dataStore.profile.supplements, on: day, calendar: .current)
+        guard isToday else { return rows }
+        return SupplementPlanEngine.markingLateCaffeine(
+            rows, work: dataStore.profile.workSchedule, closed: EveningClose.closed(on: day), on: day, calendar: .current
+        )
     }
 
     private func refreshWeeklyCheckIn() {

@@ -15,7 +15,11 @@ struct MealsSupplementsCard: View {
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
     private var rows: [SupplementEngine.Row] {
-        SupplementEngine.rows(dataStore.profile.supplements, on: day, calendar: .current)
+        let rows = SupplementEngine.rows(dataStore.profile.supplements, on: day, calendar: .current)
+        guard isToday else { return rows }
+        return SupplementPlanEngine.markingLateCaffeine(
+            rows, work: dataStore.profile.workSchedule, closed: EveningClose.closed(on: day), on: day, calendar: .current
+        )
     }
 
     var body: some View {

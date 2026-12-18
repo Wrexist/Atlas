@@ -95,6 +95,41 @@ enum SupplementPlanEngine {
         closed?.bedtimeMinute ?? BedtimeReminderEngine.plannedBedtime(work: work, evening: now, calendar: calendar)
     }
 
+    /// The cut-off a supplement with caffeine is set past: the latest a
+    /// usual coffee still leaves sleep alone (`CaffeineEngine.lastCup`)
+    /// before `bedtime`, minutes after `day`'s midnight (past 1440 is
+    /// after it). Nil without caffeine or a time, or when it's in time.
+    static func caffeineCutoff(for supplement: Supplement, bedtime: Int, on day: Date, calendar: Calendar) -> Date? {
+        guard let minute = supplement.minuteOfDay,
+              SupplementLabelEngine.amounts(in: supplement).contains(where: { $0.id == "caffeine" && $0.amount > 0 })
+        else { return nil }
+        let midnight = calendar.startOfDay(for: day)
+        guard let bed = calendar.date(byAdding: .minute, value: bedtime, to: midnight),
+              let taken = calendar.date(byAdding: .minute, value: minute, to: midnight),
+              let cutoff = CaffeineEngine.lastCup([], now: midnight, bedtime: bed),
+              taken > cutoff
+        else { return nil }
+        return cutoff
+    }
+
+    /// `rows` for `day` with the caffeine cut-off on each one not taken
+    /// yet and set past it, against tonight's bedtime, else 23:00.
+    static func markingLateCaffeine(
+        _ rows: [SupplementEngine.Row],
+        work: WorkSchedule?,
+        closed: EveningClose?,
+        on day: Date,
+        calendar: Calendar
+    ) -> [SupplementEngine.Row] {
+        let tonight = bedtime(work: work, tonight: day, calendar: calendar, closed: closed) ?? DayRingEngine.defaultBedtime
+        return rows.map { row in
+            guard !row.isTaken else { return row }
+            var marked = row
+            marked.caffeineCutoff = caffeineCutoff(for: row.supplement, bedtime: tonight, on: day, calendar: calendar)
+            return marked
+        }
+    }
+
     struct Clash: Identifiable, Equatable, Sendable {
         let first: Supplement
         let second: Supplement

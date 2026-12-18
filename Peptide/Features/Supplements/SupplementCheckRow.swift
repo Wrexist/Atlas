@@ -63,6 +63,11 @@ struct SupplementCheckRow: View {
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                 }
+                if let cutoff = row.caffeineCutoff {
+                    Text("Caffeine after \(cutoff.formatted(date: .omitted, time: .shortened)) can make sleep lighter.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
             }
 
             Spacer(minLength: Spacing.sm)

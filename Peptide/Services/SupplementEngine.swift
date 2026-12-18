@@ -15,6 +15,9 @@ enum SupplementEngine {
     struct Row: Identifiable, Equatable, Sendable {
         let supplement: Supplement
         let isTaken: Bool
+        /// Set when it has caffeine and its time is past the cut-off for
+        /// tonight's sleep; see `SupplementPlanEngine.markingLateCaffeine`.
+        var caffeineCutoff: Date?
         var id: UUID { supplement.id }
     }
 
