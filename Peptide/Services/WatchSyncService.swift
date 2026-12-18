@@ -162,11 +162,11 @@ final class WatchSyncService: NSObject {
 
     /// Replaces the routines and lifts the Watch can start on its own.
     /// Skipped when nothing changed; otherwise the last snapshot goes out
-    /// again carrying it.
-    func updateTrainingCatalog(_ catalog: WatchTrainingCatalog) {
+    /// again carrying it, or, without `republishes`, the next one pushed.
+    func updateTrainingCatalog(_ catalog: WatchTrainingCatalog, republishes: Bool = true) {
         guard catalog != trainingCatalog else { return }
         trainingCatalog = catalog
-        republishLatest()
+        if republishes { republishLatest() }
     }
 
     /// Sends the last snapshot again, restamped, so a change every push

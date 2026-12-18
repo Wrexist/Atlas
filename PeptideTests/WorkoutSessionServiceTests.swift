@@ -953,6 +953,50 @@ final class WorkoutSessionServiceTests: XCTestCase {
                        "85 % of the last load (100) on the step, two of three sets")
     }
 
+    func test_seeded_firstWeekBack_matchesWhatStartWorkoutOpens() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([SetEntry(index: 1, weightKg: 100, reps: 8, completed: true)], weeksAgo: 3, before: now)
+        service.invalidatePreviousSetCache()
+        let routine = Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 3, targetReps: 8),
+        ])
+        let entry = try XCTUnwrap(RoutineSeedEngine.sessionExercises(for: routine, previousSet: { self.service.lastCompletedSet(forExerciseID: $0) }).first)
+
+        let adjustment = service.upcomingAdjustment(now: now)
+        let seeded = service.seeded(entry, routine: routine, adjustment: adjustment)
+        let started = service.startWorkout(routine: routine, now: now)
+
+        XCTAssertEqual(adjustment, .returnFirstWeek)
+        XCTAssertEqual(seeded.sets.map(\.weightKg), [85, 85])
+        XCTAssertEqual(seeded.sets.map(\.weightKg), started.exercises[0].sets.map(\.weightKg))
+        XCTAssertEqual(seeded.sets.map(\.reps), started.exercises[0].sets.map(\.reps))
+    }
+
+    func test_seeded_usualDay_takesTheProgressionStepLikeStartWorkout() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([SetEntry(index: 1, weightKg: 100, reps: 8, completed: true)], weeksAgo: 1, before: now)
+        service.invalidatePreviousSetCache()
+        let routine = Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 3, targetReps: 8),
+        ])
+        let entry = try XCTUnwrap(RoutineSeedEngine.sessionExercises(for: routine, previousSet: { self.service.lastCompletedSet(forExerciseID: $0) }).first)
+
+        let adjustment = service.upcomingAdjustment(now: now)
+        let seeded = service.seeded(entry, routine: routine, adjustment: adjustment)
+        let started = service.startWorkout(routine: routine, now: now)
+
+        XCTAssertNil(adjustment)
+        XCTAssertEqual(seeded.sets.count, 3)
+        XCTAssertGreaterThan(seeded.sets.first?.weightKg ?? 0, 100, "A step up from the last set, not a repeat")
+        XCTAssertEqual(seeded.sets.map(\.weightKg), started.exercises[0].sets.map(\.weightKg))
+    }
+
     func test_useNormalInFirstWeekBack_restoresTheTrimmedSets() throws {
         let saved = DataStore.current
         DataStore.current = nil
