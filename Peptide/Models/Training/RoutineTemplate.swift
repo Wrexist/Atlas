@@ -117,4 +117,25 @@ struct RoutineTemplate: Identifiable, Sendable {
             ]
         ),
     ]
+
+    /// The base lifts with "Record reps" on, to collect motion with a
+    /// known answer: every set's logged reps. Three sets each fits the
+    /// Watch's one-hour stay-awake window. Not a starter: offered only on
+    /// the rep-recording screen.
+    static let repTest = RoutineTemplate(
+        id: "rep-test",
+        name: String(localized: "Rep test"),
+        summary: String(localized: "Base lifts for tuning automatic rep counting"),
+        symbolName: "applewatch",
+        slots: [
+            Slot(exerciseID: "Barbell_Squat", sets: 3, reps: 8),
+            Slot(exerciseID: "Barbell_Bench_Press_-_Medium_Grip", sets: 3, reps: 8),
+            Slot(exerciseID: "Barbell_Deadlift", sets: 3, reps: 5),
+            Slot(exerciseID: "Standing_Military_Press", sets: 3, reps: 8),
+            Slot(exerciseID: "Bent_Over_Barbell_Row", sets: 3, reps: 8),
+            Slot(exerciseID: "Wide-Grip_Lat_Pulldown", sets: 3, reps: 10),
+            Slot(exerciseID: "Chin-Up", sets: 3, reps: 6),
+            Slot(exerciseID: "Dumbbell_Bicep_Curl", sets: 3, reps: 10),
+        ]
+    )
 }

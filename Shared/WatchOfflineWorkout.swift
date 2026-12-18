@@ -108,7 +108,7 @@ struct WatchOfflineWorkout: Codable, Hashable, Identifiable, Sendable {
                 completed: false, isWarmup: false, logsReps: true, measurement: lift.measurement
             )
         }
-        let exercise = WatchWorkoutSnapshot.Exercise(id: UUID(), name: lift.name, restSeconds: lift.restSeconds, sets: sets)
+        let exercise = WatchWorkoutSnapshot.Exercise(id: UUID(), name: lift.name, restSeconds: lift.restSeconds, sets: sets, libraryID: lift.exerciseID)
         return (exercise, lift.exerciseID)
     }
 }

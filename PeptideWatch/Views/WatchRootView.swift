@@ -44,6 +44,7 @@ struct WatchRootView: View {
         .tint(WatchPalette.accent(store.watchData.accent))
         .onAppear {
             if store.displayedWorkout != nil { selection = .workout }
+            RepSensing.shared.appDidBecomeActive()
         }
         .onChange(of: store.displayedWorkout?.sessionId) { _, session in
             if session != nil { selection = .workout }
@@ -57,7 +58,9 @@ struct WatchRootView: View {
             if !pages.contains(selection) { selection = .today }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { store.refreshForNow() }
+            guard phase == .active else { return }
+            store.refreshForNow()
+            RepSensing.shared.appDidBecomeActive()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             store.refreshForNow()

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import UserNotifications
 @preconcurrency import WatchConnectivity
@@ -100,6 +101,11 @@ final class WatchStore: NSObject, ObservableObject {
         if offlineWorkout != nil {
             mirrorOfflineWorkoutForComplication()
         }
+        RepSensing.shared.observe(
+            $watchData.combineLatest($offlineWorkout)
+                .map { data, offline in offline?.snapshot ?? data.workout }
+                .eraseToAnyPublisher()
+        )
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -553,6 +559,7 @@ extension WatchStore: WCSessionDelegate {
             self.flushAwaitingActivation()
             if let decoded { self.adoptIfNewer(decoded) }
             self.sendOfflineOutbox()
+            RepSensing.shared.sendPendingRecordings()
         }
     }
 
@@ -579,6 +586,14 @@ extension WatchStore: WCSessionDelegate {
               userInfoTransfer.userInfo[Self.retriedKey] == nil,
               session.activationState == .activated else { return }
         session.transferUserInfo(userInfoTransfer.userInfo.merging([Self.retriedKey: true]) { _, retried in retried })
+    }
+
+    /// A rep recording the phone has received is deleted here; a failed
+    /// one stays and goes again with the next workout's.
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard error == nil,
+              fileTransfer.file.metadata?["kind"] as? String == RepSensing.transferKind else { return }
+        try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
     }
 
     /// A live push of the same second as the shown snapshot is still

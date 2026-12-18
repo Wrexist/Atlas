@@ -21,6 +21,9 @@ struct WatchWorkoutSnapshot: Codable, Hashable, Sendable {
         /// `WorkoutExerciseEntry.supersetGroup`. Nil for a standalone
         /// exercise, and on payloads older than the field.
         var supersetGroup: UUID?
+        /// `Exercise.id` or `CustomExercise.id`, so a rep recording can
+        /// tell a squat from a curl. Nil on payloads older than the field.
+        var libraryID: String? = nil
 
         var workingSets: [SetRow] { sets.filter { !$0.isWarmup } }
         var completedWorkingSets: Int { workingSets.filter(\.completed).count }

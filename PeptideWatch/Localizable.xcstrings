@@ -1538,6 +1538,76 @@
           }
         }
       }
+    },
+    "Record reps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela in reps"
+          }
+        }
+      }
+    },
+    "For automatic rep counting": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För automatisk reps-räkning"
+          }
+        }
+      }
+    },
+    "Recording while the screen is on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in medan skärmen är på"
+          }
+        }
+      }
+    },
+    "Recording, with AirPods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in, med AirPods"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in"
+          }
+        }
+      }
+    },
+    "Counted %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknade %lld"
+          }
+        }
+      }
+    },
+    "Sets the reps to the number the watch counted": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätter reps till antalet klockan räknade"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

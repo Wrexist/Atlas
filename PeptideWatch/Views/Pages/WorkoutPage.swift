@@ -39,6 +39,8 @@ struct WorkoutPage: View {
                         FinishOnWatchButton(hasLoggedWork: workout.completedSets > 0)
                             .entrance(2)
                     }
+                    RepRecordingToggle()
+                        .entrance(3)
                 }
             }
         }
@@ -115,6 +117,7 @@ private struct WorkoutClockRow: View {
 /// log it with the button; the values sent are the ones on screen.
 private struct SetLogger: View {
     @EnvironmentObject private var store: WatchStore
+    @ObservedObject private var sensing = RepSensing.shared
     @Environment(\.watchPageIsActive) private var isActive
     let exercise: WatchWorkoutSnapshot.Exercise
     let set: WatchWorkoutSnapshot.SetRow
@@ -132,6 +135,17 @@ private struct SetLogger: View {
         self.unit = unit
         _weightKg = State(initialValue: set.weightKg)
         _reps = State(initialValue: Double(set.reps))
+    }
+
+    /// The watch's count for this set, offered as a one-tap fill. Shown
+    /// only for lifts where the hand travels with every rep, and only
+    /// when it differs from the reps on screen.
+    private var countedReps: Int? {
+        guard let id = exercise.libraryID, RepCountEngine.countedOnScreen.contains(id),
+              let counted = sensing.counted, counted.setID == set.id,
+              counted.reps != Int(reps.rounded())
+        else { return nil }
+        return counted.reps
     }
 
     /// Same ceilings `SetEntryLimits` enforces on the phone.
@@ -167,6 +181,20 @@ private struct SetLogger: View {
                 }
             }
 
+            if let countedReps {
+                Button {
+                    reps = Double(countedReps)
+                } label: {
+                    Label("Counted \(countedReps)", systemImage: "applewatch.radiowaves.left.and.right")
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(WatchPalette.training)
+                .accessibilityHint("Sets the reps to the number the watch counted")
+                .transition(.opacity)
+            }
+
             Button(action: complete) {
                 Label("Complete set", systemImage: "checkmark")
                     .font(.system(.body, design: .rounded, weight: .bold))
@@ -177,6 +205,7 @@ private struct SetLogger: View {
             .disabled(store.isSending)
         }
         .entrance(0)
+        .animation(WatchMotion.update, value: countedReps)
         .onChange(of: set.weightKg) { weightKg = set.weightKg }
         .onChange(of: set.reps) { reps = Double(set.reps) }
         // Leaving the page hands the Crown back to the pager.
@@ -540,5 +569,31 @@ struct WorkoutExerciseList: View {
         .onChange(of: workout == nil) { _, ended in
             if ended { dismiss() }
         }
+    }
+}
+
+/// "Record reps": records motion for each set so a rep counter can be
+/// tuned on real lifts. The line under it says whether the app is kept
+/// awake with the screen off and whether AirPods motion is coming in.
+private struct RepRecordingToggle: View {
+    @ObservedObject private var sensing = RepSensing.shared
+
+    var body: some View {
+        Toggle(isOn: $sensing.isEnabled) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Record reps")
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                Text(status)
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(WatchPalette.training)
+    }
+
+    private var status: LocalizedStringKey {
+        guard sensing.isEnabled else { return "For automatic rep counting" }
+        guard sensing.isKeptAwake else { return "Recording while the screen is on" }
+        return sensing.hasAirPods ? "Recording, with AirPods" : "Recording"
     }
 }
