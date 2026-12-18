@@ -22,6 +22,20 @@ enum MorningBriefEngine {
         /// night or an off reading then softens it, so the paragraph never
         /// warns and urges in the same breath.
         var advicePushes = false
+        /// Drinks and caffeine logged before the night, named only when
+        /// the night came out worse than usual. Explained, never scored:
+        /// alcohol already shows in HRV and resting heart rate.
+        var alcohol: [AlcoholEngine.Dose] = []
+        var caffeine: [CaffeineEngine.Dose] = []
+    }
+
+    /// Something logged the evening before that can explain a worse night.
+    enum EveningReason: Equatable, Sendable {
+        /// Alcohol still being cleared, or its after-effect, at sleep
+        /// onset, by the stress explanation's rule.
+        case alcohol
+        /// Caffeine after the cut-off Energy gives for the last coffee.
+        case lateCaffeine(cutoff: Date)
     }
 
     /// The paragraph shows from waking until this long after it, and never
@@ -57,10 +71,11 @@ enum MorningBriefEngine {
         let advice = input.advicePushes && caution
             ? String(localized: "Train as planned, but ease off if it feels heavier than usual.")
             : input.advice
+        let worse = caution || isRestless(night)
+        let evening = worse ? eveningReasons(night, alcohol: input.alcohol, caffeine: input.caffeine).map(eveningSentence) : []
         let sentences = [sleepSentence(night, targetHours: input.sleepTargetHours),
                          stageSentence(night),
-                         body,
-                         advice].compactMap { $0 }
+                         body].compactMap { $0 } + evening + [advice].compactMap { $0 }
         return sentences.joined(separator: " ")
     }
 
@@ -100,8 +115,7 @@ enum MorningBriefEngine {
     /// One line on how the night slept, only when it stands out. A broken
     /// night outranks the stage mix: it explains a short deep share too.
     static func stageSentence(_ night: SleepScoreEngine.Night) -> String? {
-        let inBed = night.asleep + night.awake
-        if inBed > 0, night.awake / inBed >= restlessAwakeShare {
+        if isRestless(night) {
             return String(localized: "You were awake a fair bit during the night.")
         }
         guard night.hasStages else { return nil }
@@ -113,6 +127,43 @@ enum MorningBriefEngine {
             return String(localized: "Deep and REM sleep were on the light side.")
         }
         return nil
+    }
+
+    static func isRestless(_ night: SleepScoreEngine.Night) -> Bool {
+        let inBed = night.asleep + night.awake
+        return inBed > 0 && night.awake / inBed >= restlessAwakeShare
+    }
+
+    /// What the evening before `night` logged that can explain it: alcohol
+    /// whose stress explanation (`StressEngine.explanations`) still covers
+    /// sleep onset, and caffeine after the latest a usual coffee leaves
+    /// sleep alone (`CaffeineEngine.lastCup`) with onset as bedtime.
+    static func eveningReasons(
+        _ night: SleepScoreEngine.Night,
+        alcohol: [AlcoholEngine.Dose],
+        caffeine: [CaffeineEngine.Dose]
+    ) -> [EveningReason] {
+        let onset = LateMealSleepEngine.onset(of: night)
+        var reasons: [EveningReason] = []
+        let drinks = alcohol.filter { $0.date < onset && $0.date >= onset.addingTimeInterval(-StressEngine.alcoholLookback) }
+        if StressEngine.explanations(meals: [], alcohol: drinks).contains(where: { $0.interval.contains(onset) }) {
+            reasons.append(.alcohol)
+        }
+        if let cutoff = CaffeineEngine.lastCup([], now: onset.addingTimeInterval(-86_400), bedtime: onset),
+           caffeine.contains(where: { $0.date > cutoff && $0.date < onset }) {
+            reasons.append(.lateCaffeine(cutoff: cutoff))
+        }
+        return reasons
+    }
+
+    private static func eveningSentence(_ reason: EveningReason) -> String {
+        switch reason {
+        case .alcohol:
+            return String(localized: "You logged alcohol last night.")
+        case .lateCaffeine(let cutoff):
+            let time = cutoff.formatted(date: .omitted, time: .shortened)
+            return String(localized: "You had caffeine after \(time) yesterday.")
+        }
     }
 
     /// The one body signal worth naming. Vitals outside the user's range

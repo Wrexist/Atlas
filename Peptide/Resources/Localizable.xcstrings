@@ -1333,6 +1333,26 @@
         }
       }
     },
+    "You had caffeine after %@ yesterday.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du fick i dig koffein efter %@ igår."
+          }
+        }
+      }
+    },
+    "You logged alcohol last night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du loggade alkohol igår kväll."
+          }
+        }
+      }
+    },
     "You trained today. A meal with about %lld g fits now.": {
       "localizations": {
         "sv": {

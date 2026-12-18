@@ -165,6 +165,71 @@ final class MorningBriefEngineTests: XCTestCase {
         XCTAssertNil(MorningBriefEngine.bodySentence(.init(hrv: 0.9, sleep: 1, rhr: nil)))
     }
 
+    // MARK: - Evening before
+
+    private func evening(
+        night: SleepScoreEngine.Night,
+        alcohol: [AlcoholEngine.Dose] = [],
+        caffeine: [CaffeineEngine.Dose] = []
+    ) -> String? {
+        MorningBriefEngine.paragraph(.init(
+            now: at(8),
+            lastNight: night,
+            sleepTargetHours: 8,
+            recovery: nil,
+            advice: nil,
+            alcohol: alcohol,
+            caffeine: caffeine
+        ), calendar: calendar)
+    }
+
+    func test_eveningReasons_drinkStillClearingAtOnset_namesAlcohol() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let drinks = [AlcoholEngine.Dose(date: at(23, day: 14), grams: 14)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: drinks, caffeine: []), [.alcohol])
+    }
+
+    func test_eveningReasons_oneDrinkClearedBeforeSleep_staysQuiet() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let drinks = [AlcoholEngine.Dose(date: at(17, day: 14), grams: 12)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: drinks, caffeine: []), [])
+    }
+
+    func test_eveningReasons_coffeeAfterCutoff_namesTheCutoff() {
+        // Onset 00:10: a usual cup after 15:45 still leaves enough at bedtime.
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let coffee = [CaffeineEngine.Dose(date: at(17, day: 14), milligrams: 90)]
+        XCTAssertEqual(
+            MorningBriefEngine.eveningReasons(short, alcohol: [], caffeine: coffee),
+            [.lateCaffeine(cutoff: at(15, 45, day: 14))]
+        )
+    }
+
+    func test_eveningReasons_coffeeBeforeCutoff_staysQuiet() {
+        let short = night(endingAt: at(7), asleepMinutes: 400)
+        let coffee = [CaffeineEngine.Dose(date: at(13, day: 14), milligrams: 90)]
+        XCTAssertEqual(MorningBriefEngine.eveningReasons(short, alcohol: [], caffeine: coffee), [])
+    }
+
+    func test_paragraph_alcoholBeforeShortNight_namesIt() {
+        let text = evening(night: night(endingAt: at(7), asleepMinutes: 400), alcohol: [.init(date: at(23, day: 14), grams: 14)])
+        XCTAssertTrue(text?.contains("You logged alcohol last night.") ?? false)
+    }
+
+    func test_paragraph_alcoholBeforeRestlessNight_namesIt() {
+        let restless = night(endingAt: at(7), asleepMinutes: 470, awakeMinutes: 60)
+        let text = evening(night: restless, alcohol: [.init(date: at(21, 30, day: 14), grams: 14)])
+        XCTAssertTrue(text?.contains("You logged alcohol last night.") ?? false)
+    }
+
+    func test_paragraph_alcoholBeforeGoodNight_staysQuiet() {
+        let good = night(endingAt: at(7), asleepMinutes: 480)
+        let text = evening(night: good, alcohol: [.init(date: at(22, day: 14), grams: 14)],
+                           caffeine: [.init(date: at(17, day: 14), milligrams: 90)])
+        XCTAssertFalse(text?.contains("alcohol") ?? true)
+        XCTAssertFalse(text?.contains("caffeine") ?? true)
+    }
+
     // MARK: - Duration
 
     func test_duration_roundsToFiveMinutes() {
