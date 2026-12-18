@@ -628,12 +628,17 @@ struct BiologyView: View {
 
     private var longTermReading: BiologyBriefEngine.LongTerm {
         let profile = dataStore.profile
+        // Biology reads no step buckets or nights for the week, so a steps
+        // or bedtime plan goes without its count.
+        let thisWeek = dataStore.weeklyBehavior(weekOf: Date(), steps: nil, sleepStarts: nil)
         return BiologyBriefEngine.LongTerm(
             labs: profile.labHistory,
             sex: profile.bodyMetrics.sex,
             waist: latestWaist,
             program: profile.program,
-            dietPhase: profile.dietPhase
+            dietPhase: profile.dietPhase,
+            thisWeek: thisWeek,
+            topLiftName: thisWeek?.topLift?.exerciseID.flatMap { ExerciseLibrary.shared.lookup(id: $0)?.displayName }
         )
     }
 

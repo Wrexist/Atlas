@@ -289,4 +289,20 @@ final class WeeklySummaryServiceTests: XCTestCase {
             "An offline fallback must retry the proxy instead of pinning the template text"
         )
     }
+
+    func test_behavior_withoutBodyConsent_dropsOnlyTheWeightChange() {
+        let behavior = WeeklyBehaviorEngine.Facts(habitsDone: 0.8, weightChangeKg: -0.4)
+
+        let withoutConsent = WeeklySummaryService.consented(behavior, bodyConsent: false)
+        let withConsent = WeeklySummaryService.consented(behavior, bodyConsent: true)
+
+        XCTAssertNil(withoutConsent?.weightChangeKg)
+        XCTAssertEqual(withoutConsent?.habitsDone, 0.8)
+        XCTAssertEqual(withConsent, behavior)
+    }
+
+    func test_behavior_onlyWeightWithoutBodyConsent_sendsNothing() {
+        let behavior = WeeklyBehaviorEngine.Facts(weightChangeKg: -0.4)
+        XCTAssertNil(WeeklySummaryService.consented(behavior, bodyConsent: false))
+    }
 }

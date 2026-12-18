@@ -75,7 +75,7 @@ struct WeeklySummaryToggleRow: View {
                 .liquidGlassPresentation()
         }
         .sheet(isPresented: $showConsent, onDismiss: enableIfConsented) {
-            AIConsentSheet(whatIsSent: "Your weekly totals and HRV trend, once a week.")
+            AIConsentSheet(whatIsSent: "Your weekly totals and HRV trend, once a week, including your day results, habits, weekly plan and the e1RM of your most-trained lift.")
                 .liquidGlassPresentation()
         }
     }

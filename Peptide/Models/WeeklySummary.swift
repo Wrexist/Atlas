@@ -8,7 +8,8 @@ import Foundation
 /// Privacy contract:
 ///   • No `peptide.name`, `peptide.abbreviation`, or protocol names
 ///   • No per-entry dates beyond `weekStart`
-///   • No body metrics (weight, photos, height)
+///   • No body metrics (weight, photos, height), except the week's
+///     weight change (`behavior`) under the Biology summary consent
 ///   • No raw lab values — only "did the user log any this week"
 ///   • No free-text fields (notes, journal entries)
 ///   • Apple Health beyond the HRV trend (`body`) only with the
@@ -43,6 +44,11 @@ struct WeeklyAggregate: Codable, Hashable, Sendable {
     /// covers these Apple Health readings; nil otherwise, and the facts
     /// stay on device.
     var body: [WeeklyBodyEngine.Fact]? = nil
+    /// "Is it working?": day scores, habits, the week's plan, weight
+    /// change and the top lift, from `WeeklyBehaviorEngine`. Numbers and
+    /// fixed codes only; nil when none has data. The weight change is
+    /// kept only under the Biology summary consent.
+    var behavior: WeeklyBehaviorEngine.Facts? = nil
 
     struct Compliance: Codable, Hashable, Sendable {
         let completed: Int

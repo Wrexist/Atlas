@@ -2924,6 +2924,8 @@ struct HomeView: View {
             hrvSeries: hrv,
             topInsightCategory: dataStore.topInsightCategory?.rawValue,
             bodyFacts: bodyFacts,
+            // The nights read on Today reach back only about a week.
+            behavior: dataStore.weeklyBehavior(weekOf: dayInWeek, steps: stepBuckets, sleepStarts: nil),
             referenceDate: dayInWeek
         ) else { return }
         service.record(summary, in: &dataStore.profile)
@@ -3012,6 +3014,9 @@ struct HomeView: View {
                 // model has the numeric fields to infer the situation.
                 topInsightCategory: dataStore.topInsightCategory?.rawValue,
                 bodyFacts: bodyFacts,
+                behavior: dataStore.weeklyBehavior(
+                    weekOf: Date(), steps: stepBuckets, sleepStarts: recentNights.map(\.start)
+                ),
                 forceRefresh: forceRefresh
             )
             WeeklySummaryService.shared.record(summary, in: &dataStore.profile)
