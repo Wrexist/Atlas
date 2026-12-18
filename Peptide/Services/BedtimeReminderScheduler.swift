@@ -100,25 +100,30 @@ enum BedtimeReminderScheduler {
         now: Date,
         calendar: Calendar
     ) -> CloseDayReminderEngine.Placement? {
-        let weekday = calendar.component(.weekday, from: now)
-        let tonight = WorkScheduleEngine.blocks(on: now, schedule: dataStore.profile.workSchedule?.planning(.bedtime), calendar: calendar)
-        let closeMinute = CloseDayReminderEngine.minute(after: tonight)
-        // Home too late tonight: no close ring, so no slot in the cap.
-        guard closeMinute < 24 * 60 else { return nil }
-        let item = ReminderBudgetEngine.Item(priority: .other, weekday: weekday, minute: closeMinute)
+        guard let item = closeItem(work: dataStore.profile.workSchedule, now: now, calendar: calendar) else { return nil }
         let budget = ReminderBudgetPlanner.plan(
             profile: dataStore.profile, habits: dataStore.activeHabits, entries: dataStore.profile.habitEntries,
             settings: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
-            now: now, calendar: calendar, extra: [item]
+            now: now, calendar: calendar
         )
         return CloseDayReminderEngine.placement(
             now: now,
-            isClosed: EveningClose.closed(on: now, calendar: calendar) != nil,
+            isClosed: false,
             bedtimeRing: bedtimeRing,
-            cappedMinute: budget.minute(for: .other, weekday: weekday, minute: item.minute),
-            closeMinute: closeMinute,
+            cappedMinute: budget.minute(for: .close, weekday: item.weekday, minute: item.minute),
+            closeMinute: item.minute,
             calendar: calendar
         )
+    }
+
+    /// Tonight's close as the daily cap counts it: nil while switched off,
+    /// once the day is closed, or home too late tonight for a close ring.
+    static func closeItem(work: WorkSchedule?, now: Date, calendar: Calendar) -> ReminderBudgetEngine.Item? {
+        guard isEnabled, EveningClose.closed(on: now, calendar: calendar) == nil else { return nil }
+        let tonight = WorkScheduleEngine.blocks(on: now, schedule: work?.planning(.bedtime), calendar: calendar)
+        let closeMinute = CloseDayReminderEngine.minute(after: tonight)
+        guard closeMinute < 24 * 60 else { return nil }
+        return ReminderBudgetEngine.Item(priority: .close, weekday: calendar.component(.weekday, from: now), minute: closeMinute)
     }
 
     /// "Today so far: 68": the result Today last showed, as it stood now.

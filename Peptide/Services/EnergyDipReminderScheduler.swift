@@ -5,8 +5,10 @@ import Foundation
 /// curve sees coming (see `BodyEnergyEngine.dip`): a meal's, sugar's or
 /// alcohol's dip, with what helps and whether a coffee still
 /// fits before sleep. At most one a day, planned again on every energy
-/// refresh, so a changed dip moves it. One pending request, counted with
-/// the other schedulers' (`NotificationService.isOwnedByAnotherScheduler`).
+/// refresh, so a changed dip moves it. Ranked last under the daily cap,
+/// which drops it rather than move it: its time is its message. One
+/// pending request, counted with the other schedulers'
+/// (`NotificationService.isOwnedByAnotherScheduler`).
 /// Held through a pause like the everyday reminders. Never asks for
 /// permission.
 @MainActor
@@ -32,6 +34,8 @@ enum EnergyDipReminderScheduler {
         if let planned, planned <= now, calendar.isDate(planned, inSameDayAs: now) { return }
         guard isEnabled, let day, let fire = fireDate(day.dip, now: now),
               !PauseEngine.isHeld(fire, until: PauseEngine.heldUntil(.daily, pause: pause, now: now)),
+              // Last in line: past the daily cap it stays quiet.
+              ReminderBudgetPlanner.placed(fire, priority: .energyDip, now: now, calendar: calendar) != nil,
               let dip = day.dip
         else {
             cancel()

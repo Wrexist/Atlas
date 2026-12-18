@@ -3,10 +3,11 @@ import Foundation
 /// The two budgets the non-medication reminders share; doses are never
 /// capped, moved or dropped by either (see `docs/reminder-cap-design.md`).
 ///
-/// The daily cap limits how many moments a weekday rings. Every reminder
-/// stays a repeating trigger, so nothing stops when Atlas isn't opened;
-/// a supplement or habit past the cap rings with the nearest moment
-/// that day instead.
+/// The daily cap limits how many moments a weekday rings, and its
+/// evening (from `eveningStartMinute`) to `eveningCap(for:)` of them.
+/// Every reminder stays a repeating trigger, so nothing stops when Atlas
+/// isn't opened; a supplement, habit or evening one-off past the cap
+/// rings with the nearest moment that day instead.
 ///
 /// The pending guard keeps everything Atlas plans within
 /// `plannedLimit` of iOS's 64 pending requests, giving doses their slots
@@ -14,14 +15,22 @@ import Foundation
 enum ReminderBudgetEngine {
     // MARK: - Daily cap
 
-    /// Highest first. Workout, meals and weigh-in are the fixed anchors;
-    /// only supplements, habits and the rest move to fit the cap.
+    /// Highest first: doses, the bedtime wind-down, the evening close,
+    /// then the rest. Bedtime, workout, meals, weigh-in and the user's
+    /// own reminders (`life`, set by hand for that moment) are fixed:
+    /// always kept, never moved. The rest move to fit the cap, and the
+    /// energy dip heads-up, whose time is its message, is dropped instead.
     enum Priority: Int, Comparable, Sendable {
-        case dose, workout, meal, weighIn, supplement, habit, other
+        case dose, bedtime, close, workout, meal, weighIn, life, supplement, habit, fridge, prepBox, energyDip
 
         static func < (lhs: Priority, rhs: Priority) -> Bool { lhs.rawValue < rhs.rawValue }
 
-        var isMovable: Bool { self >= .supplement }
+        var isFixed: Bool {
+            switch self {
+            case .bedtime, .workout, .meal, .weighIn, .life: true
+            case .dose, .close, .supplement, .habit, .fridge, .prepBox, .energyDip: false
+            }
+        }
 
         init(_ kind: DailyReminderKind) {
             switch kind {
@@ -41,12 +50,14 @@ enum ReminderBudgetEngine {
 
     struct Plan: Equatable, Sendable {
         /// No cap: every reminder keeps its time.
-        static let off = Plan(targets: [:], moments: [:])
+        static let off = Plan(targets: [:], moments: [:], dropped: [])
 
         /// Where each moved reminder rings instead.
         let targets: [Item: Int]
         /// Non-medication moments per weekday after the cap.
         let moments: [Int: Int]
+        /// Energy dip heads-ups past the cap: they don't ring.
+        let dropped: Set<Item>
 
         func minute(for priority: Priority, weekday: Int, minute: Int) -> Int {
             targets[Item(priority: priority, weekday: weekday, minute: minute)] ?? minute
@@ -56,16 +67,28 @@ enum ReminderBudgetEngine {
     /// The choices in Settings; nil is off.
     static let capChoices = [4, 5, 6, 8]
 
+    /// Where the evening starts for `eveningCap(for:)`: 17:00.
+    static let eveningStartMinute = 17 * 60
+
+    /// Moments the evening may ring under a daily `cap`: half of it,
+    /// rounded up (4 gives 2, 6 gives 3, 8 gives 4).
+    static func eveningCap(for cap: Int) -> Int {
+        (cap + 1) / 2
+    }
+
     /// Walks each weekday in priority order. Doses never count and are
     /// never joined. Fixed kinds always keep their moment. A movable one
-    /// joins a minute that already rings, takes a new moment while the
-    /// day is under `cap`, and past it moves to the nearest kept moment
-    /// (the earlier on a tie) that isn't within the dose cooldown. With
-    /// nowhere to go it keeps its own time: over the cap, never dropped.
+    /// joins a minute that already rings, and takes a new moment while
+    /// the day is under `cap` and, from `eveningStartMinute`, the evening
+    /// under `eveningCap(for:)`. Past that an energy dip is dropped, and
+    /// the rest move to the nearest kept moment (the earlier on a tie)
+    /// that isn't within the dose cooldown. With nowhere to go one keeps
+    /// its own time: over the cap, never dropped.
     static func plan(_ items: [Item], cap: Int?) -> Plan {
         guard let cap else { return .off }
         var targets: [Item: Int] = [:]
         var moments: [Int: Int] = [:]
+        var dropped: Set<Item> = []
         for weekday in Set(items.map(\.weekday)) {
             let day = Set(items.filter { $0.weekday == weekday })
             let doses = day.filter { $0.priority == .dose }.map(\.minute)
@@ -74,8 +97,10 @@ enum ReminderBudgetEngine {
                 .sorted { ($0.priority.rawValue, $0.minute) < ($1.priority.rawValue, $1.minute) }
             var kept: [Int] = []
             for item in ordered where !kept.contains(item.minute) {
-                if !item.priority.isMovable || kept.count < cap {
+                if item.priority.isFixed || hasRoom(at: item.minute, kept: kept, cap: cap) {
                     kept.append(item.minute)
+                } else if item.priority == .energyDip {
+                    dropped.insert(item)
                 } else if let target = nearest(to: item.minute, in: kept.filter { !isNearDose($0, doses: doses) }) {
                     targets[item] = target
                 } else {
@@ -84,7 +109,33 @@ enum ReminderBudgetEngine {
             }
             moments[weekday] = kept.count
         }
-        return Plan(targets: targets, moments: moments)
+        return Plan(targets: targets, moments: moments, dropped: dropped)
+    }
+
+    private static func hasRoom(at minute: Int, kept: [Int], cap: Int) -> Bool {
+        guard kept.count < cap else { return false }
+        guard minute >= eveningStartMinute else { return true }
+        return kept.filter { $0 >= eveningStartMinute }.count < eveningCap(for: cap)
+    }
+
+    /// The weekday and minute a one-off ringing at `date` counts as.
+    static func item(priority: Priority, at date: Date, calendar: Calendar) -> Item {
+        let clock = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        return Item(priority: priority, weekday: clock.weekday ?? 1, minute: (clock.hour ?? 0) * 60 + (clock.minute ?? 0))
+    }
+
+    /// When a one-off planned for `date` rings under `plan`: at the later
+    /// moment it joins that day, or nil when the cap drops it. It never
+    /// moves earlier, so what it names never comes early; with only an
+    /// earlier moment to join it keeps its own time.
+    static func placed(_ date: Date, priority: Priority, plan: Plan, calendar: Calendar) -> Date? {
+        let ring = item(priority: priority, at: date, calendar: calendar)
+        guard !plan.dropped.contains(ring) else { return nil }
+        guard let target = plan.targets[ring],
+              let moved = calendar.date(bySettingHour: target / 60, minute: target % 60, second: 0, of: date),
+              moved > date
+        else { return date }
+        return moved
     }
 
     /// The weekdays and minute each trigger rings: an every-day repeat on

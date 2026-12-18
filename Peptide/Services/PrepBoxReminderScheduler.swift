@@ -26,7 +26,9 @@ enum PrepBoxReminderScheduler {
               !PauseEngine.isHeld(
                   reminder.fireDate,
                   until: PauseEngine.heldUntil(.prepBox, pause: DataStore.current?.profile.routinePause, now: Date())
-              )
+              ),
+              // Past the daily cap it joins a later moment that evening.
+              let fire = ReminderBudgetPlanner.placed(reminder.fireDate, priority: .prepBox, now: Date(), calendar: calendar)
         else { return }
 
         let locale = Locale.current
@@ -42,7 +44,7 @@ enum PrepBoxReminderScheduler {
         content.threadIdentifier = identifier
         content.categoryIdentifier = categoryID
 
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         do {
             try await UNUserNotificationCenter.current()

@@ -892,6 +892,16 @@
         }
       }
     },
+    "Medication and fasting alerts don't count, and the evening from 17:00 gets half. Past the limit, supplements, habits and food alerts ring with another reminder, and the energy dip alert stays quiet.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin- och fastepåminnelser räknas inte, och kvällen från 17.00 får hälften. Över gränsen ringer tillskott, vanor och matpåminnelser med en annan påminnelse, och energidippen hålls tyst."
+          }
+        }
+      }
+    },
     "Medicine": {
       "localizations": {
         "sv": {
