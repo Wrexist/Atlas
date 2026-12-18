@@ -23,7 +23,8 @@ enum MorningBriefEngine {
         /// warns and urges in the same breath.
         var advicePushes = false
         /// Drinks and caffeine logged before the night, named only when
-        /// the night came out worse than usual. Explained, never scored:
+        /// the night came out short, restless or with a weak body signal,
+        /// and never after a day sleep. Explained, never scored:
         /// alcohol already shows in HRV and resting heart rate.
         var alcohol: [AlcoholEngine.Dose] = []
         var caffeine: [CaffeineEngine.Dose] = []
@@ -71,8 +72,10 @@ enum MorningBriefEngine {
         let advice = input.advicePushes && caution
             ? String(localized: "Train as planned, but ease off if it feels heavier than usual.")
             : input.advice
-        let worse = caution || isRestless(night)
-        let evening = worse ? eveningReasons(night, alcohol: input.alcohol, caffeine: input.caffeine).map(eveningSentence) : []
+        // The evening sentences say "last night" and "yesterday": a day
+        // sleep after a night shift has no evening before it to name.
+        let needsExplaining = (caution || isRestless(night)) && !isDaySleep(night, calendar: calendar)
+        let evening = needsExplaining ? eveningReasons(night, alcohol: input.alcohol, caffeine: input.caffeine).map(eveningSentence) : []
         let sentences = [sleepSentence(night, targetHours: input.sleepTargetHours),
                          stageSentence(night),
                          body].compactMap { $0 } + evening + [advice].compactMap { $0 }
@@ -84,8 +87,11 @@ enum MorningBriefEngine {
         return sinceWake >= 0
             && sinceWake <= window
             && calendar.isDate(night.end, inSameDayAs: now)
-            && (calendar.component(.hour, from: now) < lastHour
-                || calendar.component(.hour, from: night.end) >= daySleepWakeHour)
+            && (calendar.component(.hour, from: now) < lastHour || isDaySleep(night, calendar: calendar))
+    }
+
+    static func isDaySleep(_ night: SleepScoreEngine.Night, calendar: Calendar) -> Bool {
+        calendar.component(.hour, from: night.end) >= daySleepWakeHour
     }
 
     // MARK: - Sentences

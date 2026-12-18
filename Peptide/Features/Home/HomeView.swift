@@ -2513,7 +2513,10 @@ struct HomeView: View {
 
     /// Alcohol and caffeine logged in the app in the hours before `night`:
     /// drinks from meals, and caffeine supplements checked off the day
-    /// before waking.
+    /// before waking. The day before waking is the evening only for a
+    /// night sleep; the brief names nothing after a day sleep. Health's
+    /// drinks aren't read here: the brief is built synchronously and no
+    /// Health alcohol is loaded on this screen.
     private func eveningLogs(before night: SleepScoreEngine.Night) -> (alcohol: [AlcoholEngine.Dose], caffeine: [CaffeineEngine.Dose]) {
         let profile = dataStore.profile
         let since = night.start.addingTimeInterval(-StressEngine.alcoholLookback)
@@ -2696,7 +2699,9 @@ struct HomeView: View {
     }
 
     /// Caffeine supplements checked off on `day` and not since, at the
-    /// time they were.
+    /// time they were. `takenMinutes` keeps no day per sample, so a dose
+    /// on `day` is only known while it's the newest check-off: one taken
+    /// again the next morning hides the evening before's.
     private static func supplementCaffeine(_ supplements: [Supplement], on day: Date) -> [CaffeineEngine.Dose] {
         let calendar = Calendar.current
         let key = SupplementEngine.dayKey(for: day, calendar: calendar)
