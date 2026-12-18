@@ -72936,17 +72936,6 @@
         }
       }
     },
-    "Today so far: %lld. Close the day in 30 seconds.": {
-      "comment": "Evening close reminder body: the day's result when the reminder was planned, e.g. Today so far: 68. Close the day in 30 seconds.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagen hittills: %lld. Avsluta dagen på 30 sekunder."
-          }
-        }
-      }
-    },
     "Today's result": {
       "localizations": {
         "sv": {
