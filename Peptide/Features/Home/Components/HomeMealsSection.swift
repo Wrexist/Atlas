@@ -126,7 +126,10 @@ struct HomeMealsSection: View {
                 )
             }
 
-            let dailyConsumption = dataStore.consumption(for: selectedDay)
+            let now = Date()
+            // Today runs on until last night's shift is over.
+            let carriesOver = dayOffset == 0 && !Calendar.current.isDate(dataStore.nutritionDay(now: now), inSameDayAs: now)
+            let dailyConsumption = carriesOver ? dataStore.liveConsumption(now: now) : dataStore.consumption(for: selectedDay)
             MacroSummaryRow(
                 targets: targets,
                 consumed: dailyConsumption,
@@ -137,6 +140,14 @@ struct HomeMealsSection: View {
             )
             .sectionAppear(index: 1)
             .task(id: weekBalanceInputs) { refreshWeekBalance() }
+
+            if carriesOver {
+                Label("Counting from yesterday until your night shift ends", systemImage: "moon.zzz")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("meals-night-shift-day")
+            }
 
             if dayOffset == 0, let balance = weekBalance {
                 EnergyBalanceRow(balance: balance) { showTargetsEditor = true }

@@ -863,6 +863,16 @@
         }
       }
     },
+    "Counting from yesterday until your night shift ends": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknas från igår tills nattskiftet är slut"
+          }
+        }
+      }
+    },
     "Counts down %lld seconds, then the seconds you hold": {
       "localizations": {
         "sv": {

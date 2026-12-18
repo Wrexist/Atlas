@@ -1805,6 +1805,22 @@ final class DataStore {
         LifestyleDataLogic.consumption(in: profile, for: date)
     }
 
+    /// The day the live "eaten today" figures count for at `now`:
+    /// yesterday while last night's shift is still on, else today.
+    func nutritionDay(now: Date = Date()) -> Date {
+        NutritionDayEngine.effectiveDay(for: now, schedule: profile.workSchedule, calendar: .current)
+    }
+
+    /// What the live rings count as eaten today. During a night shift the
+    /// macros are yesterday's plus what came after midnight, so they don't
+    /// reset mid-shift; water and stored buckets stay per calendar day.
+    func liveConsumption(now: Date = Date()) -> DailyConsumption {
+        let today = consumption(for: now)
+        let day = nutritionDay(now: now)
+        guard !Calendar.current.isDate(day, inSameDayAs: now) else { return today }
+        return NutritionDayEngine.runningTotal(consumption(for: day), plus: today)
+    }
+
     // MARK: - Meal entries
 
     /// Logs a fully-formed `MealEntry` (with category + source) and

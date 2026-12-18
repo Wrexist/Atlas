@@ -32,7 +32,7 @@ enum NowInputReader {
             checklist: checklist,
             reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
-            proteinEatenG: dataStore.consumption(for: now).proteinG,
+            proteinEatenG: dataStore.liveConsumption(now: now).proteinG,
             checkedIn: dataStore.outcome(for: now) != nil,
             workoutActive: WorkoutSessionService.shared.activeSession != nil,
             routine: routine,
