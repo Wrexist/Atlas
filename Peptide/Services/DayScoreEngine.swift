@@ -8,18 +8,23 @@ import Foundation
 /// Each part's weight is shared out over the parts that apply today, so a
 /// day without a protein target or a planned bedtime isn't marked down for
 /// it. A paused day, or one with nothing in it, gets no number at all:
-/// the result never shows a zero.
+/// the result never shows a zero. The check-in counts here when it
+/// counts toward the minimum day, judged by the same rule, so the two
+/// never disagree about it.
 enum DayScoreEngine {
     enum Part: String, Codable, CaseIterable, Sendable {
-        case move, protein, bedtime, calories, logging, habits
+        case move, protein, bedtime, calories, logging, habits, checkIn
 
-        /// Out of 100 across all six.
+        /// Out of 100 across the first six; the check-in adds 5, so all
+        /// seven make 105. The score is earned over applied weight, so the
+        /// total never needs to be 100.
         var weight: Double {
             switch self {
             case .move: 30
             case .protein: 25
             case .bedtime: 15
             case .calories, .logging, .habits: 10
+            case .checkIn: 5
             }
         }
 
@@ -31,6 +36,7 @@ enum DayScoreEngine {
             case .calories: String(localized: "Calories")
             case .logging: String(localized: "Logging", comment: "Day result part: meals logged")
             case .habits: String(localized: "Habits")
+            case .checkIn: String(localized: "Check-in")
             }
         }
 
@@ -42,6 +48,7 @@ enum DayScoreEngine {
             case .calories: "flame.fill"
             case .logging: "square.and.pencil"
             case .habits: "checkmark.circle.fill"
+            case .checkIn: "face.smiling"
             }
         }
     }
@@ -105,6 +112,10 @@ enum DayScoreEngine {
         var habitsDone = 0
         var dosesDue = 0
         var dosesDone = 0
+        /// Today's check-in as the minimum day judges it
+        /// (`MinimumDayEngine`); `.unmeasured` when the minimum doesn't
+        /// ask for one, so the part doesn't apply.
+        var checkIn = MinimumDayEngine.PartState.unmeasured
     }
 
     /// Calories count in full within this share of the target, and fall
@@ -152,6 +163,12 @@ enum DayScoreEngine {
             return min(1, Double(input.mealsLogged) / Double(mealsForFullLogging))
         case .habits:
             return share(input.habitsDone + input.dosesDone, of: input.habitsDue + input.dosesDue)
+        case .checkIn:
+            switch input.checkIn {
+            case .done: return 1
+            case .notYet: return 0
+            case .unmeasured: return nil
+            }
         }
     }
 
@@ -192,7 +209,7 @@ enum DayScoreEngine {
 
     /// One thing that still fits in the evening.
     enum NudgeAction: CaseIterable, Sendable {
-        case logDinner, habit, proteinShake, walk
+        case logDinner, habit, proteinShake, walk, checkIn
     }
 
     /// "+8 to 70: a protein shake".
@@ -212,6 +229,8 @@ enum DayScoreEngine {
                 return String(localized: "+\(points) to \(target): a protein shake", comment: "Today's wins nudge in the evening, e.g. +8 to 70: a protein shake")
             case .walk:
                 return String(localized: "+\(points) to \(target): a 10-minute walk", comment: "Today's wins nudge in the evening, e.g. +6 to 70: a 10-minute walk")
+            case .checkIn:
+                return String(localized: "+\(points) to \(target): do the check-in", comment: "Today's wins nudge in the evening, e.g. +3 to 70: do the check-in")
             }
         }
     }
@@ -308,6 +327,9 @@ private extension DayScoreEngine.Input {
                   (steps ?? 0) < Double(stepGoal)
             else { return nil }
             lifted.steps = (steps ?? 0) + Double(DayScoreEngine.walkSteps)
+        case .checkIn:
+            guard checkIn == .notYet else { return nil }
+            lifted.checkIn = .done
         }
         return lifted
     }

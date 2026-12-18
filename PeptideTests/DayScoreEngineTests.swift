@@ -30,8 +30,9 @@ final class DayScoreEngineTests: XCTestCase {
 
     // MARK: - Weights
 
-    func test_weights_sumToOneHundred() {
-        XCTAssertEqual(DayScoreEngine.Part.allCases.reduce(0) { $0 + $1.weight }, 100)
+    func test_weights_partsBesideTheCheckIn_sumToOneHundred() {
+        let parts = DayScoreEngine.Part.allCases.filter { $0 != .checkIn }
+        XCTAssertEqual(parts.reduce(0) { $0 + $1.weight }, 100)
     }
 
     func test_result_everyPartInFull_isOneHundred() {
@@ -242,6 +243,46 @@ final class DayScoreEngineTests: XCTestCase {
         XCTAssertNil(DayScoreEngine.result(input))
     }
 
+    // MARK: - Check-in
+
+    func test_result_checkInDone_isEarnedInFull() {
+        var input = fullDay
+        input.checkIn = .done
+
+        XCTAssertEqual(DayScoreEngine.result(input)?.credit(.checkIn), 1)
+    }
+
+    func test_result_checkInNotYet_marksTheDayDownByItsShare() {
+        var input = fullDay
+        input.checkIn = .notYet
+
+        // 100 of 105.
+        XCTAssertEqual(score(input), 95)
+        XCTAssertEqual(DayScoreEngine.result(input)?.credit(.checkIn), 0)
+    }
+
+    func test_result_minimumWithoutCheckIn_leavesThePartOut() {
+        XCTAssertNil(DayScoreEngine.result(fullDay)?.credit(.checkIn))
+    }
+
+    func test_result_perfectDayWithCheckInInTheMinimum_isOneHundred() {
+        var input = fullDay
+        input.checkIn = .done
+
+        XCTAssertEqual(score(input), 100)
+    }
+
+    func test_result_perfectDayWithoutCheckInInTheMinimum_isOneHundred() {
+        XCTAssertEqual(score(fullDay), 100)
+    }
+
+    func test_result_checkInNotYetAlone_hasNoScore() {
+        var input = DayScoreEngine.Input()
+        input.checkIn = .notYet
+
+        XCTAssertNil(DayScoreEngine.result(input))
+    }
+
     #if DEBUG
     /// `test_captureDayResult` closes today on the screenshot seed, so
     /// the seed's today has to score.
@@ -338,6 +379,21 @@ final class DayScoreEngineTests: XCTestCase {
 
         XCTAssertEqual(nudge, DayScoreEngine.Nudge(points: 3, action: .proteinShake))
         XCTAssertEqual(nudge?.line, "+3 to 70: a protein shake")
+    }
+
+    func test_nudge_onlyCheckInShort_namesTheCheckIn() {
+        var input = DayScoreEngine.Input()
+        input.workoutDone = true
+        input.mealsLogged = 2
+        input.bedtimeMinutesLate = 120
+        input.checkIn = .notYet
+        // Move 30 and logging 10 of 60.
+        XCTAssertEqual(score(input), 67)
+
+        let nudge = DayScoreEngine.nudge(input, minuteOfDay: evening)
+
+        XCTAssertEqual(nudge, DayScoreEngine.Nudge(points: 3, action: .checkIn))
+        XCTAssertEqual(nudge?.line, "+3 to 70: do the check-in")
     }
 
     func test_nudge_beforeSix_isNil() {

@@ -123,6 +123,7 @@ enum DayReviewEngine {
         case .calories: String(localized: "Make calories easier: plan tomorrow's lunch tonight.")
         case .logging: String(localized: "Make logging easier: log each meal as you eat it.")
         case .habits: String(localized: "Make habits easier: pair one with something you already do.")
+        case .checkIn: String(localized: "Make the check-in easier: do it at the same time each day.")
         }
     }
 
@@ -153,6 +154,8 @@ enum DayReviewEngine {
             return String(localized: "When you finish a meal tomorrow, log it with a photo.")
         case .habits?:
             return String(localized: "When you brush your teeth tomorrow morning, do one habit right after.")
+        case .checkIn?:
+            return String(localized: "When you sit down to breakfast tomorrow, do the check-in.")
         case .bedtime?, nil:
             return bedtimeStep(tomorrow.bedtime)
         }
