@@ -264,7 +264,8 @@ enum NowInputReader {
     }
 
     /// A steep calorie deficit, in which the plan stops chasing sets.
-    private static func isSteepCut(dataStore: DataStore) -> Bool {
+    /// Train's weekly sets read it too, so they don't flag the shortfall.
+    static func isSteepCut(dataStore: DataStore) -> Bool {
         dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
     }
 

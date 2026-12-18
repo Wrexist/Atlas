@@ -25,7 +25,6 @@ enum DeviceLocalData {
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
         CarryOverNote.eraseAll()
-        LiveDayScore.erase()
         BedtimeReminderScheduler.cancel()
         EnergyDipReminderScheduler.eraseAll()
         EnergyCalibrationLedger.erase()
@@ -33,6 +32,9 @@ enum DeviceLocalData {
         LabRetestReminderScheduler.cancel()
         DailyReminderSettings.erase()
         UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
+        // Left by the close reminder's score, which no longer reads them.
+        UserDefaults.standard.removeObject(forKey: "atlas.liveDayScore.day")
+        UserDefaults.standard.removeObject(forKey: "atlas.liveDayScore.score")
         UserDefaults.standard.removeObject(forKey: SleepDebtBedtimeEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: WelcomeBackEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: WelcomeBackEngine.dismissedKey)

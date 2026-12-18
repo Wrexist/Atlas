@@ -116,6 +116,16 @@ final class WeeklySetTargetEngineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.status), [.inBand, .inBand])
     }
 
+    func test_rows_underBandInSteepCut_areHeldNotUnder() {
+        let rows = WeeklySetTargetEngine.rows(
+            sets: [.chest: 4, .biceps: 11, .calves: 25],
+            experience: .beginner,
+            inCut: true
+        )
+
+        XCTAssertEqual(rows.map(\.status), [.held, .inBand, .over])
+    }
+
     // MARK: - Helpers
 
     private func sets(_ sessions: [WorkoutSession], now: Date) -> [SessionBuilderEngine.Target: Int] {

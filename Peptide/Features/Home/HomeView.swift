@@ -365,7 +365,6 @@ struct HomeView: View {
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
-        if let dayInput { saveLiveDayScore(dayInput, on: reference) }
         consumeCloseDayDeepLink()
         // The lock screen gets the same plan, ahead for the rest of the day.
         if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
@@ -1929,18 +1928,6 @@ struct HomeView: View {
     private func dayNudge(at date: Date) -> DayScoreEngine.Nudge? {
         guard let input = derived.dayInput, EveningClose.closed(on: date) == nil else { return nil }
         return DayScoreEngine.nudge(input, minuteOfDay: winsMinute(at: date))
-    }
-
-    /// Kept for the evening close reminder, planned when the app leaves
-    /// the foreground. A day with no result yet keeps the last one saved,
-    /// so a derive before Health lands can't wipe it; a paused day has
-    /// none to show.
-    private func saveLiveDayScore(_ input: DayScoreEngine.Input, on day: Date) {
-        if let score = DayScoreEngine.result(input)?.score {
-            LiveDayScore.save(score, on: day)
-        } else if input.isPaused {
-            LiveDayScore.erase()
-        }
     }
 
     /// The day's facts for its result, read fresh so habits answered in

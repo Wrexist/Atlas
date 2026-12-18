@@ -1,12 +1,11 @@
 import Foundation
 
-/// Tonight's "close the day" ring while the day is still open, naming the
-/// day's result as Today last showed it. It belongs to the bedtime
-/// reminder: the same switch, the same pause and the same scheduler. When
-/// tonight's wind-down rings in the evening first or soon after, the close
-/// joins that ring instead of ringing on its own. Moved by the daily cap,
-/// it rides on a wind-down later that evening, else rings at the moment
-/// the cap joined it to, else at its own time: never lost.
+/// Tonight's "close the day" ring while the day is still open. It belongs
+/// to the bedtime reminder: the same switch, the same pause and the same
+/// scheduler. When tonight's wind-down rings in the evening first or soon
+/// after, the close joins that ring instead of ringing on its own. Moved by
+/// the daily cap, it rides on a wind-down later that evening, else rings at
+/// the moment the cap joined it to, else at its own time: never lost.
 enum CloseDayReminderEngine {
     /// Half an hour after the Now card's close is due on an evening off.
     static let minute = NowActionEngine.closeDayMinute + 30
@@ -59,16 +58,11 @@ enum CloseDayReminderEngine {
         return false
     }
 
-    /// "Today so far: 68. Close the day in 30 seconds.", without the number
-    /// while Today hasn't scored the day.
-    static func body(score: Int?) -> String {
-        guard let score else {
-            return String(localized: "Close the day in 30 seconds.", comment: "Evening close reminder body when the day has no result yet")
-        }
-        return String(
-            localized: "Today so far: \(score). Close the day in 30 seconds.",
-            comment: "Evening close reminder body: the day's result when the reminder was planned, e.g. Today so far: 68. Close the day in 30 seconds."
-        )
+    /// No score: the ring is planned when the app leaves the foreground,
+    /// and steps, meals and habits logged after that move the live one, so
+    /// a number here would disagree with the close it opens.
+    static var body: String {
+        String(localized: "Close the day in 30 seconds.", comment: "Evening close reminder body")
     }
 
     /// A wind-down still ahead this evening, from the close's own hour to
@@ -86,33 +80,5 @@ enum CloseDayReminderEngine {
               fire > now
         else { return nil }
         return fire
-    }
-}
-
-/// Today's result as Today last showed it, kept on this device so a
-/// reminder planned while the app is in the background can name it.
-enum LiveDayScore {
-    private static let dayKey = "atlas.liveDayScore.day"
-    private static let scoreKey = "atlas.liveDayScore.score"
-
-    /// Nil forgets it: the day has no result yet.
-    static func save(_ score: Int?, on day: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) {
-        guard let score else {
-            erase(defaults: defaults)
-            return
-        }
-        defaults.set(HealthJournalEntry.dayKey(for: day, calendar: calendar), forKey: dayKey)
-        defaults.set(score, forKey: scoreKey)
-    }
-
-    /// The result saved for `day`; nil when the one kept is another day's.
-    static func score(on day: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) -> Int? {
-        guard defaults.string(forKey: dayKey) == HealthJournalEntry.dayKey(for: day, calendar: calendar) else { return nil }
-        return defaults.object(forKey: scoreKey) as? Int
-    }
-
-    static func erase(defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: dayKey)
-        defaults.removeObject(forKey: scoreKey)
     }
 }
