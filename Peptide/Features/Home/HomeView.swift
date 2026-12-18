@@ -2924,8 +2924,11 @@ struct HomeView: View {
             hrvSeries: hrv,
             topInsightCategory: dataStore.topInsightCategory?.rawValue,
             bodyFacts: bodyFacts,
-            // The nights read on Today reach back only about a week.
-            behavior: dataStore.weeklyBehavior(weekOf: dayInWeek, steps: stepBuckets, sleepStarts: nil),
+            // The nights read on Today reach back only about a week. Steps
+            // not read yet are uncounted, not zero.
+            behavior: dataStore.weeklyBehavior(
+                weekOf: dayInWeek, steps: stepBuckets.isEmpty ? nil : stepBuckets, sleepStarts: nil
+            ),
             referenceDate: dayInWeek
         ) else { return }
         service.record(summary, in: &dataStore.profile)
@@ -3014,8 +3017,12 @@ struct HomeView: View {
                 // model has the numeric fields to infer the situation.
                 topInsightCategory: dataStore.topInsightCategory?.rawValue,
                 bodyFacts: bodyFacts,
+                // Health not read yet leaves a steps or bedtime plan
+                // uncounted rather than "0 of N".
                 behavior: dataStore.weeklyBehavior(
-                    weekOf: Date(), steps: stepBuckets, sleepStarts: recentNights.map(\.start)
+                    weekOf: Date(),
+                    steps: stepBuckets.isEmpty ? nil : stepBuckets,
+                    sleepStarts: recentNights.isEmpty ? nil : recentNights.map(\.start)
                 ),
                 forceRefresh: forceRefresh
             )

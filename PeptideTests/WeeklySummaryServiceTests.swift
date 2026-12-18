@@ -290,19 +290,38 @@ final class WeeklySummaryServiceTests: XCTestCase {
         )
     }
 
-    func test_behavior_withoutBodyConsent_dropsOnlyTheWeightChange() {
+    func test_behavior_withoutWeightConsent_dropsOnlyTheWeightChange() {
         let behavior = WeeklyBehaviorEngine.Facts(habitsDone: 0.8, weightChangeKg: -0.4)
 
-        let withoutConsent = WeeklySummaryService.consented(behavior, bodyConsent: false)
-        let withConsent = WeeklySummaryService.consented(behavior, bodyConsent: true)
+        let withoutConsent = WeeklySummaryService.consented(behavior, weightConsent: false)
+        let withConsent = WeeklySummaryService.consented(behavior, weightConsent: true)
 
         XCTAssertNil(withoutConsent?.weightChangeKg)
         XCTAssertEqual(withoutConsent?.habitsDone, 0.8)
         XCTAssertEqual(withConsent, behavior)
     }
 
-    func test_behavior_onlyWeightWithoutBodyConsent_sendsNothing() {
+    func test_behavior_onlyWeightWithoutWeightConsent_sendsNothing() {
         let behavior = WeeklyBehaviorEngine.Facts(weightChangeKg: -0.4)
-        XCTAssertNil(WeeklySummaryService.consented(behavior, bodyConsent: false))
+        XCTAssertNil(WeeklySummaryService.consented(behavior, weightConsent: false))
+    }
+
+    func test_aggregateWithBehavior_roundTripsWithoutTheExercise() throws {
+        var aggregate = try fixtureAggregate()
+        aggregate.behavior = WeeklyBehaviorEngine.Facts(
+            dayScore: WeeklyBehaviorEngine.DayScore(average: 72, closedDays: 4, previousAverage: 65),
+            habitsDone: 0.75,
+            plan: WeeklyBehaviorEngine.Plan(kind: .steps, target: 5, done: nil),
+            weightChangeKg: -0.5,
+            topLift: WeeklyBehaviorEngine.Lift(exerciseID: "Barbell_Squat", latestKg: 110, changeKg: 5)
+        )
+
+        let data = try JSONEncoder().encode(aggregate)
+        let decoded = try JSONDecoder().decode(WeeklyAggregate.self, from: data)
+
+        var expected = try XCTUnwrap(aggregate.behavior)
+        expected.topLift?.exerciseID = nil
+        XCTAssertEqual(decoded.behavior, expected)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("Barbell_Squat"))
     }
 }

@@ -29,6 +29,10 @@ final class WeeklySummaryService {
     /// "Your body this week" goes to the proxy only under the Biology
     /// summary consent, which already covers sending these readings.
     private let isBodyConsentGranted: () -> Bool
+    /// The week's weight change was first disclosed by the v5 Biology
+    /// summary consent, so an older grant that still covers the body
+    /// facts does not cover it.
+    private let isWeightConsentGranted: () -> Bool
 
     /// Maximum cached weekly summaries before older ones are
     /// trimmed. 26 weeks × ~500 bytes per summary = ~13 KB JSON,
@@ -40,13 +44,15 @@ final class WeeklySummaryService {
         endpointOverride: URL? = nil,
         secretOverride: String? = nil,
         isConsentGranted: @escaping () -> Bool = { AIDataConsent.isGranted },
-        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isWeeklyBodyFactsGranted }
+        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isWeeklyBodyFactsGranted },
+        isWeightConsentGranted: @escaping () -> Bool = { AIDataConsent.isBiologySummaryGranted }
     ) {
         self.session = session
         self.endpointOverride = endpointOverride
         self.secretOverride = secretOverride
         self.isConsentGranted = isConsentGranted
         self.isBodyConsentGranted = isBodyConsentGranted
+        self.isWeightConsentGranted = isWeightConsentGranted
     }
 
     // MARK: - Gates
@@ -114,7 +120,7 @@ final class WeeklySummaryService {
         if !bodyFacts.isEmpty, isBodyConsentGranted() {
             aggregate.body = bodyFacts
         }
-        aggregate.behavior = behavior.flatMap { Self.consented($0, bodyConsent: isBodyConsentGranted()) }
+        aggregate.behavior = behavior.flatMap { Self.consented($0, weightConsent: isWeightConsentGranted()) }
 
         // Cache hit — return without re-firing the API call unless the
         // caller explicitly asked for a refresh. A cache must never
@@ -240,11 +246,11 @@ final class WeeklySummaryService {
     }
 
     /// Weight is a body metric, which the recap sends only under the
-    /// Biology summary consent, like the body facts. Nil when nothing is
+    /// Biology summary consent that disclosed it. Nil when nothing is
     /// left to send.
-    static func consented(_ behavior: WeeklyBehaviorEngine.Facts, bodyConsent: Bool) -> WeeklyBehaviorEngine.Facts? {
+    static func consented(_ behavior: WeeklyBehaviorEngine.Facts, weightConsent: Bool) -> WeeklyBehaviorEngine.Facts? {
         var behavior = behavior
-        if !bodyConsent { behavior.weightChangeKg = nil }
+        if !weightConsent { behavior.weightChangeKg = nil }
         return behavior.isEmpty ? nil : behavior
     }
 

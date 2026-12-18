@@ -107,7 +107,10 @@
       HealthKit data is analyzed on your device, with one opt-in exception:
       if you enable the <strong>AI weekly summary</strong> (an Atlas Pro
       feature with its own toggle), weekly <em>averages</em> of HRV, resting
-      heart rate, and sleep hours — no raw samples, no identifiers — are sent
+      heart rate, and sleep hours — no raw samples, no identifiers — are sent,
+      together with your day results, habit completion, your weekly plan (its
+      kind and counts only, which may come from Health steps or bedtimes) and
+      the trend of your most-trained lift's estimated one-rep max,
       to our AI proxy and on to Anthropic's Claude API to generate your recap.
       Our proxy does not store them; Anthropic processes them under its
       commercial API terms. Turning the
