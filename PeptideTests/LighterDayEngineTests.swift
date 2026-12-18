@@ -293,7 +293,7 @@ final class LighterDayEngineTests: XCTestCase {
     }
 
     private func checkIn(daysAgo days: Int, mood: Int) -> OutcomeEntry {
-        OutcomeEntry(date: utc.startOfDay(for: daysAgo(days)), energy: 3, sleepQuality: 3, recovery: 3, mood: mood, focus: 3)
+        OutcomeEntry(date: daysAgo(days, hour: 12), energy: 3, sleepQuality: 3, recovery: 3, mood: mood, focus: 3)
     }
 
     private func journal(daysAgo days: Int, _ feelings: [Feeling]) -> HealthJournalEntry {
