@@ -5,10 +5,6 @@ import Foundation
 /// before, plus one rule-based suggestion for next week. Pure — the caller
 /// passes everything in, including the calendar and the current time.
 enum WeeklyCheckInEngine {
-    /// Per-day weight of the exponential trend. A gap of several days
-    /// between weigh-ins counts as that many days of smoothing, so sparse
-    /// logging still converges on the real weight.
-    static let trendSmoothing = 0.25
     /// Week-on-week movement smaller than this reads as standing still.
     static let stallThresholdKg = 0.2
     /// A day hits the calorie target within ±10% of it.
@@ -67,8 +63,9 @@ enum WeeklyCheckInEngine {
         guard weeks.count == 4 else { return nil }
 
         let weights = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
+        let trend = WeightTrendEngine.points(weights, since: weeks[3].lowerBound, calendar: calendar)
         let counted = consumption.filter { !UncountedDaysEngine.contains(uncountedIntakeDays, $0.date, calendar: calendar) }
-        let weight = weightSection(weights, weeks: weeks, calendar: calendar)
+        let weight = weightSection(weights, trend: trend, weeks: weeks)
         var nutrition = nutritionSection(counted, targets: targets, weeks: weeks, now: now, calendar: calendar)
         nutrition?.uncountedDays = uncountedDays(uncountedIntakeDays, in: weeks[0], before: now, calendar: calendar)
         let training = trainingSection(workoutDates, planned: plannedWorkoutsPerWeek, weeks: weeks, calendar: calendar)
@@ -83,7 +80,7 @@ enum WeeklyCheckInEngine {
             sleep: sleep,
             suggestion: suggestion(
                 weight: weight,
-                stalled: isStalled(weights, weeks: weeks),
+                stalled: isStalled(weights, trend: trend, weeks: weeks),
                 nutrition: nutrition,
                 training: training,
                 sleep: sleep,
@@ -107,56 +104,35 @@ enum WeeklyCheckInEngine {
 
     // MARK: - Weight
 
+    /// `trend` is `WeightTrendEngine.points` seeded four weeks back, so
+    /// the change is the same smoothed one shown everywhere else.
     static func weightSection(
         _ weights: [WeightEntry],
-        weeks: [Range<Date>],
-        calendar: Calendar
+        trend: [WeeklyCheckIn.Point],
+        weeks: [Range<Date>]
     ) -> WeeklyCheckIn.Weight? {
         let thisWeek = weights.filter { weeks[0].contains($0.date) }
         let lastWeek = weights.filter { weeks[1].contains($0.date) }
         let latest = (thisWeek + lastWeek).max { $0.date < $1.date }
         guard let current = average(thisWeek.map(\.kg)) ?? latest?.kg else { return nil }
 
-        let change = average(thisWeek.map(\.kg)).flatMap { now in
-            average(lastWeek.map(\.kg)).map { now - $0 }
-        }
         let fortnight = weeks[1].lowerBound..<weeks[0].upperBound
         return WeeklyCheckIn.Weight(
             currentKg: current,
-            changeKgPerWeek: change,
+            changeKgPerWeek: WeightTrendEngine.weeklyChange(trend, thisWeek: weeks[0], lastWeek: weeks[1]),
             weighInsThisWeek: thisWeek.count,
-            trend: trend(weights, since: weeks[3].lowerBound, calendar: calendar)
-                .filter { fortnight.contains($0.date) }
+            trend: trend.filter { fortnight.contains($0.date) }
         )
     }
 
-    /// Exponential moving average at each weigh-in from `start` on,
-    /// weighted by the days between readings.
-    static func trend(_ weights: [WeightEntry], since start: Date, calendar: Calendar) -> [WeeklyCheckIn.Point] {
-        var points: [WeeklyCheckIn.Point] = []
-        for entry in weights.filter({ $0.date >= start }).sorted(by: { $0.date < $1.date }) {
-            guard let previous = points.last else {
-                points.append(.init(date: entry.date, kg: entry.kg))
-                continue
-            }
-            let gap = calendar.dateComponents(
-                [.day],
-                from: calendar.startOfDay(for: previous.date),
-                to: calendar.startOfDay(for: entry.date)
-            ).day ?? 1
-            let alpha = 1 - pow(1 - trendSmoothing, Double(max(gap, 1)))
-            points.append(.init(date: entry.date, kg: previous.kg + alpha * (entry.kg - previous.kg)))
-        }
-        return points
-    }
-
-    /// True when the weekly average has moved less than the threshold
-    /// for two weeks running. A week with a single weigh-in is one day's
-    /// water, not an average, so it can't show a stall.
-    static func isStalled(_ weights: [WeightEntry], weeks: [Range<Date>]) -> Bool {
+    /// True when the trend's weekly average has moved less than the
+    /// threshold for two weeks running. A week with a single weigh-in is
+    /// one day's water, not an average, so it can't show a stall.
+    static func isStalled(_ weights: [WeightEntry], trend: [WeeklyCheckIn.Point], weeks: [Range<Date>]) -> Bool {
         let averages = weeks.prefix(3).map { range -> Double? in
-            let readings = weights.filter { range.contains($0.date) }.map(\.kg)
-            return readings.count >= minimumStallWeighIns ? average(readings) : nil
+            weights.filter { range.contains($0.date) }.count >= minimumStallWeighIns
+                ? WeightTrendEngine.average(trend, in: range)
+                : nil
         }
         guard let now = averages[0], let last = averages[1], let before = averages[2] else { return false }
         return abs(now - last) < stallThresholdKg && abs(last - before) < stallThresholdKg

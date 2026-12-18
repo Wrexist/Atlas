@@ -92,7 +92,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         )
         let summary = NutritionCoachEngine.summary(of: profile, now: now, calendar: calendar)
         // The weigh-in two days ago sits in the pause's settle window.
-        XCTAssertNil(summary.weightChangeKg)
+        XCTAssertNil(summary.weightChangeKgPerWeek)
     }
 
     func test_summary_countsDaysThatReachedProtein() {
@@ -100,10 +100,14 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertEqual(summary.proteinDaysHit, 2)
     }
 
-    func test_summary_weightTrendUsesLastTwoWeeksOnly() {
-        let summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
-        XCTAssertEqual(summary.weightChangeKg ?? 0, -1, accuracy: 0.001)
-        XCTAssertEqual(summary.weightSpanDays, 10)
+    func test_summary_weightTrend_isTheCheckInsTrendChange() {
+        let profile = loggedProfile
+        let summary = NutritionCoachEngine.summary(of: profile, now: now, calendar: calendar)
+        XCTAssertEqual(
+            summary.weightChangeKgPerWeek,
+            WeightTrendEngine.weeklyChange(LifestyleDataLogic.dedupedWeightHistory(profile), now: now, calendar: calendar)
+        )
+        XCTAssertEqual(summary.weightChangeKgPerWeek ?? 0, -1.416, accuracy: 0.001)
     }
 
     func test_brief_statesTargetsAdherenceAndTrend() {
@@ -112,7 +116,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Daily targets: 2000 kcal, protein 150 g"))
         XCTAssertTrue(brief.contains("Fully logged days: 3 of 7."))
         XCTAssertTrue(brief.contains("Protein target (150 g) reached on 2 of 3 logged days."))
-        XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"))
+        XCTAssertTrue(brief.contains("Weight trend: -1.4 kg a week (smoothed, this week against last)"), brief)
         XCTAssertFalse(brief.contains("Meal"), "Meal names never leave the device")
     }
 
@@ -134,17 +138,17 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Estimated maintenance: 2450 kcal"), brief)
         XCTAssertFalse(brief.contains("follow it"), "Adaptive targets are off, so nothing follows the estimate")
         XCTAssertTrue(brief.contains("Weight trend: -0.3 kg a week"), brief)
-        XCTAssertFalse(brief.contains("over 10 days"), "The raw weigh-in change would contradict the smoothed trend")
+        XCTAssertFalse(brief.contains("this week against last"), "A second weekly rate would contradict the estimate's trend")
     }
 
-    func test_brief_withFormulaEstimate_keepsRawTrendAndSaysItsAFormula() {
+    func test_brief_withFormulaEstimate_usesTheCheckInTrendAndSaysItsAFormula() {
         var summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
         summary.expenditure = AdaptiveTDEEEngine.Estimate(
             kcal: 2300, source: .formula, intakeDays: 0, weightChangeKgPerWeek: nil
         )
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertTrue(brief.contains("formula"), brief)
-        XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"), brief)
+        XCTAssertTrue(brief.contains("Weight trend: -1.4 kg a week (smoothed, this week against last)"), brief)
     }
 
     func test_brief_tinyWeeklyRate_readsAsStable() {

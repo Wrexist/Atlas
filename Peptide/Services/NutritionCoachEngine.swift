@@ -19,9 +19,9 @@ enum NutritionCoachEngine {
         let averageFatG: Int?
         /// Logged days that reached the protein target.
         let proteinDaysHit: Int
-        /// Last minus first weigh-in within `weightWindowDays`.
-        let weightChangeKg: Double?
-        let weightSpanDays: Int?
+        /// The weekly check-in's change in trend weight, this week against
+        /// last (`WeightTrendEngine`), for when there is no measured estimate.
+        let weightChangeKgPerWeek: Double?
         /// The adaptive targets' own estimate: maintenance calories and the
         /// smoothed weight trend, so the coach and the rings agree.
         var expenditure: AdaptiveTDEEEngine.Estimate?
@@ -39,8 +39,6 @@ enum NutritionCoachEngine {
         /// day (a lone coffee), left out of the averages.
         var partialLogDays = 0
     }
-
-    static let weightWindowDays = 14
 
     static func summary(
         of profile: UserProfile,
@@ -72,17 +70,9 @@ enum NutritionCoachEngine {
             logged.filter { $0.proteinG >= target }.count
         } ?? 0
 
-        let weightCutoff = calendar.date(byAdding: .day, value: -weightWindowDays, to: today) ?? today
         let settling = UncountedDaysEngine.weighInDayKeys(of: profile, calendar: calendar)
-        let weights = profile.weightHistory
-            .filter { $0.date >= weightCutoff && $0.date <= now }
+        let weights = LifestyleDataLogic.dedupedWeightHistory(profile)
             .filter { !UncountedDaysEngine.contains(settling, $0.date, calendar: calendar) }
-            .sorted { $0.date < $1.date }
-        let weightTrend: (change: Double, span: Int)? = {
-            guard let first = weights.first, let last = weights.last, weights.count >= 2 else { return nil }
-            let span = calendar.dateComponents([.day], from: first.date, to: last.date).day ?? 0
-            return (last.kg - first.kg, span)
-        }()
 
         return Summary(
             days: days,
@@ -93,8 +83,7 @@ enum NutritionCoachEngine {
             averageCarbsG: average(\.carbsG),
             averageFatG: average(\.fatG),
             proteinDaysHit: proteinDaysHit,
-            weightChangeKg: weightTrend?.change,
-            weightSpanDays: weightTrend?.span,
+            weightChangeKgPerWeek: WeightTrendEngine.weeklyChange(weights, now: now, calendar: calendar),
             expenditure: expenditure,
             phase: profile.dietPhase,
             targetsFollowEstimate: targetsFollowEstimate,
@@ -148,12 +137,12 @@ enum NutritionCoachEngine {
         if let perWeek = summary.expenditure?.weightChangeKgPerWeek {
             // The same smoothed, outlier-clamped trend the adaptive targets use;
             // two raw weigh-ins swing with water and would contradict them.
-            let rate = abs(unit.weightForDisplay(perWeek)) < 0.05 ? "stable" : formattedWeightChange(perWeek, unit: unit) + " a week"
-            lines.append("Weight trend: \(rate) (smoothed over \(AdaptiveTDEEEngine.windowDays) days).")
-        } else if let change = summary.weightChangeKg, let span = summary.weightSpanDays {
-            lines.append("Weight trend: \(formattedWeightChange(change, unit: unit)) over \(span) days (first to last weigh-in, unsmoothed).")
+            lines.append("Weight trend: \(rate(perWeek, unit: unit)) (smoothed over \(AdaptiveTDEEEngine.windowDays) days).")
+        } else if let perWeek = summary.weightChangeKgPerWeek {
+            // The weekly check-in's number, so the coach and the card agree.
+            lines.append("Weight trend: \(rate(perWeek, unit: unit)) (smoothed, this week against last).")
         } else {
-            lines.append("Weight trend: not enough weigh-ins in the last \(weightWindowDays) days.")
+            lines.append("Weight trend: not enough weigh-ins this week and last.")
         }
         return lines.joined(separator: "\n")
     }
@@ -165,6 +154,10 @@ enum NutritionCoachEngine {
         case .gain:     return "Plan: gain weight at \(rate)% of body weight a week."
         case .maintain: return "Plan: maintain weight."
         }
+    }
+
+    private static func rate(_ kgPerWeek: Double, unit: MeasurementUnit) -> String {
+        abs(unit.weightForDisplay(kgPerWeek)) < 0.05 ? "stable" : formattedWeightChange(kgPerWeek, unit: unit) + " a week"
     }
 
     static func formattedWeightChange(_ kg: Double, unit: MeasurementUnit) -> String {

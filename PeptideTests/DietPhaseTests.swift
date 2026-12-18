@@ -275,8 +275,10 @@ final class DietPhaseTests: XCTestCase {
     }
 
     func test_build_plannedSteepLoss_isNotLosingFast() throws {
-        // 0.9 kg a week at 80 kg is past the 1 % default but within a 1.25 % plan.
-        let weights = [-13, -11, -9].map { weigh($0, 80.9) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        // A steady 0.9 kg a week at 80 kg is past the 1 % default but
+        // within a 1.25 % plan.
+        let weights = [-27, -25, -23, -20, -18, -16, -13, -11, -9, -6, -4, -2]
+            .map { weigh($0, 80 + 0.9 * Double(-$0 - 1) / 7) }
         let unplanned = try XCTUnwrap(build(weights: weights, phase: nil))
         let planned = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 125)))
 
