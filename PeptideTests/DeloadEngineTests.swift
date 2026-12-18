@@ -36,7 +36,7 @@ final class DeloadEngineTests: XCTestCase {
 
     func test_fourWeeksOfRisingVolume_suggestsDeload() {
         let history = volumeWeeks([5: 55, 4: 60, 3: 65, 2: 70, 1: 75])
-        XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume)
+        XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume(underFueled: false))
     }
 
     func test_threeWeeksOfRisingVolume_isNotEnough() {
@@ -58,7 +58,7 @@ final class DeloadEngineTests: XCTestCase {
     func test_thisWeeksWorkouts_doNotChangeTheVerdict() {
         var history = volumeWeeks([5: 55, 4: 60, 3: 65, 2: 70, 1: 75])
         history.append(workout(weeksAgo: 0, dayOffset: -1, [("squat", 40, 5)]))
-        XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume)
+        XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume(underFueled: false))
     }
 
     func test_partialFirstTrainingWeek_isNotABaseline() {
@@ -102,7 +102,7 @@ final class DeloadEngineTests: XCTestCase {
     func test_severalStalledLifts_suggestDeload() {
         XCTAssertEqual(
             DeloadEngine.reason(history: stalledHistory(progressing: 1), now: now, calendar: calendar),
-            .stalledLifts
+            .stalledLifts(underFueled: false)
         )
     }
 
@@ -129,7 +129,7 @@ final class DeloadEngineTests: XCTestCase {
         }
         var deloadWeek = workout(weeksAgo: 1, lifts.map { (id: $0, kg: 54.0, reps: 5) })
         deloadWeek.adjustment = .deload
-        XCTAssertEqual(DeloadEngine.reason(history: stalled, now: now, calendar: calendar), .stalledLifts)
+        XCTAssertEqual(DeloadEngine.reason(history: stalled, now: now, calendar: calendar), .stalledLifts(underFueled: false))
         XCTAssertNil(DeloadEngine.reason(history: stalled + [deloadWeek], now: now, calendar: calendar))
     }
 
@@ -142,6 +142,130 @@ final class DeloadEngineTests: XCTestCase {
 
     private var weekStart: Date {
         calendar.dateInterval(of: .weekOfYear, for: now)!.start
+    }
+
+    // MARK: - Short nights
+
+    /// A night ending at 07:00 `daysAgo` days before `now` after `hours` asleep.
+    private func night(daysAgo: Int, hours: Double) -> SleepScoreEngine.Night {
+        let day = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -daysAgo, to: now)!)
+        let end = day.addingTimeInterval(7 * 3600)
+        let asleep = hours * 3600
+        return SleepScoreEngine.Night(
+            start: end.addingTimeInterval(-asleep), end: end,
+            deep: asleep * 0.2, core: asleep * 0.55, rem: asleep * 0.25, unspecified: 0, awake: 0
+        )
+    }
+
+    /// Last week's nights, Tuesday to Saturday morning, `short` of them under six hours.
+    private func lastWeeksNights(short: Int) -> [SleepScoreEngine.Night] {
+        (0..<5).map { index in night(daysAgo: 8 - index, hours: index < short ? 5 : 7.5) }
+    }
+
+    /// `days` workouts last week, Monday on, at the same load.
+    private func lastWeeksWorkouts(_ days: Int) -> [WorkoutSession] {
+        (0..<days).map { workout(weeksAgo: 1, dayOffset: $0 - 2, [("squat", 80, 8)]) }
+    }
+
+    func test_shortNightsInATrainedWeek_suggestDeload() {
+        let week = DeloadEngine.Week(nights: lastWeeksNights(short: 4))
+        XCTAssertEqual(
+            DeloadEngine.reason(history: lastWeeksWorkouts(3), now: now, calendar: calendar, week: week),
+            .shortNights(count: 4)
+        )
+    }
+
+    func test_threeShortNights_areNotEnough() {
+        let week = DeloadEngine.Week(nights: lastWeeksNights(short: 3))
+        XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(4), now: now, calendar: calendar, week: week))
+    }
+
+    func test_shortNightsInALightTrainingWeek_suggestNothing() {
+        let week = DeloadEngine.Week(nights: lastWeeksNights(short: 5))
+        XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(2), now: now, calendar: calendar, week: week))
+    }
+
+    func test_shortNightsThisWeek_waitForTheWeekToEnd() {
+        let week = DeloadEngine.Week(nights: (0...2).map { night(daysAgo: $0, hours: 5) } + lastWeeksNights(short: 1))
+        XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(3), now: now, calendar: calendar, week: week))
+    }
+
+    func test_nightsWithNoSleepRecorded_doNotCountAsShort() {
+        let week = DeloadEngine.Week(nights: lastWeeksNights(short: 3) + [night(daysAgo: 9, hours: 0)])
+        XCTAssertEqual(DeloadEngine.shortNights(week.nights, in: lastWeek), 3)
+    }
+
+    /// Lighter-day workouts can come from a low HRV alone, and rested nights
+    /// leave nothing else: that is no deload.
+    func test_lighterDayWorkoutsOnRestedNights_suggestNothing() {
+        let lighter = lastWeeksWorkouts(4).map { session -> WorkoutSession in
+            var session = session
+            session.adjustment = .lowRecovery
+            return session
+        }
+        let week = DeloadEngine.Week(nights: lastWeeksNights(short: 0))
+        XCTAssertNil(DeloadEngine.reason(history: lighter, now: now, calendar: calendar, week: week))
+    }
+
+    // MARK: - Eating
+
+    private var lastWeek: Range<Date> {
+        calendar.date(byAdding: .weekOfYear, value: -1, to: weekStart)!..<weekStart
+    }
+
+    /// `days` logged days last week at `kcal` and `proteinG`, against a
+    /// 2 800 kcal maintenance and a 160 g protein target at 80 kg.
+    private func eating(days: Int, kcal: Int = 1_800, proteinG: Int = 100) -> DeloadEngine.Week {
+        let intake = (0..<days).map { offset in
+            DailyConsumption(
+                date: calendar.date(byAdding: .day, value: offset, to: lastWeek.lowerBound)!,
+                caloriesKcal: kcal, proteinG: proteinG, carbsG: 0, fatG: 0, waterOz: 0
+            )
+        }
+        return DeloadEngine.Week(intake: intake, maintenanceKcal: 2_800, proteinTargetG: 160, weightKg: 80)
+    }
+
+    func test_risingVolumeOnASteepCutShortOnProtein_addsEating() {
+        let history = volumeWeeks([5: 55, 4: 60, 3: 65, 2: 70, 1: 75])
+        XCTAssertEqual(
+            DeloadEngine.reason(history: history, now: now, calendar: calendar, week: eating(days: 4)),
+            .risingVolume(underFueled: true)
+        )
+    }
+
+    func test_stalledLiftsOnASteepCutShortOnProtein_addsEating() {
+        XCTAssertEqual(
+            DeloadEngine.reason(history: stalledHistory(progressing: 1), now: now, calendar: calendar, week: eating(days: 5)),
+            .stalledLifts(underFueled: true)
+        )
+    }
+
+    func test_threeLoggedDays_areTooFewToJudgeEating() {
+        XCTAssertFalse(DeloadEngine.isUnderFueled(eating(days: 3), in: lastWeek))
+    }
+
+    func test_proteinNearTarget_addsNothing() {
+        XCTAssertFalse(DeloadEngine.isUnderFueled(eating(days: 5, proteinG: 140), in: lastWeek))
+    }
+
+    func test_mildDeficit_addsNothing() {
+        XCTAssertFalse(DeloadEngine.isUnderFueled(eating(days: 5, kcal: 2_450), in: lastWeek))
+    }
+
+    func test_unloggedDays_doNotCountAsEatingNothing() {
+        var week = eating(days: 3)
+        week.intake += eating(days: 7, kcal: 0, proteinG: 0).intake.suffix(4)
+        XCTAssertFalse(DeloadEngine.isUnderFueled(week, in: lastWeek))
+    }
+
+    func test_steepCutShortOnProteinAlone_suggestsNoDeload() {
+        XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(4), now: now, calendar: calendar, week: eating(days: 6)))
+    }
+
+    func test_steepDeficit_isTheSmallerOfTheMuscleCaps() {
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 80), 440, accuracy: 0.001)
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 120), 500)
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: nil), 500)
     }
 
     // MARK: - Declined deload

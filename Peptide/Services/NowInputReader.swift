@@ -437,8 +437,15 @@ enum NowInputReader {
     /// This week's deload, planned or earned, as the session builder
     /// applies it, unless the user turned it down.
     private static func isDeloadWeek(dataStore: DataStore, history: [WorkoutSession], now: Date) -> Bool {
-        guard !WorkoutSessionService.shared.isDeloadDeclined else { return false }
-        return DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
+        let service = WorkoutSessionService.shared
+        guard !service.isDeloadDeclined else { return false }
+        return DeloadEngine.reason(
+            history: history,
+            now: now,
+            calendar: .current,
+            plan: dataStore.profile.program,
+            week: service.deloadWeek(dataStore: dataStore, now: now)
+        ) != nil
     }
 
     /// Next week's planned deload, as Train's note reads it, on this
