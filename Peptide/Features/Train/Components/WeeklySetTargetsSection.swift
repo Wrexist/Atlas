@@ -2,7 +2,8 @@ import SwiftUI
 
 /// "Sets this week · Under target: 2 of 5" under the muscle map, opening on
 /// tap into one band bar per trained muscle. Calm on purpose: under the
-/// band is neutral grey, inside it the accent, over it a muted amber.
+/// band is neutral grey, inside it the accent, over it a muted amber. In a
+/// steep cut, under the band reads as fine, as today's plan does.
 struct WeeklySetTargetsSection: View {
     let rows: [WeeklySetTargetEngine.Row]
 
@@ -10,6 +11,10 @@ struct WeeklySetTargetsSection: View {
 
     private var underCount: Int {
         rows.filter { $0.status == .under }.count
+    }
+
+    private var heldCount: Int {
+        rows.filter { $0.status == .held }.count
     }
 
     var body: some View {
@@ -24,6 +29,12 @@ struct WeeklySetTargetsSection: View {
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if heldCount > 0 {
+                        Text("You're in a cut: strength work protects muscle, so there's no need to chase extra sets.")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -70,6 +81,9 @@ struct WeeklySetTargetsSection: View {
         if overCount > 0 {
             return Text("Over target: \(overCount) of \(rows.count)")
         }
+        if heldCount > 0 {
+            return Text("Below, fine in a cut: \(heldCount) of \(rows.count)")
+        }
         return Text("All at target")
     }
 }
@@ -85,7 +99,7 @@ private struct WeeklySetTargetRow: View {
 
     private var fill: Color {
         switch row.status {
-        case .under: AppColor.textSecondary
+        case .under, .held: AppColor.textSecondary
         case .inBand: AppColor.accentPrimary
         case .over: AppColor.warning.opacity(0.7)
         }
@@ -94,6 +108,7 @@ private struct WeeklySetTargetRow: View {
     private var statusLabel: String {
         switch row.status {
         case .under: String(localized: "under target")
+        case .held: String(localized: "below target, fine in a cut")
         case .inBand: String(localized: "within target")
         case .over: String(localized: "above target")
         }

@@ -7,18 +7,22 @@ import Foundation
 /// supporting work counts half, and the numbers match the builder's.
 enum WeeklySetTargetEngine {
 
+    /// `held` is under the band in a steep calorie deficit, where today's
+    /// plan stops chasing sets: the deficit, not the volume, limits growth,
+    /// so the shortfall isn't one.
     enum Status: Sendable {
-        case under, inBand, over
+        case under, held, inBand, over
     }
 
     struct Row: Identifiable, Equatable, Sendable {
         let target: SessionBuilderEngine.Target
         let sets: Int
         let band: ClosedRange<Int>
+        var inCut = false
         var id: SessionBuilderEngine.Target { target }
 
         var status: Status {
-            if sets < band.lowerBound { return .under }
+            if sets < band.lowerBound { return inCut ? .held : .under }
             if sets > band.upperBound { return .over }
             return .inBand
         }
@@ -54,14 +58,16 @@ enum WeeklySetTargetEngine {
     }
 
     /// One row per trained muscle, in the builder's anatomical order.
+    /// `inCut` is the steep deficit today's plan reads.
     static func rows(
         sets: [SessionBuilderEngine.Target: Int],
-        experience: Exercise.Level
+        experience: Exercise.Level,
+        inCut: Bool = false
     ) -> [Row] {
         let target = MuscleVolumeTargets.weeklySets(for: experience)
         let band = Int(target.lowerBound)...Int(target.upperBound)
         return SessionBuilderEngine.Target.allCases.compactMap { muscle in
-            sets[muscle].map { Row(target: muscle, sets: $0, band: band) }
+            sets[muscle].map { Row(target: muscle, sets: $0, band: band, inCut: inCut) }
         }
     }
 }

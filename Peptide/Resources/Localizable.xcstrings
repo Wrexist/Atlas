@@ -741,6 +741,16 @@
         }
       }
     },
+    "Below, fine in a cut: %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under, okej i underskott: %lld av %lld"
+          }
+        }
+      }
+    },
     "Best matches": {
       "localizations": {
         "sv": {
@@ -1282,12 +1292,32 @@
         }
       }
     },
+    "You're in a cut: strength work protects muscle, so there's no need to chase extra sets.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set."
+          }
+        }
+      }
+    },
     "Your curve starts after two sessions.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Din kurva börjar efter två pass."
+          }
+        }
+      }
+    },
+    "below target, fine in a cut": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under målet, okej i underskott"
           }
         }
       }

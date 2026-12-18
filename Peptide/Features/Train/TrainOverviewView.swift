@@ -620,7 +620,8 @@ struct TrainOverviewView: View {
     private var weeklySetTargets: some View {
         let rows = WeeklySetTargetEngine.rows(
             sets: weeklySets,
-            experience: ProgramRequest.experience(fromRaw: storedExperience)
+            experience: ProgramRequest.experience(fromRaw: storedExperience),
+            inCut: NowInputReader.isSteepCut(dataStore: dataStore)
         )
         if !rows.isEmpty, dataStore.profile.trainingPreferences?.showsWeeklySetTargets ?? true {
             Divider().overlay(AppColor.glassBorder)
