@@ -30,8 +30,9 @@ final class NutritionDayEngineTests: XCTestCase {
 
     private let night = Shift(start: 22 * 60, end: 7 * 60, breakStart: 2 * 60, breakMinutes: 30)
 
+    /// The day the live totals count for at `now`.
     private func effectiveDay(_ now: Date, _ schedule: WorkSchedule?) -> Date {
-        NutritionDayEngine.effectiveDay(for: now, schedule: schedule, calendar: calendar)
+        NutritionDayEngine.carryOver(at: now, schedule: schedule, calendar: calendar)?.day ?? calendar.startOfDay(for: now)
     }
 
     func test_eveningOnShiftDay_isSameDay() {
@@ -78,6 +79,32 @@ final class NutritionDayEngineTests: XCTestCase {
     func test_noShiftLastNight_isCalendarDay() {
         // Sunday 18th has no shift, so Monday 02:00 is Monday.
         XCTAssertEqual(effectiveDay(october(19, 2), weekdays(night)), october(19))
+    }
+
+    func test_carryOver_endsAnHourAfterTheShift() {
+        let carry = NutritionDayEngine.carryOver(at: october(20, 2), schedule: weekdays(night), calendar: calendar)
+        XCTAssertEqual(carry?.end, october(20, 8))
+    }
+
+    func test_yesterdayTakenOff_isCalendarDay() {
+        var schedule = weekdays(night)
+        schedule.daysOff = [DayKey.dashed(october(19), calendar: calendar)]
+        XCTAssertEqual(effectiveDay(october(20, 2), schedule), october(20))
+    }
+
+    func test_extraNightShiftOnDayOff_carriesOver() {
+        // Sunday 18th is off in the usual week; an extra night shift that
+        // evening still holds Monday 02:00 on Sunday.
+        var schedule = weekdays(.standard)
+        schedule.extraShifts = [DayKey.dashed(october(18), calendar: calendar): night]
+        XCTAssertEqual(effectiveDay(october(19, 2), schedule), october(18))
+        XCTAssertEqual(effectiveDay(october(19, 8), schedule), october(19))
+    }
+
+    func test_twentyFourHourShift_carriesUntilAnHourAfter() {
+        let allDay = Shift(start: 8 * 60, end: 8 * 60, breakStart: nil, breakMinutes: 0)
+        XCTAssertEqual(effectiveDay(october(20, 8, 59), weekdays(allDay)), october(19))
+        XCTAssertEqual(effectiveDay(october(20, 9), weekdays(allDay)), october(20))
     }
 
     func test_runningTotal_addsMacrosKeepsTodaysWater() {

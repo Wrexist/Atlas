@@ -617,7 +617,7 @@ struct BiologyView: View {
     private var todayReading: BiologyBriefEngine.Today {
         let profile = dataStore.profile
         let now = Date()
-        let eaten = dataStore.consumption(for: now)
+        let eaten = dataStore.liveConsumption(now: now)
         return BiologyBriefEngine.Today(
             isTrainingDay: NowInputReader.todayChecklist(dataStore: dataStore, now: now).isTrainingDay,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore, now: now),

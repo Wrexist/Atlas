@@ -863,12 +863,12 @@
         }
       }
     },
-    "Counting from yesterday until your night shift ends": {
+    "Counting calories and macros from yesterday until %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Räknas från igår tills nattskiftet är slut"
+            "value": "Kalorier och makron räknas från igår till %@"
           }
         }
       }

@@ -315,7 +315,8 @@ struct HomeView: View {
         let reason = isViewingToday ? buildPrimaryReason(plan: plan, habits: habits) : nil
         var checklist = TodayChecklistEngine.state(
             profile: dataStore.profile,
-            consumption: dataStore.consumption(for: day),
+            // Today reads the live total, as the rings and the Now card do.
+            consumption: isViewingToday ? dataStore.liveConsumption(now: reference) : dataStore.consumption(for: day),
             // A gym workout only Health has counts too, on today.
             trainedToday: workoutSummary.count > 0 || (isViewingToday && dataStore.trainedInHealth(on: day)),
             weekTrainedDays: shownDay.weekTrainedDays,

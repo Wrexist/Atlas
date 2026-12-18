@@ -32,6 +32,10 @@ struct TodaysMealsCard: View {
     /// the previous day's copy offer in that slot.
     var usual: [MealCategory: Usual] = [:]
     var onLogUsual: (MealCategory) -> Void = { _ in }
+    /// Last night's meals while a night shift still counts them toward
+    /// today's rings, shown above today's under their own heading. The
+    /// same rows; the slot offers stay with today's.
+    var carriedOver: [MealEntry] = []
 
     /// A slot's usual meal, as the offer names it.
     struct Usual: Equatable {
@@ -44,6 +48,10 @@ struct TodaysMealsCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 header
+                if !carriedOver.isEmpty {
+                    carriedOverRows
+                    dayHeading("Today")
+                }
                 if entries.isEmpty {
                     emptyState
                         .transition(.opacity)
@@ -124,6 +132,23 @@ struct TodaysMealsCard: View {
             }
         }
         .appAnimation(AppAnimation.springSnappy, value: entries.map(\.id))
+    }
+
+    private var carriedOverRows: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            dayHeading("Yesterday")
+            ForEach(MealDiarySection.sections(of: carriedOver)) { section in
+                loggedSection(section)
+            }
+        }
+    }
+
+    private func dayHeading(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(AppFont.scaled(11, weight: .semibold))
+            .foregroundStyle(AppColor.textSecondary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, Spacing.sm)
     }
 
     private func loggedSection(_ section: MealDiarySection) -> some View {

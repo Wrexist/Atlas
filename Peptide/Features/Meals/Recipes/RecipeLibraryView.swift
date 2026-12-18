@@ -276,7 +276,7 @@ struct RecipeLibraryView: View {
         let now = Date()
         let calendar = Calendar.current
         let targets = profile.nutritionTargets ?? .placeholder
-        let consumed = dataStore.consumption(for: now)
+        let consumed = dataStore.liveConsumption(now: now)
         let fiberToday = profile.mealHistory
             .filter { calendar.isDate($0.date, inSameDayAs: now) }
             .compactMap(\.fiberG)

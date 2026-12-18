@@ -175,6 +175,34 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertEqual(store.consumption(for: Date()).waterOz, 25)
     }
 
+    /// Through a night shift the live total runs on from yesterday, and
+    /// drops back to the calendar day an hour after the shift. Built on
+    /// `Calendar.current` because `DataStore` buckets meals by it.
+    func test_liveConsumption_duringNightShift_runsOnFromYesterday() {
+        let calendar = Calendar.current
+        func at(_ day: Int, _ hour: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour)) ?? Date()
+        }
+        let store = makeStore()
+        let night = WorkSchedule.Shift(start: 22 * 60, end: 7 * 60, breakStart: nil, breakMinutes: 0)
+        var schedule = WorkSchedule.starter()
+        schedule.isEnabled = true
+        schedule.weekly = Dictionary(uniqueKeysWithValues: (1...7).map { ($0, night) })
+        store.profile.workSchedule = schedule
+        store.logMealEntry(MealEntry(date: at(19, 20), category: .dinner, name: "Stew",
+                                     calories: 800, proteinG: 40, carbsG: 70, fatG: 30, source: .manual))
+        store.logMealEntry(MealEntry(date: at(20, 1), category: .snack, name: "Yoghurt",
+                                     calories: 200, proteinG: 20, carbsG: 15, fatG: 5, source: .manual))
+
+        let duringShift = store.liveConsumption(now: at(20, 2))
+        XCTAssertEqual(duringShift.caloriesKcal, 1000)
+        XCTAssertEqual(duringShift.proteinG, 60)
+
+        let afterShift = store.liveConsumption(now: at(20, 12))
+        XCTAssertEqual(afterShift.caloriesKcal, 200)
+        XCTAssertEqual(afterShift.proteinG, 20)
+    }
+
     // MARK: - Workouts
 
     /// Plan C: workouts moved from `profile.workoutHistory` (legacy

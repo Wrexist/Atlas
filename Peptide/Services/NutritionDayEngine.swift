@@ -11,20 +11,30 @@ enum NutritionDayEngine {
     /// The latest a night shift holds on to yesterday, minutes after midnight.
     static let latestMinute = 10 * 60
 
-    /// Start of the day the live totals count for at `now`: yesterday while
-    /// last night's shift runs and for `afterShiftMinutes` after, capped at
-    /// `latestMinute`; else today.
-    static func effectiveDay(for now: Date, schedule: WorkSchedule?, calendar: Calendar) -> Date {
+    /// Yesterday, while its macros still count toward today, and when
+    /// that stops.
+    struct CarryOver: Equatable {
+        /// Start of yesterday.
+        let day: Date
+        /// When the live totals go back to the calendar day.
+        let end: Date
+    }
+
+    /// The carry-over at `now`: while last night's shift runs and for
+    /// `afterShiftMinutes` after, capped at `latestMinute`. Nil when
+    /// today's own figures apply.
+    static func carryOver(at now: Date, schedule: WorkSchedule?, calendar: Calendar) -> CarryOver? {
         let today = calendar.startOfDay(for: now)
         guard let schedule,
               let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
               let shift = schedule.shift(on: yesterday, calendar: calendar),
               shift.isOvernight
-        else { return today }
-        let parts = calendar.dateComponents([.hour, .minute], from: now)
-        let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        else { return nil }
         let holdsUntil = min(shift.end + afterShiftMinutes, latestMinute)
-        return minute < holdsUntil ? yesterday : today
+        guard let end = calendar.date(bySettingHour: holdsUntil / 60, minute: holdsUntil % 60, second: 0, of: today),
+              now < end
+        else { return nil }
+        return CarryOver(day: yesterday, end: end)
     }
 
     /// The running total of a day that carries on past midnight: the

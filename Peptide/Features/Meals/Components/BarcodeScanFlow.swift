@@ -654,7 +654,7 @@ struct BarcodeScanFlow: View {
                 LoggedCaloriePanel(
                     productName: snapshot.productName,
                     deltaCalories: snapshot.calories,
-                    totalCalories: dataStore.consumption(for: snapshot.date).caloriesKcal,
+                    totalCalories: dataStore.liveConsumption(on: snapshot.date).caloriesKcal,
                     targetCalories: dataStore.profile.nutritionTargets?.calories ?? 0,
                     date: snapshot.date
                 )
