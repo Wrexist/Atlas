@@ -1332,12 +1332,12 @@
         }
       }
     },
-    "Your calorie target adjusts itself to your weight trend, so leave it as it is": {
+    "Your calorie target follows your weight trend, so there's nothing to change by hand this week": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalorimålet anpassar sig själv efter viktkurvan, så låt det vara"
+            "value": "Kalorimålet följer viktkurvan, så du behöver inte ändra något själv den här veckan"
           }
         }
       }

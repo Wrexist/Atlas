@@ -93,9 +93,10 @@ final class WeeklyCheckInEngineTests: XCTestCase {
             weigh(-5, 79.6), weigh(-1, 79.8),
         ])?.weight)
         XCTAssertEqual(weight.currentKg, 79.7, accuracy: 0.001)
-        // Trend 80.0, 80.116, 80.240 against 79.870, 79.822: the raw
-        // averages' −0.5 is a jump the trend only partly follows.
-        XCTAssertEqual(try XCTUnwrap(weight.changeKgPerWeek), -0.2725, accuracy: 0.001)
+        // Trend 80.0, 80.116, 80.240 then 79.870, 79.822, carried over
+        // each day of the week: 79.909 against 80.102. The raw averages'
+        // −0.5 is a jump the trend only partly follows.
+        XCTAssertEqual(try XCTUnwrap(weight.changeKgPerWeek), -0.1924, accuracy: 0.001)
         XCTAssertEqual(weight.weighInsThisWeek, 2)
         XCTAssertEqual(weight.trend.count, 5)
     }
@@ -368,6 +369,14 @@ final class WeeklyCheckInEngineTests: XCTestCase {
             targetsFollowEstimate: true
         )
         XCTAssertEqual(checkIn?.suggestion, .targetAdjustsItself)
+    }
+
+    func test_suggestion_losingFastWhileTargetsFollowEstimate_stillWarns() {
+        let checkIn = build(
+            weights: steady(kgPerWeek: -1.0), consumption: onTargetWeek, targets: targets, goalRaw: "loseFat",
+            targetsFollowEstimate: true
+        )
+        XCTAssertEqual(checkIn?.suggestion, .losingFast(kcal: 150))
     }
 
     func test_suggestion_offTargetWhileTargetsFollowEstimate_stillHitsTargetFirst() {

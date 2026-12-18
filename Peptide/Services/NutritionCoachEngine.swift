@@ -148,10 +148,10 @@ enum NutritionCoachEngine {
     }
 
     private static func phaseLine(_ phase: DietPhase) -> String {
-        let rate = (phase.weeklyFraction * 100).formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
+        let percent = (phase.weeklyFraction * 100).formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
         switch phase.direction {
-        case .lose:     return "Plan: lose weight at \(rate)% of body weight a week."
-        case .gain:     return "Plan: gain weight at \(rate)% of body weight a week."
+        case .lose:     return "Plan: lose weight at \(percent)% of body weight a week."
+        case .gain:     return "Plan: gain weight at \(percent)% of body weight a week."
         case .maintain: return "Plan: maintain weight."
         }
     }

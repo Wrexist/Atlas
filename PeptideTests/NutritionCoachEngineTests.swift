@@ -107,7 +107,7 @@ final class NutritionCoachEngineTests: XCTestCase {
             summary.weightChangeKgPerWeek,
             WeightTrendEngine.weeklyChange(LifestyleDataLogic.dedupedWeightHistory(profile), now: now, calendar: calendar)
         )
-        XCTAssertEqual(summary.weightChangeKgPerWeek ?? 0, -1.416, accuracy: 0.001)
+        XCTAssertEqual(summary.weightChangeKgPerWeek ?? 0, -1.2497, accuracy: 0.001)
     }
 
     func test_brief_statesTargetsAdherenceAndTrend() {
@@ -116,7 +116,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Daily targets: 2000 kcal, protein 150 g"))
         XCTAssertTrue(brief.contains("Fully logged days: 3 of 7."))
         XCTAssertTrue(brief.contains("Protein target (150 g) reached on 2 of 3 logged days."))
-        XCTAssertTrue(brief.contains("Weight trend: -1.4 kg a week (smoothed, this week against last)"), brief)
+        XCTAssertTrue(brief.contains("Weight trend: -1.2 kg a week (smoothed, this week against last)"), brief)
         XCTAssertFalse(brief.contains("Meal"), "Meal names never leave the device")
     }
 
@@ -148,7 +148,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         )
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertTrue(brief.contains("formula"), brief)
-        XCTAssertTrue(brief.contains("Weight trend: -1.4 kg a week (smoothed, this week against last)"), brief)
+        XCTAssertTrue(brief.contains("Weight trend: -1.2 kg a week (smoothed, this week against last)"), brief)
     }
 
     func test_brief_tinyWeeklyRate_readsAsStable() {

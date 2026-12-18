@@ -27,6 +27,8 @@ enum WeeklyCheckInEngine {
     static let minimumWeighIns = 3
     /// Weigh-ins each averaged week needs before a stall is called.
     static let minimumStallWeighIns = 2
+    /// Days of weigh-in history before the pace gives a verdict.
+    static let minimumTrendDays = 14
     /// A week within this much of the planned change, or this share of
     /// it when larger, is on track: weekly averages wobble with water.
     static let paceToleranceKg = 0.15
@@ -65,7 +67,7 @@ enum WeeklyCheckInEngine {
         let weights = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
         let trend = WeightTrendEngine.points(weights, since: weeks[3].lowerBound, calendar: calendar)
         let counted = consumption.filter { !UncountedDaysEngine.contains(uncountedIntakeDays, $0.date, calendar: calendar) }
-        let weight = weightSection(weights, trend: trend, weeks: weeks)
+        let weight = weightSection(weights, trend: trend, weeks: weeks, calendar: calendar)
         var nutrition = nutritionSection(counted, targets: targets, weeks: weeks, now: now, calendar: calendar)
         nutrition?.uncountedDays = uncountedDays(uncountedIntakeDays, in: weeks[0], before: now, calendar: calendar)
         let training = trainingSection(workoutDates, planned: plannedWorkoutsPerWeek, weeks: weeks, calendar: calendar)
@@ -80,7 +82,7 @@ enum WeeklyCheckInEngine {
             sleep: sleep,
             suggestion: suggestion(
                 weight: weight,
-                stalled: isStalled(weights, trend: trend, weeks: weeks),
+                stalled: isStalled(weights, trend: trend, weeks: weeks, calendar: calendar),
                 nutrition: nutrition,
                 training: training,
                 sleep: sleep,
@@ -88,7 +90,12 @@ enum WeeklyCheckInEngine {
                 plannedFraction: dietPhase?.weeklyFraction ?? 0,
                 targetsFollowEstimate: targetsFollowEstimate
             ),
-            pace: pace(weight, phase: dietPhase, targetsAreCustom: targetsAreCustom)
+            pace: pace(
+                weight,
+                phase: dietPhase,
+                targetsAreCustom: targetsAreCustom,
+                trendSettled: trendHasSettled(trend, now: now, calendar: calendar)
+            )
         )
     }
 
@@ -109,7 +116,8 @@ enum WeeklyCheckInEngine {
     static func weightSection(
         _ weights: [WeightEntry],
         trend: [WeeklyCheckIn.Point],
-        weeks: [Range<Date>]
+        weeks: [Range<Date>],
+        calendar: Calendar
     ) -> WeeklyCheckIn.Weight? {
         let thisWeek = weights.filter { weeks[0].contains($0.date) }
         let lastWeek = weights.filter { weeks[1].contains($0.date) }
@@ -119,7 +127,9 @@ enum WeeklyCheckInEngine {
         let fortnight = weeks[1].lowerBound..<weeks[0].upperBound
         return WeeklyCheckIn.Weight(
             currentKg: current,
-            changeKgPerWeek: WeightTrendEngine.weeklyChange(trend, thisWeek: weeks[0], lastWeek: weeks[1]),
+            changeKgPerWeek: WeightTrendEngine.weeklyChange(
+                trend, thisWeek: weeks[0], lastWeek: weeks[1], calendar: calendar
+            ),
             weighInsThisWeek: thisWeek.count,
             trend: trend.filter { fortnight.contains($0.date) }
         )
@@ -128,10 +138,15 @@ enum WeeklyCheckInEngine {
     /// True when the trend's weekly average has moved less than the
     /// threshold for two weeks running. A week with a single weigh-in is
     /// one day's water, not an average, so it can't show a stall.
-    static func isStalled(_ weights: [WeightEntry], trend: [WeeklyCheckIn.Point], weeks: [Range<Date>]) -> Bool {
+    static func isStalled(
+        _ weights: [WeightEntry],
+        trend: [WeeklyCheckIn.Point],
+        weeks: [Range<Date>],
+        calendar: Calendar
+    ) -> Bool {
         let averages = weeks.prefix(3).map { range -> Double? in
             weights.filter { range.contains($0.date) }.count >= minimumStallWeighIns
-                ? WeightTrendEngine.average(trend, in: range)
+                ? WeightTrendEngine.average(trend, in: range, calendar: calendar)
                 : nil
         }
         guard let now = averages[0], let last = averages[1], let before = averages[2] else { return false }
@@ -141,22 +156,38 @@ enum WeeklyCheckInEngine {
     // MARK: - Pace
 
     /// Custom targets first, since they no longer follow the plan; then
-    /// whether the week has enough weigh-ins to compare.
+    /// whether the week has enough weigh-ins to compare. No verdict while
+    /// the trend is still settling from its first weigh-in.
     static func pace(
         _ weight: WeeklyCheckIn.Weight?,
         phase: DietPhase?,
-        targetsAreCustom: Bool
+        targetsAreCustom: Bool,
+        trendSettled: Bool = true
     ) -> WeeklyCheckIn.Pace? {
         guard let phase, let weight else { return nil }
         if targetsAreCustom { return .customTargets }
         guard weight.weighInsThisWeek >= minimumWeighIns, let actual = weight.changeKgPerWeek else {
             return .weighInMore
         }
+        guard trendSettled else { return nil }
         let planned = phase.weeklyChangeKg(atKg: weight.currentKg)
         return .measured(
             verdict(actualKg: actual, plannedKg: planned, direction: phase.direction),
             plannedKgPerWeek: planned
         )
+    }
+
+    /// True once the trend's first weigh-in is `minimumTrendDays` old.
+    /// Before that the trend still lags its seed and understates the
+    /// week's change, which would read as behind plan.
+    static func trendHasSettled(_ trend: [WeeklyCheckIn.Point], now: Date, calendar: Calendar) -> Bool {
+        guard let first = trend.first else { return false }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: first.date),
+            to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        return days >= minimumTrendDays
     }
 
     static func verdict(
@@ -283,7 +314,11 @@ enum WeeklyCheckInEngine {
             return .hitCalorieTarget
         }
         if let weightAdvice = weightSuggestion(weight, stalled: stalled, intent: intent, plannedFraction: plannedFraction) {
-            return targetsFollowEstimate ? .targetAdjustsItself : weightAdvice
+            switch weightAdvice {
+            // Too fast a change is a warning, not a nudge the target makes.
+            case .losingFast, .gainingFast: return weightAdvice
+            default: return targetsFollowEstimate ? .targetAdjustsItself : weightAdvice
+            }
         }
         if coachable, let adherence = nutrition?.proteinAdherence, adherence < poorAdherence {
             return .prioritizeProtein

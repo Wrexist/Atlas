@@ -16,7 +16,9 @@ enum WeightTrendEngine {
     static let seedWeeks = 4
 
     /// Exponential moving average at each weigh-in from `start` on,
-    /// weighted by the days between readings.
+    /// weighted by the days between readings. The first weigh-in seeds
+    /// the trend as is, so for about two weeks after it the trend lags a
+    /// steady change and reads it as smaller than it is.
     static func points(_ weights: [WeightEntry], since start: Date, calendar: Calendar) -> [WeeklyCheckIn.Point] {
         var points: [WeeklyCheckIn.Point] = []
         for entry in weights.filter({ $0.date >= start }).sorted(by: { $0.date < $1.date }) {
@@ -35,16 +37,35 @@ enum WeightTrendEngine {
         return points
     }
 
-    /// Average trend weight at the weigh-ins inside `range`; nil without one.
-    static func average(_ points: [WeeklyCheckIn.Point], in range: Range<Date>) -> Double? {
-        let inside = points.filter { range.contains($0.date) }.map(\.kg)
-        return inside.isEmpty ? nil : inside.reduce(0, +) / Double(inside.count)
+    /// Trend weight averaged over the days of `range`, each day carrying
+    /// the latest trend value forward, so a burst of weigh-ins on a few
+    /// days doesn't outweigh the rest of the week. Days before the first
+    /// weigh-in are left out. Nil without a weigh-in inside `range`.
+    static func average(_ points: [WeeklyCheckIn.Point], in range: Range<Date>, calendar: Calendar) -> Double? {
+        guard points.contains(where: { range.contains($0.date) }) else { return nil }
+        var values: [Double] = []
+        var day = range.lowerBound
+        while day < range.upperBound, let next = calendar.date(byAdding: .day, value: 1, to: day) {
+            if let value = points.last(where: { $0.date < next })?.kg {
+                values.append(value)
+            }
+            day = next
+        }
+        return values.reduce(0, +) / Double(values.count)
     }
 
     /// This week's average trend weight minus last week's. Nil until both
     /// weeks have a weigh-in.
-    static func weeklyChange(_ points: [WeeklyCheckIn.Point], thisWeek: Range<Date>, lastWeek: Range<Date>) -> Double? {
-        guard let now = average(points, in: thisWeek), let before = average(points, in: lastWeek) else { return nil }
+    static func weeklyChange(
+        _ points: [WeeklyCheckIn.Point],
+        thisWeek: Range<Date>,
+        lastWeek: Range<Date>,
+        calendar: Calendar
+    ) -> Double? {
+        guard
+            let now = average(points, in: thisWeek, calendar: calendar),
+            let before = average(points, in: lastWeek, calendar: calendar)
+        else { return nil }
         return now - before
     }
 
@@ -59,7 +80,8 @@ enum WeightTrendEngine {
         return weeklyChange(
             points(weights, since: seed.lowerBound, calendar: calendar),
             thisWeek: thisWeek,
-            lastWeek: lastWeek
+            lastWeek: lastWeek,
+            calendar: calendar
         )
     }
 }
