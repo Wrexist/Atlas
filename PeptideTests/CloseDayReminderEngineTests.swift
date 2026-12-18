@@ -114,29 +114,9 @@ final class CloseDayReminderEngineTests: XCTestCase {
         ))
     }
 
-    func test_bodyWithScore_namesIt() {
-        XCTAssertEqual(CloseDayReminderEngine.body(score: 68), "Today so far: 68. Close the day in 30 seconds.")
-    }
-
-    func test_bodyWithoutScore_omitsTheNumber() {
-        XCTAssertEqual(CloseDayReminderEngine.body(score: nil), "Close the day in 30 seconds.")
-    }
-
-    func test_liveScoreFromAnotherDay_isUnknown() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        LiveDayScore.save(68, on: at(20, day: 14), calendar: stockholm, defaults: defaults)
-
-        XCTAssertEqual(LiveDayScore.score(on: at(23, day: 14), calendar: stockholm, defaults: defaults), 68)
-        XCTAssertNil(LiveDayScore.score(on: at(8), calendar: stockholm, defaults: defaults))
-    }
-
-    func test_liveScoreSavedAsNil_isForgotten() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        LiveDayScore.save(68, on: at(20), calendar: stockholm, defaults: defaults)
-        LiveDayScore.save(nil, on: at(21), calendar: stockholm, defaults: defaults)
-
-        XCTAssertNil(LiveDayScore.score(on: at(21), calendar: stockholm, defaults: defaults))
+    /// Planned when the app leaves the foreground, so a score in it would
+    /// go stale before it rings.
+    func test_body_namesNoScore() {
+        XCTAssertEqual(CloseDayReminderEngine.body, "Close the day in 30 seconds.")
     }
 }

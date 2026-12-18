@@ -126,15 +126,10 @@ enum BedtimeReminderScheduler {
         return ReminderBudgetEngine.Item(priority: .close, weekday: calendar.component(.weekday, from: now), minute: closeMinute)
     }
 
-    /// "Today so far: 68": the result Today last showed, as it stood now.
-    private static func closeLine(on day: Date, calendar: Calendar) -> String {
-        CloseDayReminderEngine.body(score: LiveDayScore.score(on: day, calendar: calendar))
-    }
-
     private static func addCloseReminder(at fire: Date, calendar: Calendar) async {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Close the day")
-        content.body = closeLine(on: fire, calendar: calendar)
+        content.body = CloseDayReminderEngine.body
         content.sound = .default
         NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = identifier
@@ -170,7 +165,7 @@ enum BedtimeReminderScheduler {
         if carriesClose {
             // A tap opens the close, so the title names it.
             content.title = String(localized: "Close the day")
-            content.body = closeLine(on: now, calendar: calendar) + "\n" + content.body
+            content.body = CloseDayReminderEngine.body + "\n" + content.body
         }
         // Before-bed habits this close ring here instead of on their own.
         let habits = HabitAnchorEngine.bedtimeHabits(
