@@ -74111,6 +74111,196 @@
           }
         }
       }
+    },
+    "Rep recording": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps-inspelning"
+          }
+        }
+      }
+    },
+    "Record sets on the Watch to tune rep counting": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela in set på klockan för att lära appen räkna reps"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så funkar det"
+          }
+        }
+      }
+    },
+    "Start a workout and open Winday on your Watch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta ett pass och öppna Winday på klockan."
+          }
+        }
+      }
+    },
+    "Turn on Record reps at the bottom of the workout page. Keep AirPods connected to the Watch to record head movement too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på Spela in reps längst ner på passidan. Ha AirPods anslutna till klockan så spelas huvudets rörelse också in."
+          }
+        }
+      }
+    },
+    "Log every set with the reps you really did. They are the answer key.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga varje set med de reps du faktiskt gjorde. De är facit."
+          }
+        }
+      }
+    },
+    "When the workout ends, the Watch sends the recording here. Share it to tune the rep counter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När passet är slut skickar klockan inspelningen hit. Dela den för att trimma reps-räknaren."
+          }
+        }
+      }
+    },
+    "The Watch stays awake for up to an hour at a time. If a workout runs longer, open Winday on the Watch once to keep recording.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klockan hålls vaken upp till en timme i taget. Blir passet längre, öppna Winday på klockan en gång så fortsätter inspelningen."
+          }
+        }
+      }
+    },
+    "Rep test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps-test"
+          }
+        }
+      }
+    },
+    "Base lifts for tuning automatic rep counting": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basövningar för att trimma automatisk reps-räkning"
+          }
+        }
+      }
+    },
+    "Added to your routines": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagd bland dina rutiner"
+          }
+        }
+      }
+    },
+    "Add Rep test routine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till rutinen Reps-test"
+          }
+        }
+      }
+    },
+    "Recordings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspelningar"
+          }
+        }
+      }
+    },
+    "Delete all recordings?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera alla inspelningar?"
+          }
+        }
+      }
+    },
+    "None yet. They arrive after a workout with Record reps on.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga än. De kommer efter ett pass med Spela in reps påslaget."
+          }
+        }
+      }
+    },
+    "%lld workouts · %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workout · %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workouts · %@"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pass · %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pass · %@"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -14,7 +14,7 @@ final class RoutineTemplateTests: XCTestCase {
 
     func test_everyStarterSlug_resolvesInTheBundledLibrary() {
         let library = ExerciseLibrary.shared
-        for template in RoutineTemplate.starters {
+        for template in RoutineTemplate.starters + [RoutineTemplate.repTest] {
             for slot in template.slots {
                 XCTAssertNotNil(
                     library.lookup(id: slot.exerciseID),

@@ -1538,6 +1538,56 @@
           }
         }
       }
+    },
+    "Record reps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela in reps"
+          }
+        }
+      }
+    },
+    "For automatic rep counting": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För automatisk reps-räkning"
+          }
+        }
+      }
+    },
+    "Recording while the screen is on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in medan skärmen är på"
+          }
+        }
+      }
+    },
+    "Recording, with AirPods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in, med AirPods"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spelar in"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

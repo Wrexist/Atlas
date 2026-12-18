@@ -213,6 +213,7 @@ targets:
       - path: PeptideWatch
         excludes:
           - "**/.DS_Store"
+          - Info.plist
       # Only the payload types the watch reads. The rest of Shared holds
       # iPhone-only App Intents and pending-log stores that nothing on the
       # watch drains, so a Shortcuts run there would be silently lost.
@@ -231,6 +232,16 @@ targets:
     dependencies:
       - target: PeptideWatchWidgets
         embed: true
+    # Merged with the generated keys below. "Record reps" keeps the app
+    # running with the screen off through a physical-therapy extended
+    # runtime session (no HealthKit entitlement), and reads AirPods head
+    # motion, which needs the motion usage string.
+    info:
+      path: PeptideWatch/Info.plist
+      properties:
+        WKBackgroundModes:
+          - physical-therapy
+        NSMotionUsageDescription: "With Record reps on, Winday records your wrist's and your AirPods' movement during a workout to learn to count reps. The recording goes to your iPhone and stays on your devices."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.peptidesai.app.watchkitapp

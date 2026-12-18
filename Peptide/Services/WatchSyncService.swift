@@ -321,6 +321,12 @@ extension WatchSyncService: WCSessionDelegate {
         WCSession.default.activate()
     }
 
+    /// A rep recording from the Watch's "Record reps", kept for tuning a
+    /// rep counter. Moved synchronously: the file is gone once this returns.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        RepRecordingStore.adopt(file.fileURL, metadata: file.metadata)
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         // The Watch falls back to `transferUserInfo` when the phone is
         // unreachable at tap time. Same payload shape as a live

@@ -76,6 +76,10 @@ struct TrainingSettingsSection: View {
                 Divider().overlay(AppColor.glassBorder)
 
                 GymEquipmentEntryRow()
+
+                Divider().overlay(AppColor.glassBorder)
+
+                RepRecordingEntryRow()
             }
         }
     }
@@ -183,6 +187,41 @@ private struct GymEquipmentEntryRow: View {
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textPrimary)
                     Text("Plates, bars and load steps")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct RepRecordingEntryRow: View {
+    var body: some View {
+        NavigationLink {
+            RepRecordingView()
+        } label: {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: "applewatch")
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: settingsIconColumnWidth)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Rep recording")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("Record sets on the Watch to tune rep counting")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                 }

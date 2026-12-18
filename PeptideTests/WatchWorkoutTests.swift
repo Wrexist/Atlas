@@ -18,6 +18,16 @@ final class WatchWorkoutSnapshotTests: XCTestCase {
         )
     }
 
+    func test_exercisePayloadWithoutLibraryID_decodesAsNil() throws {
+        let press = WatchWorkoutSnapshot.Exercise(id: UUID(), name: "Press", restSeconds: 90, sets: [row(1)], libraryID: "Standing_Military_Press")
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(press)) as? [String: Any])
+        XCTAssertEqual(payload["libraryID"] as? String, "Standing_Military_Press")
+        payload["libraryID"] = nil
+        let older = try JSONDecoder().decode(WatchWorkoutSnapshot.Exercise.self, from: JSONSerialization.data(withJSONObject: payload))
+        XCTAssertNil(older.libraryID)
+        XCTAssertEqual(older.name, "Press")
+    }
+
     func test_completeSet_logsValuesAndRestsTowardNextWorkingSet() throws {
         let press = WatchWorkoutSnapshot.Exercise(id: UUID(), name: "Press", restSeconds: 90, sets: [row(1), row(2)])
         let workout = snapshot([press])

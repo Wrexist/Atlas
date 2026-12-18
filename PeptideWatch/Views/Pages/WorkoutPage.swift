@@ -39,6 +39,8 @@ struct WorkoutPage: View {
                         FinishOnWatchButton(hasLoggedWork: workout.completedSets > 0)
                             .entrance(2)
                     }
+                    RepRecordingToggle()
+                        .entrance(3)
                 }
             }
         }
@@ -540,5 +542,31 @@ struct WorkoutExerciseList: View {
         .onChange(of: workout == nil) { _, ended in
             if ended { dismiss() }
         }
+    }
+}
+
+/// "Record reps": records motion for each set so a rep counter can be
+/// tuned on real lifts. The line under it says whether the app is kept
+/// awake with the screen off and whether AirPods motion is coming in.
+private struct RepRecordingToggle: View {
+    @ObservedObject private var sensing = RepSensing.shared
+
+    var body: some View {
+        Toggle(isOn: $sensing.isEnabled) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Record reps")
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                Text(status)
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(WatchPalette.training)
+    }
+
+    private var status: LocalizedStringKey {
+        guard sensing.isEnabled else { return "For automatic rep counting" }
+        guard sensing.isKeptAwake else { return "Recording while the screen is on" }
+        return sensing.hasAirPods ? "Recording, with AirPods" : "Recording"
     }
 }

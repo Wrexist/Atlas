@@ -126,7 +126,8 @@ enum WatchWorkoutSnapshotBuilder {
                     measurement: set.measurement.map { WatchSetMeasurement($0) }
                 )
             },
-            supersetGroup: entry.supersetGroup
+            supersetGroup: entry.supersetGroup,
+            libraryID: entry.exerciseID
         )
     }
 }
