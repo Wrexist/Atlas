@@ -55,11 +55,12 @@ def period(seg,rate):
     if e<=0: return None
     lo=int(minP*rate); hi=min(int(maxP*rate), len(x)*2//3)
     if hi<=lo: return None
-    bl=0; best=-1e9; prev=1e9; rising=False
+    bl=0; best=-1e9; prev=1e9; trough=1e9; rising=False
     for lag in range(lo,hi+1):
         s=sum(x[i]*x[i+lag] for i in range(len(x)-lag))
         r=s/e*len(x)/(len(x)-lag)
-        if r>prev: rising=True
+        trough=min(trough,r)
+        if r>trough+0.1: rising=True
         if rising and r<prev and prev>0.3:
             bl=lag-1; best=prev; break
         if r>best: best=r; bl=lag
@@ -76,7 +77,7 @@ def peaks(vals,gap):
     if not hs: return 0
     med=sorted(hs)[len(hs)//2]
     return sum(1 for h in hs if h>=0.5*med)
-def count(S):
+def count(S, settle=None):
     if len(S)<20: return None
     d=S[-1][0]-S[0][0]
     if d<2*minP: return None
@@ -90,6 +91,7 @@ def count(S):
     g=max(1,int(round(0.6*p*rate)))
     mx=peaks(seg,g); mn=peaks([-v for v in seg],g); ex=len(seg)/rate/p
     r=min(mx,mn)
+    if settle is not None and (len(sig)-a[1])/rate<settle: return None
     return r if 1<=r<=50 else None
 def synth(reps, per, still=3.0, amp=0.3, noise=0.02, rate=50, seed=1, shape='cos'):
     random.seed(seed); S=[]; t=0

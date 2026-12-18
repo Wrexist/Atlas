@@ -234,12 +234,14 @@ final class RepSensing: NSObject, ObservableObject {
         guard let recorder, let workout, !workout.isPaused, !workout.isResting(at: now),
               let next = workout.upNext, next.set.logsReps
         else {
-            counted = nil
+            if counted != nil { counted = nil }
             return
         }
-        let start = max(windowStart, workout.rest?.endsAt ?? .distantPast)
+        // From the last logged set, not the rest's end: a set started
+        // before the timer ran out still counts in full, and the engine
+        // keeps only the longest stretch of movement.
         let setID = next.set.id
-        recorder.countReps(since: start.timeIntervalSince1970) { reps in
+        recorder.countReps(since: windowStart.timeIntervalSince1970) { reps in
             Task { @MainActor in RepSensing.shared.adoptCount(reps, for: setID) }
         }
     }

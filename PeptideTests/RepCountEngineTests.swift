@@ -65,6 +65,12 @@ final class RepCountEngineTests: XCTestCase {
         }
     }
 
+    func test_countAfterSet_waitsUntilTheWristSettles() {
+        let full = set(reps: 8, seed: 801)
+        XCTAssertNil(RepCountEngine.countAfterSet(Array(full.dropLast(300))), "a count mid-set")
+        XCTAssertEqual(RepCountEngine.countAfterSet(full), 8)
+    }
+
     func test_count_stillWrist_isNil() {
         let still = (0..<500).map { RepCountEngine.Sample(t: Double($0) / 50, x: 0, y: -1, z: 0) }
         XCTAssertNil(RepCountEngine.count(still))

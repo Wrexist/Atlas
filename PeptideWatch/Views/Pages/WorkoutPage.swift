@@ -205,6 +205,7 @@ private struct SetLogger: View {
             .disabled(store.isSending)
         }
         .entrance(0)
+        .animation(WatchMotion.update, value: countedReps)
         .onChange(of: set.weightKg) { weightKg = set.weightKg }
         .onChange(of: set.reps) { reps = Double(set.reps) }
         // Leaving the page hands the Crown back to the pager.

@@ -39,6 +39,18 @@ enum RepCountEngine {
     static let maxReps = 50
 
     static func count(_ samples: [Sample]) -> Int? {
+        analyse(samples)?.reps
+    }
+
+    /// The count once the set looks finished: the wrist has been still
+    /// for `settle` seconds after the last rep. Nil mid-set, so a partial
+    /// count never shows while the reps are still coming.
+    static func countAfterSet(_ samples: [Sample], settle: Double = 1.5) -> Int? {
+        guard let result = analyse(samples), result.stillSeconds >= settle else { return nil }
+        return result.reps
+    }
+
+    private static func analyse(_ samples: [Sample]) -> (reps: Int, stillSeconds: Double)? {
         guard samples.count >= 20, let first = samples.first, let last = samples.last else { return nil }
         let duration = last.t - first.t
         guard duration >= 2 * minPeriod else { return nil }
@@ -47,14 +59,15 @@ enum RepCountEngine {
         let signal = smooth(project(samples), window: max(1, Int((0.2 * rate).rounded())))
         guard let active = activeRange(signal, rate: rate) else { return nil }
         let segment = Array(signal[active])
-        guard let period = period(segment, rate: rate) else { return nil }
+        guard let seconds = period(segment, rate: rate) else { return nil }
 
-        let minGap = max(1, Int((0.6 * period * rate).rounded()))
+        let minGap = max(1, Int((0.6 * seconds * rate).rounded()))
         // A rep is one full cycle: one top and one bottom. An unrack or a
         // re-grip at either end adds half a cycle, so one of the two counts
         // runs over and the smaller is the reps.
         let reps = min(peaks(segment, minGap: minGap), peaks(segment.map { -$0 }, minGap: minGap))
-        return (1...maxReps).contains(reps) ? reps : nil
+        guard (1...maxReps).contains(reps) else { return nil }
+        return (reps, Double(signal.count - active.upperBound) / rate)
     }
 
     // MARK: - Steps
@@ -66,20 +79,25 @@ enum RepCountEngine {
         let mx = samples.reduce(0) { $0 + $1.x } / n
         let my = samples.reduce(0) { $0 + $1.y } / n
         let mz = samples.reduce(0) { $0 + $1.z } / n
-        var c = [[Double]](repeating: [0, 0, 0], count: 3)
+        var xx = 0.0, xy = 0.0, xz = 0.0, yy = 0.0, yz = 0.0, zz = 0.0
         for s in samples {
-            let d = [s.x - mx, s.y - my, s.z - mz]
-            for i in 0..<3 { for j in 0..<3 { c[i][j] += d[i] * d[j] } }
+            let dx = s.x - mx, dy = s.y - my, dz = s.z - mz
+            xx += dx * dx; xy += dx * dy; xz += dx * dz
+            yy += dy * dy; yz += dy * dz; zz += dz * dz
         }
         // Power iteration: a 3×3 covariance converges in a few dozen steps.
-        var v = [1.0, 1.0, 1.0]
+        var v = (1.0, 1.0, 1.0)
         for _ in 0..<50 {
-            let w = (0..<3).map { i in (0..<3).reduce(0) { $0 + c[i][$1] * v[$1] } }
-            let norm = sqrt(w.reduce(0) { $0 + $1 * $1 })
+            let w = (
+                xx * v.0 + xy * v.1 + xz * v.2,
+                xy * v.0 + yy * v.1 + yz * v.2,
+                xz * v.0 + yz * v.1 + zz * v.2
+            )
+            let norm = sqrt(w.0 * w.0 + w.1 * w.1 + w.2 * w.2)
             guard norm > 1e-12 else { return samples.map { _ in 0 } }
-            v = w.map { $0 / norm }
+            v = (w.0 / norm, w.1 / norm, w.2 / norm)
         }
-        return samples.map { ($0.x - mx) * v[0] + ($0.y - my) * v[1] + ($0.z - mz) * v[2] }
+        return samples.map { ($0.x - mx) * v.0 + ($0.y - my) * v.1 + ($0.z - mz) * v.2 }
     }
 
     static func smooth(_ values: [Double], window: Int) -> [Double] {
@@ -143,14 +161,18 @@ enum RepCountEngine {
         var bestLag = 0
         var best = -Double.infinity
         var previous = Double.infinity
+        var trough = Double.infinity
         var rising = false
         for lag in minLag...maxLag {
             var sum = 0.0
             for i in 0..<(x.count - lag) { sum += x[i] * x[i + lag] }
             let r = sum / energy * Double(x.count) / Double(x.count - lag)
-            // The first local maximum is the period; later ones are its
-            // multiples, which would halve the count.
-            if r > previous { rising = true }
+            // The first clear local maximum is the period; later ones are
+            // its multiples, which would halve the count. "Clear" means it
+            // climbs out of a trough, so noise on the initial decay of a
+            // slow rep isn't taken for it.
+            trough = min(trough, r)
+            if r > trough + 0.1 { rising = true }
             if rising, r < previous, previous > 0.3 {
                 bestLag = lag - 1
                 best = previous

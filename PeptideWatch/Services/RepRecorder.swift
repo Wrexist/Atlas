@@ -139,11 +139,12 @@ final class RepRecorder: @unchecked Sendable {
     }
 
     /// Counts the reps in the motion since `start` (Unix seconds) off the
-    /// main thread. Nil when there is no clear rhythm to count.
+    /// main thread, once the set looks finished. Nil mid-set, or when
+    /// there is no clear rhythm to count.
     func countReps(since start: TimeInterval, completion: @escaping @Sendable (Int?) -> Void) {
         queue.addOperation { [self] in
             let window = recent.filter { $0.t >= start }
-            completion(RepCountEngine.count(window))
+            completion(RepCountEngine.countAfterSet(window))
         }
     }
 
