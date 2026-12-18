@@ -99,17 +99,17 @@ final class StressService {
     }
 
     /// Felt and measured stress for `LighterDayEngine`, from what the last
-    /// refresh read. Felt days count a check-in mood of 2 or less or a
-    /// stressed State of Mind.
+    /// refresh read and the feeling words kept in the health journal.
     func lighterDayStress(checkIns: [OutcomeEntry], now: Date, calendar: Calendar) -> LighterDayEngine.Stress {
         let today = calendar.startOfDay(for: now)
-        guard let windowStart = calendar.date(byAdding: .day, value: -(LighterDayEngine.stressWindowDays - 1), to: today) else { return .none }
-        let lowMoodDays = checkIns
-            .filter { $0.date >= windowStart && $0.mood <= 2 }
-            .map { calendar.startOfDay(for: $0.date) }
-        let felt = Set(lowMoodDays).union(stressedMoodDays.filter { $0 >= windowStart })
         return LighterDayEngine.Stress(
-            feltDays: felt.count,
+            feltDays: LighterDayEngine.feltStressDays(
+                checkIns: checkIns,
+                healthStressedDays: stressedMoodDays,
+                journal: HealthJournalStore.shared.entries,
+                now: now,
+                calendar: calendar
+            ),
             feltVeryStressedToday: checkIns.contains { calendar.isDate($0.date, inSameDayAs: now) && $0.mood <= 1 },
             highMinutesYesterday: yesterday?.day == today ? yesterday?.highMinutes : nil
         )

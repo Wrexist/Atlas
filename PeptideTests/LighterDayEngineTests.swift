@@ -276,6 +276,84 @@ final class LighterDayEngineTests: XCTestCase {
         XCTAssertEqual(stressReason(.init(feltDays: 4, highMinutesYesterday: 90), readiness: lowHRV), .lowRecovery)
     }
 
+    // MARK: - Felt stress days
+
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// 2026-03-10 18:00 UTC.
+    private var now: Date { Date(timeIntervalSince1970: 1_773_165_600) }
+
+    private func daysAgo(_ days: Int, hour: Int = 9) -> Date {
+        let day = utc.date(byAdding: .day, value: -days, to: utc.startOfDay(for: now))!
+        return day.addingTimeInterval(TimeInterval(hour * 3600))
+    }
+
+    private func checkIn(daysAgo days: Int, mood: Int) -> OutcomeEntry {
+        OutcomeEntry(date: daysAgo(days, hour: 12), energy: 3, sleepQuality: 3, recovery: 3, mood: mood, focus: 3)
+    }
+
+    private func journal(daysAgo days: Int, _ feelings: [Feeling]) -> HealthJournalEntry {
+        HealthJournalEntry(day: utc.startOfDay(for: daysAgo(days)), mood: .okay, feelings: feelings.map(\.rawValue), calendar: utc)
+    }
+
+    private func feltDays(
+        checkIns: [OutcomeEntry] = [],
+        health: [Date] = [],
+        journal: [HealthJournalEntry] = []
+    ) -> Int {
+        LighterDayEngine.feltStressDays(
+            checkIns: checkIns,
+            healthStressedDays: Set(health.map { utc.startOfDay(for: $0) }),
+            journal: journal,
+            now: now,
+            calendar: utc
+        )
+    }
+
+    func test_stressedWordInCheckInOnly_countsEachDay() {
+        let entries = [journal(daysAgo: 0, [.stressed]), journal(daysAgo: 1, [.drained, .stressed]), journal(daysAgo: 2, [.stressed])]
+        XCTAssertEqual(feltDays(journal: entries), 3)
+    }
+
+    func test_otherFeelingWords_doNotCount() {
+        let entries = [journal(daysAgo: 0, [.drained]), journal(daysAgo: 1, [.irritated, .sad]), journal(daysAgo: 2, [.calm])]
+        XCTAssertEqual(feltDays(journal: entries), 0)
+    }
+
+    func test_healthStateOfMindOnly_countsEachDay() {
+        XCTAssertEqual(feltDays(health: [daysAgo(0), daysAgo(3, hour: 21)]), 2)
+    }
+
+    func test_wordAndHealthAndLowMoodOnSameDay_countOnce() {
+        let count = feltDays(
+            checkIns: [checkIn(daysAgo: 1, mood: 2)],
+            health: [daysAgo(1, hour: 20)],
+            journal: [journal(daysAgo: 1, [.stressed])]
+        )
+        XCTAssertEqual(count, 1)
+    }
+
+    func test_stressedWordOutsideWindow_isLeftOut() {
+        let entries = [journal(daysAgo: LighterDayEngine.stressWindowDays, [.stressed]), journal(daysAgo: 0, [.stressed])]
+        XCTAssertEqual(feltDays(journal: entries), 1)
+    }
+
+    func test_stressedWordsWithoutBodySignal_isNotLighter() {
+        let days = feltDays(journal: (0..<LighterDayEngine.stressWindowDays).map { journal(daysAgo: $0, [.stressed]) })
+        XCTAssertEqual(days, LighterDayEngine.stressWindowDays)
+        XCTAssertNil(stressReason(.init(feltDays: days, highMinutesYesterday: 20)))
+        XCTAssertNil(stressReason(.init(feltDays: days)))
+    }
+
+    func test_stressedWordsWithHighMinutesYesterday_isHighStress() {
+        let days = feltDays(journal: (0..<3).map { journal(daysAgo: $0, [.stressed]) })
+        XCTAssertEqual(stressReason(.init(feltDays: days, highMinutesYesterday: 75)), .highStress)
+    }
+
     func test_advisesRest_onlyForTheTwoNightRise() {
         XCTAssertTrue(LighterDayEngine.Reason.illnessRest([.restingHeartRate]).advisesRest)
         XCTAssertFalse(LighterDayEngine.Reason.illness([.restingHeartRate]).advisesRest)

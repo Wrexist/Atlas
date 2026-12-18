@@ -35,8 +35,8 @@ enum LighterDayEngine {
     /// Felt stress and measured stress, for `.highStress`. Felt stress
     /// alone never lightens a day; neither does one tense afternoon.
     struct Stress: Equatable, Sendable {
-        /// Days of the last `stressWindowDays` with a check-in mood of 2 or
-        /// less, or a stressed or anxious State of Mind in Health.
+        /// Days of the last `stressWindowDays` with felt stress, as
+        /// `feltStressDays` counts them.
         var feltDays = 0
         /// Today's check-in mood is 1.
         var feltVeryStressedToday = false
@@ -98,6 +98,26 @@ enum LighterDayEngine {
         let body = (stress.highMinutesYesterday ?? 0) >= highStressMinutesNeeded || readiness.reason == .hrvBelowBaseline
         if felt, body { return .highStress }
         return nil
+    }
+
+    /// Days of the last `stressWindowDays` up to `now` with a check-in
+    /// mood of 2 or less, a stressed or anxious State of Mind in Health
+    /// (`healthStressedDays`), or "Stressed" named in the check-in. Of
+    /// the check-in's words only that one matches Health's stress labels.
+    /// A day named by more than one source counts once.
+    static func feltStressDays(
+        checkIns: [OutcomeEntry],
+        healthStressedDays: Set<Date>,
+        journal: [HealthJournalEntry],
+        now: Date,
+        calendar: Calendar
+    ) -> Int {
+        let today = calendar.startOfDay(for: now)
+        guard let windowStart = calendar.date(byAdding: .day, value: -(stressWindowDays - 1), to: today) else { return 0 }
+        let lowMood = checkIns.filter { $0.mood <= 2 }.map(\.date)
+        let namedStress = journal.filter { Feeling.decoded($0.feelings).contains(.stressed) }.map(\.day)
+        let days = (lowMood + Array(healthStressedDays) + namedStress).map { calendar.startOfDay(for: $0) }
+        return Set(days.filter { $0 >= windowStart && $0 <= today }).count
     }
 
     /// Whether a night shift ended the morning before: the next readings
