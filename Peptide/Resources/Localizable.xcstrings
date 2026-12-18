@@ -405,6 +405,16 @@
         }
       }
     },
+    "%lld g protein left today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g protein kvar idag"
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
