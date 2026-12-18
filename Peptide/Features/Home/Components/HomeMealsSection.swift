@@ -506,14 +506,19 @@ struct HomeMealsSection: View {
         ].joined(separator: "|")
     }
 
-    /// The last seven complete days against the expenditure estimate.
+    /// The last seven complete days against the expenditure estimate. The
+    /// plan is the offset after the safety floor, as the target is, so
+    /// eating a floored target reads as on plan.
     private func refreshWeekBalance() {
         let profile = dataStore.profile
-        let weight = dataStore.currentBodyMetrics.weightKg
+        let metrics = dataStore.currentBodyMetrics
+        let expenditure = dataStore.expenditureEstimate()
         let balance = EnergyBalanceEngine.week(
             intake: Array(profile.dailyConsumption.values),
-            expenditure: dataStore.expenditureEstimate(),
-            plannedOffset: weight.flatMap { kg in profile.dietPhase?.dailyCalorieOffset(atKg: kg) },
+            expenditure: expenditure,
+            plannedOffset: profile.dietPhase.flatMap { phase in
+                expenditure.flatMap { NutritionMath.plannedCalorieOffset(for: metrics, maintenanceKcal: Double($0.kcal), phase: phase) }
+            },
             uncountedDays: UncountedDaysEngine.intakeDayKeys(of: profile),
             now: Date(),
             calendar: .current

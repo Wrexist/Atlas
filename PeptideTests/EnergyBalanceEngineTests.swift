@@ -91,6 +91,23 @@ final class EnergyBalanceEngineTests: XCTestCase {
         XCTAssertEqual(week(intake(1...7, kcal: 2700), planned: 500)?.verdict, .below)
     }
 
+    /// A 1.5 % weekly cut for a 60 kg woman asks for −990 kcal; the
+    /// target is held at her BMR. Eating that target every day is on plan.
+    func test_eatingAFlooredTarget_isOnPlan() throws {
+        let metrics = BodyMetrics(
+            weightKg: 60, heightCm: 165, age: 30,
+            sex: .female, activityLevel: .sedentary, unit: .metric
+        )
+        let phase = DietPhase(direction: .lose, weeklyBasisPoints: 150, updatedAt: now)
+        let expenditure = AdaptiveTDEEEngine.Estimate(kcal: 2000, source: .adaptive, intakeDays: 20, weightChangeKgPerWeek: -0.5)
+        let planned = NutritionMath.plannedCalorieOffset(for: metrics, maintenanceKcal: 2000, phase: phase)
+        let target = try XCTUnwrap(NutritionMath.recommendedTargets(for: metrics, goalRaw: nil, maintenanceKcal: 2000, phase: phase))
+
+        let balance = week(intake(1...7, kcal: target.calories), planned: planned, estimate: expenditure)
+
+        XCTAssertEqual(balance?.verdict, .onPlan)
+    }
+
     func test_formulaExpenditure_isNotMeasured() {
         let formula = AdaptiveTDEEEngine.Estimate(kcal: 2500, source: .formula, intakeDays: 0, weightChangeKgPerWeek: nil)
         XCTAssertEqual(week(intake(1...5, kcal: 2500), estimate: formula)?.isMeasured, false)

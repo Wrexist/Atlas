@@ -174,6 +174,41 @@ final class NutritionMathTests: XCTestCase {
         XCTAssertEqual(Double(cut.calories), Double(maintenance.calories), accuracy: 10) // macro rounding
     }
 
+    // MARK: - Planned offset
+
+    /// 60 kg, 165 cm, 30-year-old woman: BMR 1,320 is the floor. A 1.5 %
+    /// weekly cut asks for −990 kcal, which the floor holds at about −680.
+    private let smallWoman = BodyMetrics(
+        weightKg: 60, heightCm: 165, age: 30,
+        sex: .female, activityLevel: .sedentary, unit: .metric
+    )
+
+    func test_plannedCalorieOffset_cutBelowFloor_isHeldAtTheFloor() throws {
+        let phase = DietPhase(direction: .lose, weeklyBasisPoints: 150, updatedAt: .distantPast)
+        let offset = try XCTUnwrap(NutritionMath.plannedCalorieOffset(for: smallWoman, maintenanceKcal: 2000, phase: phase))
+        XCTAssertEqual(offset, 1320.25 - 2000, accuracy: 0.01)
+    }
+
+    func test_plannedCalorieOffset_gentleCut_isThePhaseOffset() throws {
+        let phase = DietPhase(direction: .lose, weeklyBasisPoints: 50, updatedAt: .distantPast)
+        let offset = try XCTUnwrap(NutritionMath.plannedCalorieOffset(for: smallWoman, maintenanceKcal: 2400, phase: phase))
+        XCTAssertEqual(offset, phase.dailyCalorieOffset(atKg: 60), accuracy: 0.01)
+    }
+
+    func test_plannedCalorieOffset_matchesRecommendedTarget() throws {
+        let phase = DietPhase(direction: .lose, weeklyBasisPoints: 150, updatedAt: .distantPast)
+        let offset = try XCTUnwrap(NutritionMath.plannedCalorieOffset(for: smallWoman, maintenanceKcal: 2000, phase: phase))
+        let targets = try XCTUnwrap(NutritionMath.recommendedTargets(for: smallWoman, goalRaw: nil, maintenanceKcal: 2000, phase: phase))
+        XCTAssertEqual(Double(targets.calories), 2000 + offset, accuracy: 10) // macro rounding
+    }
+
+    func test_plannedCalorieOffset_noWeight_isNil() {
+        var metrics = smallWoman
+        metrics.weightKg = nil
+        let phase = DietPhase(direction: .lose, updatedAt: .distantPast)
+        XCTAssertNil(NutritionMath.plannedCalorieOffset(for: metrics, maintenanceKcal: 2000, phase: phase))
+    }
+
     // MARK: - Goal presets
 
     /// With full body stats, a preset must equal the personalised

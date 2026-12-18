@@ -110,13 +110,8 @@ enum NutritionMath {
         }
 
         let intent = phase?.direction.intent ?? GoalIntent(goalRaw: goalRaw)
-        // A deficit never drops below the common clinical floor (or BMR,
-        // when that is higher), capped at maintenance so the floor itself
-        // can't become a surplus for a very small, sedentary user.
-        let basal = bmr(for: metrics) ?? 0
-        let safetyFloor = min(tdee, max(minimumDailyCalories(for: metrics.sex), basal))
         let planned = phase.map { tdee + $0.dailyCalorieOffset(atKg: weightKg) } ?? tdee * intent.calorieMultiplier
-        let targetCalories = max(planned, safetyFloor)
+        let targetCalories = max(planned, safetyFloor(for: metrics, tdee: tdee))
 
         let fatCalories = targetCalories * fatCalorieFraction
         let fatGRaw = fatCalories / kcalPerGramFat
@@ -143,6 +138,26 @@ enum NutritionMath {
             fatG: fatG,
             fiberG: fiberDefaultG
         )
+    }
+
+    /// A deficit never drops below the common clinical floor (or BMR,
+    /// when that is higher), capped at maintenance so the floor itself
+    /// can't become a surplus for a very small, sedentary user.
+    static func safetyFloor(for metrics: BodyMetrics, tdee: Double) -> Double {
+        min(tdee, max(minimumDailyCalories(for: metrics.sex), bmr(for: metrics) ?? 0))
+    }
+
+    /// The phase's daily offset from maintenance once the safety floor
+    /// applies: what the recommended target actually asks for. On a cut
+    /// steeper than the floor allows, eating the target is on plan.
+    static func plannedCalorieOffset(
+        for metrics: BodyMetrics,
+        maintenanceKcal tdee: Double,
+        phase: DietPhase
+    ) -> Double? {
+        guard let weightKg = metrics.weightKg, weightKg > 0 else { return nil }
+        let planned = tdee + phase.dailyCalorieOffset(atKg: weightKg)
+        return max(planned, safetyFloor(for: metrics, tdee: tdee)) - tdee
     }
 
     /// One-tap goal presets surfaced in the targets editor. Each maps to a
