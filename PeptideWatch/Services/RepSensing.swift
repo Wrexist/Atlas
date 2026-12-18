@@ -27,6 +27,13 @@ final class RepSensing: NSObject, ObservableObject {
     @Published private(set) var isKeptAwake = false
     /// AirPods motion has arrived during this recording.
     @Published private(set) var hasAirPods = false
+    /// The reps counted so far for the set up next, while one is under way.
+    @Published private(set) var counted: CountedSet?
+
+    struct CountedSet: Equatable {
+        let setID: UUID
+        let reps: Int
+    }
 
     nonisolated static let transferKind = "repRecording"
     private static let enabledKey = "repSensing.enabled"
@@ -57,6 +64,11 @@ final class RepSensing: NSObject, ObservableObject {
     }
     private var runtime: WKExtendedRuntimeSession?
     private var observation: AnyCancellable?
+    private var countTimer: AnyCancellable?
+    /// Where the set in progress starts: the last logged set, or the start
+    /// of the recording. A rest that ended later moves it forward.
+    private var windowStart = Date()
+    private static let countInterval: TimeInterval = 2
 
     private override init() {
         isEnabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
@@ -129,6 +141,10 @@ final class RepSensing: NSObject, ObservableObject {
         ])
         recorder.start()
         self.recorder = recorder
+        windowStart = Date()
+        countTimer = Timer.publish(every: Self.countInterval, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.recount() } }
         recordingSessionID = workout.sessionId
         hasAirPods = false
         // Sets done before recording began have no motion to match.
@@ -151,6 +167,8 @@ final class RepSensing: NSObject, ObservableObject {
         self.recorder = nil
         recordingSessionID = nil
         loggedSets = [:]
+        countTimer = nil
+        counted = nil
         hasAirPods = false
     }
 
@@ -167,7 +185,11 @@ final class RepSensing: NSObject, ObservableObject {
                 current[set.id] = values
                 switch loggedSets[set.id] {
                 case nil:
-                    recorder.log("set", at: now, fields(for: set, in: exercise, rest: workout.rest))
+                    var line = fields(for: set, in: exercise, rest: workout.rest)
+                    if let counted, counted.setID == set.id { line["countedReps"] = counted.reps }
+                    recorder.log("set", at: now, line)
+                    windowStart = now
+                    counted = nil
                 case let logged? where logged != values:
                     recorder.log("setEdited", at: now, ["setId": set.id.uuidString, "reps": set.reps, "weightKg": set.weightKg])
                 default:
@@ -200,8 +222,32 @@ final class RepSensing: NSObject, ObservableObject {
         // follows this set dates its logging, wherever it was tapped.
         if let rest, rest.sourceExerciseID == exercise.id {
             fields["restStartedAt"] = rest.endsAt.addingTimeInterval(-rest.totalSeconds).timeIntervalSince1970
+            fields["restEndsAt"] = rest.endsAt.timeIntervalSince1970
         }
         return fields
+    }
+
+    // MARK: - Counting
+
+    private func recount() {
+        let now = Date()
+        guard let recorder, let workout, !workout.isPaused, !workout.isResting(at: now),
+              let next = workout.upNext, next.set.logsReps
+        else {
+            counted = nil
+            return
+        }
+        let start = max(windowStart, workout.rest?.endsAt ?? .distantPast)
+        let setID = next.set.id
+        recorder.countReps(since: start.timeIntervalSince1970) { reps in
+            Task { @MainActor in RepSensing.shared.adoptCount(reps, for: setID) }
+        }
+    }
+
+    private func adoptCount(_ reps: Int?, for setID: UUID) {
+        guard workout?.upNext?.set.id == setID else { return }
+        let next = reps.map { CountedSet(setID: setID, reps: $0) }
+        if next != counted { counted = next }
     }
 
     // MARK: - Runtime session

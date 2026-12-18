@@ -117,6 +117,7 @@ private struct WorkoutClockRow: View {
 /// log it with the button; the values sent are the ones on screen.
 private struct SetLogger: View {
     @EnvironmentObject private var store: WatchStore
+    @ObservedObject private var sensing = RepSensing.shared
     @Environment(\.watchPageIsActive) private var isActive
     let exercise: WatchWorkoutSnapshot.Exercise
     let set: WatchWorkoutSnapshot.SetRow
@@ -134,6 +135,17 @@ private struct SetLogger: View {
         self.unit = unit
         _weightKg = State(initialValue: set.weightKg)
         _reps = State(initialValue: Double(set.reps))
+    }
+
+    /// The watch's count for this set, offered as a one-tap fill. Shown
+    /// only for lifts where the hand travels with every rep, and only
+    /// when it differs from the reps on screen.
+    private var countedReps: Int? {
+        guard let id = exercise.libraryID, RepCountEngine.countedOnScreen.contains(id),
+              let counted = sensing.counted, counted.setID == set.id,
+              counted.reps != Int(reps.rounded())
+        else { return nil }
+        return counted.reps
     }
 
     /// Same ceilings `SetEntryLimits` enforces on the phone.
@@ -167,6 +179,20 @@ private struct SetLogger: View {
                     weightTile
                     repsTile
                 }
+            }
+
+            if let countedReps {
+                Button {
+                    reps = Double(countedReps)
+                } label: {
+                    Label("Counted \(countedReps)", systemImage: "applewatch.radiowaves.left.and.right")
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(WatchPalette.training)
+                .accessibilityHint("Sets the reps to the number the watch counted")
+                .transition(.opacity)
             }
 
             Button(action: complete) {

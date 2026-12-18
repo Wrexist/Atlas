@@ -51,6 +51,10 @@ final class RepRecorder: @unchecked Sendable {
     private var airpodsBuffer = ""
     private var airpodsSamples = 0
     private var lastFlush = Date()
+    /// The last two minutes of raw acceleration (gravity included), for
+    /// counting the set in progress.
+    private var recent: [RepCountEngine.Sample] = []
+    private static let recentSeconds: TimeInterval = 120
 
     /// Nil when the files can't be created, so a full disk skips the
     /// recording instead of failing mid-workout.
@@ -85,6 +89,7 @@ final class RepRecorder: @unchecked Sendable {
             motion.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: queue) { [weak self] sample, _ in
                 guard let self, let sample else { return }
                 self.watchBuffer += self.row(sample)
+                self.remember(sample)
                 self.flushIfDue()
             }
         }
@@ -130,6 +135,25 @@ final class RepRecorder: @unchecked Sendable {
                 try? FileManager.default.removeItem(at: files.airpods)
             }
             completion(files)
+        }
+    }
+
+    /// Counts the reps in the motion since `start` (Unix seconds) off the
+    /// main thread. Nil when there is no clear rhythm to count.
+    func countReps(since start: TimeInterval, completion: @escaping @Sendable (Int?) -> Void) {
+        queue.addOperation { [self] in
+            let window = recent.filter { $0.t >= start }
+            completion(RepCountEngine.count(window))
+        }
+    }
+
+    private func remember(_ m: CMDeviceMotion) {
+        let a = m.userAcceleration, g = m.gravity
+        let t = m.timestamp + clockOffset
+        recent.append(RepCountEngine.Sample(t: t, x: a.x + g.x, y: a.y + g.y, z: a.z + g.z))
+        // Trimmed in chunks so the array isn't shifted on every sample.
+        if let first = recent.first, t - first.t > Self.recentSeconds + 10 {
+            recent.removeAll { t - $0.t > Self.recentSeconds }
         }
     }
 

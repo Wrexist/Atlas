@@ -228,6 +228,7 @@ targets:
       - path: Shared/WatchWorkout.swift
       - path: Shared/WidgetWorkoutSummary.swift
       - path: Shared/WidgetRelevance.swift
+      - path: Shared/RepCountEngine.swift
       - path: WatchShared
     dependencies:
       - target: PeptideWatchWidgets

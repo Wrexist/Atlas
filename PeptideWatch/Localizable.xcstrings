@@ -1588,6 +1588,26 @@
           }
         }
       }
+    },
+    "Counted %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknade %lld"
+          }
+        }
+      }
+    },
+    "Sets the reps to the number the watch counted": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätter reps till antalet klockan räknade"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
