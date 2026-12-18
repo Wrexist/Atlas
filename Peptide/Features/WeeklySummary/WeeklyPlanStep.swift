@@ -3,8 +3,8 @@ import SwiftUI
 /// "Plan the week" inside the weekly check-in, WOOP in four taps: pick one
 /// process goal, check it feels doable (or make it smaller), name the inner
 /// obstacle, and take one of two if-then plans for it. Once the week has a
-/// plan the step shows it; at the turn of the week it asks how last week's
-/// went, then one tap keeps it.
+/// plan the step shows it; at the turn of the week one tap keeps last
+/// week's, with an optional word on how it went.
 struct WeeklyPlanStep: View {
     typealias Wish = WeeklyIntention.Wish
     typealias Obstacle = WeeklyIntention.Obstacle
@@ -71,29 +71,25 @@ struct WeeklyPlanStep: View {
 
     // MARK: - Last week
 
-    /// Last week's plan, then how it went, then whether to keep it: the
-    /// answer comes before the next goal is asked for.
+    /// Last week's plan, how it went, and whether to keep it. The answer
+    /// is optional; it only decides which of the two comes first.
     @ViewBuilder
     private func lastWeek(_ previous: WeeklyIntention) -> some View {
         prompt("Last week")
         PlanSummary(intention: previous, calendar: calendar)
         outcomePicker(previous)
-        if previous.outcome != nil {
-            HStack(spacing: Spacing.sm) {
-                if WeeklyIntentionEngine.suggestsKeeping(previous.outcome) {
-                    primaryButton("Keep this plan", identifier: "weekly-plan-keep") { keep(previous) }
-                    secondaryButton("Plan something new", identifier: "weekly-plan-new") { step = .wish }
-                } else {
-                    primaryButton("Plan something new", identifier: "weekly-plan-new") { step = .wish }
-                    secondaryButton("Keep this plan", identifier: "weekly-plan-keep") { keep(previous) }
-                }
-            }
+        if WeeklyIntentionEngine.suggestsKeeping(previous.outcome) {
+            primaryButton("Keep this plan", identifier: "weekly-plan-keep") { keep(previous) }
+            secondaryButton("Plan something new", identifier: "weekly-plan-new") { step = .wish }
+        } else {
+            primaryButton("Plan something new", identifier: "weekly-plan-new") { step = .wish }
+            secondaryButton("Keep this plan", identifier: "weekly-plan-keep") { keep(previous) }
         }
     }
 
     private func outcomePicker(_ previous: WeeklyIntention) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            prompt("Did it go?")
+            prompt("Did it go well?")
             FlowLayout(spacing: Spacing.chipSpacing) {
                 ForEach(WeeklyIntention.Outcome.allCases) { outcome in
                     GlassChip(verbatim: outcome.title, isSelected: previous.outcome == outcome) {

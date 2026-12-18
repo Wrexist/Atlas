@@ -259,6 +259,7 @@ final class WeeklyIntentionEngineTests: XCTestCase {
         XCTAssertTrue(WeeklyIntentionEngine.showsIfThen(minuteOfDay: 17 * 60, afterWorkMinute: nil))
         XCTAssertFalse(WeeklyIntentionEngine.showsIfThen(minuteOfDay: 16 * 60, afterWorkMinute: nil))
     }
+
     // MARK: - Through the week
 
     func test_tomorrowsIfThen_midweekWithPlan_returnsThePickedIfThen() {

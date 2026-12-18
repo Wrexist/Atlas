@@ -82,4 +82,22 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
         self.setAt = setAt
         self.outcome = outcome
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, weekKey, weekStart, wish, obstacle, planIndex, setAt, outcome
+    }
+
+    /// Lenient on `outcome` alone: an answer this build doesn't know reads
+    /// as unanswered instead of failing the whole saved list.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        weekKey = try container.decode(String.self, forKey: .weekKey)
+        weekStart = try container.decode(Date.self, forKey: .weekStart)
+        wish = try container.decode(Wish.self, forKey: .wish)
+        obstacle = try container.decode(Obstacle.self, forKey: .obstacle)
+        planIndex = try container.decode(Int.self, forKey: .planIndex)
+        setAt = try container.decode(Date.self, forKey: .setAt)
+        outcome = try? container.decodeIfPresent(Outcome.self, forKey: .outcome)
+    }
 }

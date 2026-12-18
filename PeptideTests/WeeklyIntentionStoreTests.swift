@@ -116,6 +116,20 @@ final class WeeklyIntentionStoreTests: XCTestCase {
         XCTAssertEqual(reread.map(\.weekKey), ["2026-W51"])
         XCTAssertNil(reread.first?.outcome)
     }
+
+    func test_load_outcomeFromANewerBuild_keepsThePlanUnanswered() throws {
+        let saved = """
+        [{"id":"6F1C2A2E-6E2B-4C55-9C1B-3E0B6D9F4A10","weekKey":"2026-W51","weekStart":787014000,\
+        "wish":{"kind":"sessions","count":4},"obstacle":"phoneScrolling","planIndex":1,"setAt":787100000,\
+        "outcome":"mostly"}]
+        """
+        try Data(saved.utf8).write(to: fileURL)
+
+        let reread = WeeklyIntentionStore(fileURL: fileURL).intentions
+
+        XCTAssertEqual(reread.map(\.weekKey), ["2026-W51"])
+        XCTAssertNil(reread.first?.outcome)
+    }
 }
 
 private extension WeeklyIntention {

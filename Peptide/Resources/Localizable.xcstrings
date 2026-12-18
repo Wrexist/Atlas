@@ -863,12 +863,12 @@
         }
       }
     },
-    "Did it go?": {
+    "Did it go well?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gick det?"
+            "value": "Gick det bra?"
           }
         }
       }
@@ -1443,12 +1443,12 @@
         }
       }
     },
-    "Your plan this week: %@": {
+    "Your plan: %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din plan i veckan: %@"
+            "value": "Din plan: %@"
           }
         }
       }

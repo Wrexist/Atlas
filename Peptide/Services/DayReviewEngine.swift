@@ -2,7 +2,7 @@ import Foundation
 
 /// The closed day's three lines: what went well, what to make easier, and
 /// one concrete if-then step from tonight's close, or the week's own
-/// if-then when the weekly check-in made one. About tasks, never about
+/// if-then when nothing needs easing. About tasks, never about
 /// the person; a pattern over the week beats a single day, so one evening
 /// doesn't become the lesson. After a second hard day in a row, the "make
 /// easier" line gives way to a kind one.
@@ -19,9 +19,9 @@ enum DayReviewEngine {
         var isRestDay = false
         /// Tomorrow's prep box.
         var boxName: String?
-        /// The if-then from the weekly check-in for tomorrow's week. It
-        /// takes the next step's place, so the evening doesn't compete
-        /// with the plan the user picked.
+        /// The if-then from the weekly check-in for tomorrow's week. It is
+        /// the next step only on a day with nothing to ease and no hard
+        /// day to be kind about.
         var weeklyIfThen: String?
     }
 
@@ -49,12 +49,13 @@ enum DayReviewEngine {
         let glowPart = patternPart(today: today, previous: previous)?.part ?? today.earnedParts.first
         let compassionate = needsCompassion(today: today, previous: previous)
         let ease: DayScoreEngine.Part? = compassionate ? nil : growPart(today: today, previous: previous, excluding: glowPart)
+        let weekly = ease == nil && !compassionate ? weeklyStep(tomorrow) : nil
         return Review(
             glow: glow(today: today, previous: previous, wins: wins),
             grow: ease.map { growLine($0) },
             growPart: ease,
             compassion: compassionate ? compassionLine : nil,
-            nextStep: nextStep(for: ease, tomorrow: tomorrow)
+            nextStep: weekly ?? nextStep(for: ease, tomorrow: tomorrow)
         )
     }
 
@@ -147,13 +148,17 @@ enum DayReviewEngine {
 
     // MARK: - Next step
 
-    /// The week's if-then when there is one; else an if-then for the part
-    /// to ease, from what the close just decided; without one, tonight's
-    /// bedtime.
-    static func nextStep(for part: DayScoreEngine.Part?, tomorrow: Tomorrow) -> String? {
-        if let plan = tomorrow.weeklyIfThen {
-            return String(localized: "Your plan this week: \(plan)", comment: "Day result next step quoting the weekly check-in's if-then, e.g. Your plan this week: When I get home, I change into gym clothes.")
+    /// The weekly check-in's if-then, quoted. Not "this week": on Sunday
+    /// evening it is already next week's plan.
+    static func weeklyStep(_ tomorrow: Tomorrow) -> String? {
+        tomorrow.weeklyIfThen.map { plan in
+            String(localized: "Your plan: \(plan)", comment: "Day result next step quoting the weekly check-in's if-then, e.g. Your plan: When I get home, I change into gym clothes.")
         }
+    }
+
+    /// An if-then for the part to ease, from what the close just decided;
+    /// without one, tonight's bedtime.
+    static func nextStep(for part: DayScoreEngine.Part?, tomorrow: Tomorrow) -> String? {
         switch part {
         case .move?:
             return moveStep(tomorrow)
