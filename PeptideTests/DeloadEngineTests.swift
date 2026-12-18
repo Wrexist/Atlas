@@ -262,10 +262,52 @@ final class DeloadEngineTests: XCTestCase {
         XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(4), now: now, calendar: calendar, week: eating(days: 6)))
     }
 
+    func test_partialCalorieDays_doNotCountAsLogged() {
+        var week = eating(days: 3)
+        week.intake += eating(days: 5, kcal: 500, proteinG: 20).intake.suffix(2)
+        XCTAssertFalse(DeloadEngine.isUnderFueled(week, in: lastWeek))
+    }
+
     func test_steepDeficit_isTheSmallerOfTheMuscleCaps() {
         XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 80), 440, accuracy: 0.001)
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 100), 500)
         XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 120), 500)
+    }
+
+    func test_steepDeficitWithoutWeight_isTheCalorieCap() {
         XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: nil), 500)
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 0), 500)
+    }
+
+    func test_steepDeficitForALightBody_neverFallsUnderTheFloor() {
+        XCTAssertEqual(DietPhase.steepDeficitKcal(atKg: 40), DietPhase.steepDeficitFloorKcal)
+    }
+
+    // MARK: - Last week's inputs
+
+    func test_lastWeekBeforeNow_isTheWeekThatEnded() {
+        XCTAssertEqual(DeloadEngine.lastWeekInterval(before: now, today: now, calendar: calendar), lastWeek)
+    }
+
+    func test_lookAheadWithinTheWeek_readsTheSameLastWeek() {
+        let sunday = calendar.date(byAdding: .day, value: 4, to: now)!
+        XCTAssertEqual(DeloadEngine.lastWeekInterval(before: sunday, today: now, calendar: calendar), lastWeek)
+    }
+
+    func test_lookAheadIntoNextWeek_readsNoLastWeek() {
+        let nextMonday = calendar.date(byAdding: .weekOfYear, value: 1, to: weekStart)!
+        let sunday = calendar.date(byAdding: .day, value: -1, to: nextMonday)!
+        XCTAssertNil(DeloadEngine.lastWeekInterval(before: nextMonday, today: sunday, calendar: calendar))
+    }
+
+    func test_workoutsAloneEarnNothing_soLastWeekIsNeverBuilt() {
+        var built = 0
+        func lastWeeksInputs() -> DeloadEngine.Week {
+            built += 1
+            return DeloadEngine.Week(nights: lastWeeksNights(short: 5))
+        }
+        XCTAssertNil(DeloadEngine.reason(history: lastWeeksWorkouts(2), now: now, calendar: calendar, week: lastWeeksInputs()))
+        XCTAssertEqual(built, 0)
     }
 
     // MARK: - Declined deload

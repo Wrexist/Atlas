@@ -91,7 +91,7 @@ struct TrainingAdjustmentBanner: View {
             case .stalledLifts(let underFueled):
                 return withFuel(String(localized: "Most of your lifts have stalled over their last few sessions."), underFueled)
             case .shortNights(let count):
-                return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours on \(count) nights last week and still trained.", comment: "Workout banner detail when a deload week follows a week of short nights. The values are hours, e.g. 6, and a number of nights, e.g. 4.")
+                return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours on \(count) nights last week, in a week with \(DeloadEngine.minimumTrainedDays)+ workouts.", comment: "Workout banner detail when a deload week follows a week of short nights. The values are hours, e.g. 6, a number of nights, e.g. 4, and the fewest workouts that week, e.g. 3.")
             }
         }
         switch lighter {
@@ -111,10 +111,10 @@ struct TrainingAdjustmentBanner: View {
         }
     }
 
-    /// The deload's reason, with a line on eating after a week that ran a
-    /// steep deficit short on protein.
+    /// The deload's reason, with a line on eating after a week whose logs
+    /// read as a steep deficit short on protein.
     private func withFuel(_ reason: String, _ underFueled: Bool) -> String {
         guard underFueled else { return reason }
-        return reason + " " + String(localized: "Last week also ran a steep deficit, short on protein: eat closer to your protein target.")
+        return reason + " " + String(localized: "Your logs suggest last week was a steep deficit with little protein: eat closer to your protein target.")
     }
 }

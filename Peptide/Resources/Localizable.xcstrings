@@ -953,16 +953,6 @@
         }
       }
     },
-    "Last week also ran a steep deficit, short on protein: eat closer to your protein target.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förra veckan låg du också i ett brant underskott med för lite protein: ät närmare ditt proteinmål."
-          }
-        }
-      }
-    },
     "Likely tomorrow: calisthenics.": {
       "localizations": {
         "sv": {
@@ -1433,12 +1423,12 @@
         }
       }
     },
-    "You slept under %lld hours on %lld nights last week and still trained.": {
+    "You slept under %lld hours on %lld nights last week, in a week with %lld+ workouts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du sov under %lld timmar %lld nätter förra veckan och tränade ändå."
+            "value": "Du sov under %lld timmar %lld nätter förra veckan, en vecka med minst %lld pass."
           }
         }
       }
@@ -1489,6 +1479,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din kurva börjar efter två pass."
+          }
+        }
+      }
+    },
+    "Your logs suggest last week was a steep deficit with little protein: eat closer to your protein target.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina loggar tyder på att förra veckan var ett brant underskott med lite protein: ät närmare ditt proteinmål."
           }
         }
       }

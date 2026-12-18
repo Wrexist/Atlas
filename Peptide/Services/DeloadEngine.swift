@@ -26,7 +26,7 @@ enum DeloadEngine {
     struct Week: Sendable {
         var nights: [SleepScoreEngine.Night] = []
         /// Days whose intake counts: the caller leaves out days marked
-        /// incomplete or paused.
+        /// incomplete or paused, and may leave out days outside last week.
         var intake: [DailyConsumption] = []
         var maintenanceKcal: Int?
         var proteinTargetG: Int?
@@ -63,6 +63,12 @@ enum DeloadEngine {
     /// Protein under this share of the target, averaged over logged days,
     /// is short of it.
     static let lowProteinShare = 0.8
+
+    /// A day counts as logged from `AdaptiveTDEEEngine.minLoggedDayKcal`,
+    /// as everywhere else, so a half-logged day doesn't read as a deficit.
+    static func isLogged(_ day: DailyConsumption) -> Bool {
+        day.caloriesKcal >= AdaptiveTDEEEngine.minLoggedDayKcal
+    }
 
     /// A deload the user turned down: the week it covered and the workout
     /// they turned it down in.
@@ -122,9 +128,13 @@ enum DeloadEngine {
     /// This week's deload, planned or earned. A planned week comes first,
     /// but a deload taken in the last few weeks still holds it off: two
     /// light weeks so close together cost more than they give. `week` is
-    /// last week's sleep and food.
+    /// last week's sleep and food, built only when a reason needs it.
     static func reason(
-        history: [WorkoutSession], now: Date, calendar: Calendar, plan: ProgramPlan? = nil, week: Week = .none
+        history: [WorkoutSession],
+        now: Date,
+        calendar: Calendar,
+        plan: ProgramPlan? = nil,
+        week: @autoclosure () -> Week = .none
     ) -> Reason? {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now),
               let lastWeekStart = calendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek.start)
@@ -138,23 +148,34 @@ enum DeloadEngine {
         let recent = finished.filter { $0.dayAnchor >= lookbackStart }
         // A deload just taken needs time to pay off before another is due.
         guard !recent.contains(where: { $0.adjustment == .deload }) else { return nil }
-        if let plan, let week = programWeek(plan, on: now, calendar: calendar),
-           isPlannedDeload(week: week, in: plan, calendar: calendar) {
-            return .planned(week: week)
+        if let plan, let planWeek = programWeek(plan, on: now, calendar: calendar),
+           isPlannedDeload(week: planWeek, in: plan, calendar: calendar) {
+            return .planned(week: planWeek)
         }
-        let underFueled = isUnderFueled(week, in: lastWeek)
         if risingVolumeWeeks(finished, before: thisWeek.start, calendar: calendar) >= risingWeeks {
-            return .risingVolume(underFueled: underFueled)
+            return .risingVolume(underFueled: isUnderFueled(week(), in: lastWeek))
         }
         let (stalled, tracked) = stalledLifts(recent)
         if stalled >= stalledLiftCount, Double(stalled) >= Double(tracked) * stalledShare {
-            return .stalledLifts(underFueled: underFueled)
+            return .stalledLifts(underFueled: isUnderFueled(week(), in: lastWeek))
         }
-        let nights = shortNights(week.nights, in: lastWeek)
-        guard nights >= shortNightCount,
-              TrainingWeekEngine.trainedDays(finished, in: lastWeek, calendar: calendar) >= minimumTrainedDays
+        guard TrainingWeekEngine.trainedDays(finished, in: lastWeek, calendar: calendar) >= minimumTrainedDays
         else { return nil }
+        let nights = shortNights(week().nights, in: lastWeek)
+        guard nights >= shortNightCount else { return nil }
         return .shortNights(count: nights)
+    }
+
+    /// The week before `now`'s, whose sleep and food `reason` reads. Nil
+    /// when `now` falls in a later week than `today`: a look-ahead's last
+    /// week is still running, so its nights and meals aren't all in.
+    static func lastWeekInterval(before now: Date, today: Date, calendar: Calendar) -> Range<Date>? {
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now),
+              let currentWeek = calendar.dateInterval(of: .weekOfYear, for: today),
+              thisWeek.start <= currentWeek.start,
+              let lastWeekStart = calendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek.start)
+        else { return nil }
+        return lastWeekStart..<thisWeek.start
     }
 
     /// Nights ending in `interval` with some sleep recorded, but under
@@ -168,10 +189,11 @@ enum DeloadEngine {
 
     /// Whether the logged days in `interval` averaged a deficit steeper
     /// than `DietPhase.steepDeficitKcal` below maintenance and protein
-    /// under `lowProteinShare` of the target. Needs `minimumLoggedDays`:
-    /// a couple of logged days say little about a week's eating.
+    /// under `lowProteinShare` of the target. Needs `minimumLoggedDays`
+    /// (`isLogged`): a couple of logged days say little about a week's
+    /// eating.
     static func isUnderFueled(_ week: Week, in interval: Range<Date>) -> Bool {
-        let logged = week.intake.filter { $0.caloriesKcal > 0 && interval.contains($0.date) }
+        let logged = week.intake.filter { isLogged($0) && interval.contains($0.date) }
         guard logged.count >= minimumLoggedDays,
               let maintenance = week.maintenanceKcal, maintenance > 0,
               let target = week.proteinTargetG, target > 0
