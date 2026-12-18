@@ -34,9 +34,31 @@ final class ReminderBudgetEngineTests: XCTestCase {
 
     // MARK: - Daily cap
 
-    func test_capOff_returnsEmptyPlan() {
+    func test_capOff_quietEvening_nothingMoves() {
         let items = anchors(on: monday) + [Item(priority: .habit, weekday: monday, minute: minute(21))]
-        XCTAssertEqual(ReminderBudgetEngine.plan(items, cap: nil), .off)
+        let plan = ReminderBudgetEngine.plan(items, cap: nil)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertTrue(plan.dropped.isEmpty)
+    }
+
+    func test_capOff_busyEvening_keepsDefaultEveningCap() {
+        let items = anchors(on: monday) + [
+            Item(priority: .bedtime, weekday: monday, minute: minute(22)),
+            Item(priority: .close, weekday: monday, minute: minute(21, 30)),
+            Item(priority: .habit, weekday: monday, minute: minute(20)),
+            Item(priority: .fridge, weekday: monday, minute: minute(18)),
+            Item(priority: .prepBox, weekday: monday, minute: minute(17, 30)),
+            Item(priority: .energyDip, weekday: monday, minute: minute(18, 45)),
+        ]
+        let plan = ReminderBudgetEngine.plan(items, cap: nil)
+        let evening = items
+            .filter { $0.priority != .dose && !plan.dropped.contains($0) }
+            .map { plan.minute(for: $0.priority, weekday: $0.weekday, minute: $0.minute) }
+            .filter { $0 >= ReminderBudgetEngine.eveningStartMinute }
+        XCTAssertLessThanOrEqual(Set(evening).count, ReminderBudgetEngine.defaultEveningCap)
+        XCTAssertEqual(plan.dropped, [Item(priority: .energyDip, weekday: monday, minute: minute(18, 45))])
+        XCTAssertNil(plan.targets[Item(priority: .bedtime, weekday: monday, minute: minute(22))])
+        XCTAssertNil(plan.targets[Item(priority: .meal, weekday: monday, minute: minute(19))])
     }
 
     func test_underTheCap_nothingMoves() {
@@ -135,7 +157,7 @@ final class ReminderBudgetEngineTests: XCTestCase {
     }
 
     func test_eveningCap_isHalfTheDailyCapRoundedUp() {
-        XCTAssertEqual(ReminderBudgetEngine.capChoices.map(ReminderBudgetEngine.eveningCap(for:)), [2, 3, 3, 4])
+        XCTAssertEqual(ReminderBudgetEngine.capChoices.map { ReminderBudgetEngine.eveningCap(for: $0) }, [2, 3, 3, 4])
     }
 
     func test_workEveningWithEveryKind_ringsAtMostTheEveningCapAndKeepsTheHighest() {

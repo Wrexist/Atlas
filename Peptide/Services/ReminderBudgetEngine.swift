@@ -3,8 +3,9 @@ import Foundation
 /// The two budgets the non-medication reminders share; doses are never
 /// capped, moved or dropped by either (see `docs/reminder-cap-design.md`).
 ///
-/// The daily cap limits how many moments a weekday rings, and its
-/// evening (from `eveningStartMinute`) to `eveningCap(for:)` of them.
+/// The daily cap, when on, limits how many moments a weekday rings. The
+/// evening (from `eveningStartMinute`) is always held to
+/// `eveningCap(for:)` moments, with the daily cap on or off.
 /// Every reminder stays a repeating trigger, so nothing stops when Atlas
 /// isn't opened; a supplement, habit or evening one-off past the cap
 /// rings with the nearest moment that day instead.
@@ -70,10 +71,17 @@ enum ReminderBudgetEngine {
     /// Where the evening starts for `eveningCap(for:)`: 17:00.
     static let eveningStartMinute = 17 * 60
 
+    /// Moments an evening rings when the daily cap is off. The evening is
+    /// where a work day piles up wind-down, close, chores and heads-ups,
+    /// so it is capped even when the day isn't.
+    static let defaultEveningCap = 3
+
     /// Moments the evening may ring under a daily `cap`: half of it,
-    /// rounded up (4 gives 2, 6 gives 3, 8 gives 4).
-    static func eveningCap(for cap: Int) -> Int {
-        (cap + 1) / 2
+    /// rounded up (4 gives 2, 6 gives 3, 8 gives 4), or
+    /// `defaultEveningCap` with the daily cap off.
+    static func eveningCap(for cap: Int?) -> Int {
+        guard let cap else { return defaultEveningCap }
+        return (cap + 1) / 2
     }
 
     /// Walks each weekday in priority order. Doses never count and are
@@ -85,7 +93,6 @@ enum ReminderBudgetEngine {
     /// that isn't within the dose cooldown. With nowhere to go one keeps
     /// its own time: over the cap, never dropped.
     static func plan(_ items: [Item], cap: Int?) -> Plan {
-        guard let cap else { return .off }
         var targets: [Item: Int] = [:]
         var moments: [Int: Int] = [:]
         var dropped: Set<Item> = []
@@ -112,8 +119,8 @@ enum ReminderBudgetEngine {
         return Plan(targets: targets, moments: moments, dropped: dropped)
     }
 
-    private static func hasRoom(at minute: Int, kept: [Int], cap: Int) -> Bool {
-        guard kept.count < cap else { return false }
+    private static func hasRoom(at minute: Int, kept: [Int], cap: Int?) -> Bool {
+        if let cap, kept.count >= cap { return false }
         guard minute >= eveningStartMinute else { return true }
         return kept.filter { $0 >= eveningStartMinute }.count < eveningCap(for: cap)
     }

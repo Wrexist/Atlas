@@ -17,7 +17,7 @@ enum ReminderBudgetPlanner {
         calendar: Calendar = .current,
         extra: [ReminderBudgetEngine.Item] = []
     ) -> ReminderBudgetEngine.Plan {
-        guard let cap = settings.dailyCap else { return .off }
+        let cap = settings.dailyCap
         let work = profile.workSchedule
         let anchors = DailyReminderScheduler.mergeAnchors(settings)
         let doseSlots = NotificationService.shared.doseReminderSlots

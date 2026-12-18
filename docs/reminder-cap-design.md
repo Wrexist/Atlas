@@ -155,6 +155,9 @@ a cap belongs to the phone that buzzes.
 **Default: Av.** The roadmap schedules the cap for January week 3 and
 asks for no behaviour changes in the first two weeks of strict use; an
 off default lets this ship inert and be switched on deliberately.
+The evening cap is the exception (2026-12-18): with the daily cap off,
+evenings from 17:00 still ring at most `defaultEveningCap` (3) moments,
+because a work evening could otherwise ring eight times.
 **Recommended value when switched on: 6** — the five fixed anchors plus
 one free moment, so supplements and habits fold into meals instead of
 the meals themselves being squeezed. 4 and 5 are below the anchors'
@@ -172,5 +175,5 @@ own count and fold every supplement and habit into them.
 | Expansion to 7 weekly triggers raises the count | Applied before each source's `capped` limit, so the share and budget still hold. |
 | Doses plus others over 64 | Guard: doses first, lower sources shrink and evict, total ≤ 60. |
 | Pass ordering races on activation | Each pass reads iOS's real pending list; higher passes evict lower ones before they could overflow. |
-| Cap off | Engine returns an empty plan; triggers pass through unchanged (regression-tested). |
+| Cap off | Only the evening cap applies; a quiet evening passes through unchanged (regression-tested). |
 | Next week differs from this week (a single work exception) | The budget uses the next 7 days. A repeat placed around an exception is re-planned on the next foreground or background; until then it rings at the placed minute, never not at all. |
