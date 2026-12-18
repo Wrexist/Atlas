@@ -131,6 +131,49 @@ final class DayReviewEngineTests: XCTestCase {
         XCTAssertNotNil(review.grow)
     }
 
+    // MARK: - Weekly plan
+
+    func test_nextStep_weeklyPlanAndNothingToEase_quotesThePlan() {
+        var picks = tomorrow
+        picks.weeklyIfThen = "When I get home and put my bag down, I change into gym clothes."
+        let today = day(95, [.move: 1, .protein: 1, .bedtime: 1])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil], wins: [], tomorrow: picks)
+
+        XCTAssertNil(review.growPart)
+        XCTAssertEqual(review.nextStep, "Your plan: When I get home and put my bag down, I change into gym clothes.")
+    }
+
+    func test_nextStep_weeklyPlanButAPartToEase_keepsThePartsStep() {
+        var picks = tomorrow
+        picks.weeklyIfThen = "When I get home and put my bag down, I change into gym clothes."
+        let today = day(70, [.move: 1, .protein: 0.7, .bedtime: 0.4])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil], wins: [], tomorrow: picks)
+
+        XCTAssertEqual(review.growPart, .bedtime)
+        XCTAssertEqual(review.nextStep, "When it's 22:30 tonight, put the phone away and go to bed.")
+    }
+
+    func test_nextStep_weeklyPlanOnASecondHardDay_staysOffTheGoal() {
+        var picks = tomorrow
+        picks.weeklyIfThen = "When I get home and put my bag down, I change into gym clothes."
+        let today = day(30, [.move: 0, .protein: 0.6])
+
+        let review = DayReviewEngine.review(today: today, previous: [day(35, [.move: 0.5])], wins: [], tomorrow: picks)
+
+        XCTAssertNotNil(review.compassion)
+        XCTAssertEqual(review.nextStep, "When it's 22:30 tonight, put the phone away and go to bed.")
+    }
+
+    func test_nextStep_noWeeklyPlan_writesItsOwnIfThen() {
+        let today = day(70, [.move: 1, .protein: 0.7, .bedtime: 0.4])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil], wins: [], tomorrow: tomorrow)
+
+        XCTAssertEqual(review.nextStep, "When it's 22:30 tonight, put the phone away and go to bed.")
+    }
+
     // MARK: - Copy
 
     func test_copy_everyLine_hasNoBannedWordsOrMarks() {
@@ -138,6 +181,7 @@ final class DayReviewEngineTests: XCTestCase {
         var lines = DayScoreEngine.Part.allCases.map { DayReviewEngine.growLine($0) }
         lines += DayScoreEngine.Band.allCases.map(\.title)
         lines += [DayReviewEngine.compassionLine, DayReviewEngine.hardDayLine(wins: []), DayReviewEngine.hardDayLine(wins: ["Took a walk"])]
+        lines += [DayReviewEngine.weeklyStep(DayReviewEngine.Tomorrow(weeklyIfThen: "When I get home, I change clothes."))].compactMap { $0 }
         let parts: [DayScoreEngine.Part?] = DayScoreEngine.Part.allCases.map { Optional($0) } + [nil]
         for part in parts {
             for rest in [false, true] {

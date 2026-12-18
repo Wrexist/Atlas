@@ -48,6 +48,13 @@ final class WeeklyIntentionStore {
         persist()
     }
 
+    /// How the week went, saved on its plan.
+    func setOutcome(_ outcome: WeeklyIntention.Outcome, forWeekKey weekKey: String) {
+        guard let index = intentions.firstIndex(where: { $0.weekKey == weekKey }) else { return }
+        intentions[index].outcome = outcome
+        persist()
+    }
+
     /// A backup's plans, merged by `DeviceLocalBackup`.
     func restore(_ restored: [WeeklyIntention]) {
         intentions = Array(restored.sorted { $0.weekStart > $1.weekStart }.prefix(Self.keptWeeks))

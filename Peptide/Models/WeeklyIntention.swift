@@ -35,6 +35,21 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
+    /// How the week went, the user's own word, asked at the next check-in.
+    enum Outcome: String, Codable, CaseIterable, Identifiable, Sendable {
+        case yes, partly, no
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .yes: String(localized: "Yes")
+            case .partly: String(localized: "Partly")
+            case .no: String(localized: "No")
+            }
+        }
+    }
+
     let id: UUID
     /// ISO week, such as "2026-W51": `WeeklyIntentionEngine.weekKey`.
     let weekKey: String
@@ -45,6 +60,8 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
     /// Which of `WeeklyIntentionEngine.ifThens(for:obstacle:)` was picked.
     var planIndex: Int
     var setAt: Date
+    /// Nil until the next check-in asks; plans saved before it have none.
+    var outcome: Outcome?
 
     init(
         id: UUID = UUID(),
@@ -53,7 +70,8 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
         wish: Wish,
         obstacle: Obstacle,
         planIndex: Int,
-        setAt: Date = .now
+        setAt: Date = .now,
+        outcome: Outcome? = nil
     ) {
         self.id = id
         self.weekKey = weekKey
@@ -62,5 +80,24 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
         self.obstacle = obstacle
         self.planIndex = planIndex
         self.setAt = setAt
+        self.outcome = outcome
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, weekKey, weekStart, wish, obstacle, planIndex, setAt, outcome
+    }
+
+    /// Lenient on `outcome` alone: an answer this build doesn't know reads
+    /// as unanswered instead of failing the whole saved list.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        weekKey = try container.decode(String.self, forKey: .weekKey)
+        weekStart = try container.decode(Date.self, forKey: .weekStart)
+        wish = try container.decode(Wish.self, forKey: .wish)
+        obstacle = try container.decode(Obstacle.self, forKey: .obstacle)
+        planIndex = try container.decode(Int.self, forKey: .planIndex)
+        setAt = try container.decode(Date.self, forKey: .setAt)
+        outcome = try? container.decodeIfPresent(Outcome.self, forKey: .outcome)
     }
 }
