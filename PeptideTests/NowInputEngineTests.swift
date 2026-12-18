@@ -168,6 +168,24 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
     }
 
+    // MARK: - Workout end
+
+    func test_workoutEndedMinute_isTheLatestEndTodaySoFar() {
+        func time(_ hour: Int, _ minute: Int = 0, dayOffset: Int = 0) -> Date {
+            today.addingTimeInterval(TimeInterval(dayOffset * 86_400 + hour * 3_600 + minute * 60))
+        }
+        let ends = [time(22, dayOffset: -1), time(7, 5), time(9, 40), time(18)]
+
+        XCTAssertEqual(NowInputEngine.workoutEndedMinute(ends, now: time(12), calendar: calendar), 9 * 60 + 40)
+        XCTAssertNil(NowInputEngine.workoutEndedMinute([time(22, dayOffset: -1)], now: time(6), calendar: calendar))
+    }
+
+    func test_workoutEndedAfterMidnight_countsForToday() {
+        let ended = today.addingTimeInterval(15 * 60)
+
+        XCTAssertEqual(NowInputEngine.workoutEndedMinute([ended], now: today.addingTimeInterval(3_600), calendar: calendar), 15)
+    }
+
     // MARK: - Dive day
 
     private func workout(_ activity: CardioActivity, endingAt hour: Int, dayOffset: Int = 0) -> ImportedCardioWorkout {

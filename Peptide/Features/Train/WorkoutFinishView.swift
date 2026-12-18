@@ -15,6 +15,7 @@ struct WorkoutFinishView: View {
     @State private var celebrated = false
     @State private var showsConfetti = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(DataStore.self) private var dataStore
 
     init(session: WorkoutSession, detectedPRs: [PRDetectionService.DetectedPR],
          unit: MeasurementUnit, celebratesSave: Bool = true,
@@ -107,6 +108,9 @@ struct WorkoutFinishView: View {
                     // Below everything the recap reports: optional, and
                     // only right after the save.
                     if celebratesSave {
+                        if let grams = proteinLeftToday {
+                            RecapProteinLeft(grams: grams)
+                        }
                         RecapSavorRow(day: summary.session.dayAnchor)
                     }
                     if store.metadataUnavailable {
@@ -178,6 +182,16 @@ struct WorkoutFinishView: View {
     /// the user just corrected.
     private var detectedPRs: [PRDetectionService.DetectedPR] {
         store.wasEdited ? [] : savedPRs
+    }
+
+    /// Protein still to eat today, as the Now card counts it; nil without
+    /// a target, once it's nearly met, or before anything is logged today:
+    /// someone who doesn't log food would only see the whole target.
+    private var proteinLeftToday: Int? {
+        let eaten = dataStore.consumption()
+        guard eaten.caloriesKcal > 0 || eaten.proteinG > 0 else { return nil }
+        let target = dataStore.profile.nutritionTargets?.proteinG
+        return NowActionEngine.proteinLeft(target.map { max(0, $0 - eaten.proteinG) })
     }
 
     /// The week count only reads as "this week" when the recap charts the

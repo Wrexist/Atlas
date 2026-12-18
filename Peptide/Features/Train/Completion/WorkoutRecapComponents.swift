@@ -60,6 +60,22 @@ struct RecapSummaryLine: View {
     }
 }
 
+/// Protein still to eat today, under a fresh save. A fact, no timing advice.
+struct RecapProteinLeft: View {
+    let grams: Int
+    var body: some View {
+        Label {
+            Text("\(grams) g protein left today")
+        } icon: {
+            Image(systemName: "fork.knife").accessibilityHidden(true)
+        }
+        .font(AppFont.subheadline)
+        .foregroundStyle(AppColor.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct RecapAction: View {
     let title: String
     let action: () -> Void

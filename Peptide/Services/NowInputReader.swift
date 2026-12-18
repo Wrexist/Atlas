@@ -85,6 +85,19 @@ enum NowInputReader {
             isPaused: pausedToday
         ))
         result.carryOver = CarryOverNote.text(on: now)
+        // A Watch gym workout only Health has carries no end time here
+        // (see `DataStore.trainedInHealth`), so it keeps the usual protein time.
+        // Newest first, from yesterday's start: a session begun before
+        // midnight that ended today counts.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: now)) ?? now
+        let sessionEnds = dataStore.finishedWorkoutHistory()
+            .prefix(while: { $0.startedAt >= yesterday })
+            .compactMap(\.finishedAt)
+        result.workoutEndedMinute = NowInputEngine.workoutEndedMinute(
+            sessionEnds + (dataStore.recentRunsAndRides ?? []).map(\.end),
+            now: now,
+            calendar: .current
+        )
         // Only a reading inside the window; an older one says nothing about now.
         result.stressHighAt = StressService.shared.latest?.sustainedHighSince
             .flatMap { now.timeIntervalSince($0) < Double(NowActionEngine.breatheWindowMinutes) * 60 ? $0 : nil }

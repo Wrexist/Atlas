@@ -405,6 +405,16 @@
         }
       }
     },
+    "%lld g protein left today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g protein kvar idag"
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
@@ -1288,6 +1298,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "You trained today. A meal with about %lld g fits now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har tränat idag. En måltid med cirka %lld g passar nu."
+          }
+        }
+      }
+    },
+    "You trained today. A protein-rich meal fits now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har tränat idag. En proteinrik måltid passar nu."
           }
         }
       }

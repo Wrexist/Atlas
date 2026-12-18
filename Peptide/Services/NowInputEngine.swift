@@ -279,6 +279,14 @@ enum NowInputEngine {
         }
     }
 
+    /// Minute of the day the latest workout so far today ended, from the
+    /// end times of Atlas sessions and Health runs and rides; nil before one.
+    static func workoutEndedMinute(_ ends: [Date], now: Date, calendar: Calendar) -> Int? {
+        ends.filter { $0 <= now && calendar.isDate($0, inSameDayAs: now) }
+            .max()
+            .map { NowActionEngine.minuteOfDay($0, calendar: calendar) }
+    }
+
     /// Whether a dive in Health ended today, by `now`. Swimming and other
     /// water sports don't count: only `.diving` asks for the wait.
     static func divedToday(_ workouts: [ImportedCardioWorkout], now: Date, calendar: Calendar) -> Bool {
