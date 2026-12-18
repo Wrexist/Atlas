@@ -335,6 +335,40 @@ final class ReminderBudgetEngineTests: XCTestCase {
         XCTAssertEqual(applied, triggers)
     }
 
+    /// No daily reminder on, so only the supplements and one-offs ring.
+    private var noDailyReminders: DailyReminderSettings {
+        DailyReminderSettings(slots: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map {
+            ($0, DailyReminderSettings.Slot(isEnabled: false, hour: 8, minute: 0))
+        }))
+    }
+
+    @MainActor
+    func test_capOffQuietRepeats_oneOffsTonight_leaveEveryDayTriggersUnchanged() {
+        var profile = UserProfile.fresh
+        profile.supplements = [
+            Supplement(name: "Magnesium", minuteOfDay: minute(20), reminderEnabled: true),
+            Supplement(name: "Zinc", minuteOfDay: minute(21, 30), reminderEnabled: true),
+        ]
+        // Four fixed one-offs this Monday evening would fill its evening
+        // cap and move Monday's repeat for every week after.
+        profile.lifeReminders = [(17, 15), (18, 15), (19, 15), (20, 45)].map { hour, minute in
+            LifeReminder(title: "Chore", dueAt: mondayDate(at: hour, minute), createdAt: now, updatedAt: now)
+        }
+        let settings = noDailyReminders
+        XCTAssertNil(settings.dailyCap)
+
+        let plan = ReminderBudgetPlanner.plan(
+            profile: profile, habits: [], entries: [], settings: settings, now: now, calendar: calendar
+        )
+        let triggers = SupplementEngine.reminderPlan(profile.supplements, now: now, calendar: calendar).map(\.trigger)
+        XCTAssertFalse(triggers.isEmpty)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertEqual(
+            ReminderBudgetEngine.applied(triggers, priority: .supplement, plan: plan, now: now, calendar: calendar),
+            triggers
+        )
+    }
+
     func test_everyDayRepeatMovedOnOneWeekday_splitsIntoWeeklyRepeatsThatKeepFiring() {
         let triggers = everyDay(at: 21)
         XCTAssertEqual(triggers.map(\.key), ["everyday"])

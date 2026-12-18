@@ -79,6 +79,23 @@ final class CloseDayReminderEngineTests: XCTestCase {
         XCTAssertEqual(placement(now: at(18), bedtimeRing: at(0, 30, day: 16)), .own(at(21, 30)))
     }
 
+    // MARK: - Counted under the daily cap
+
+    func test_closeJoiningTheWindDown_isNotAMomentOfItsOwn() {
+        XCTAssertFalse(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: at(22), now: at(18), calendar: stockholm
+        ))
+    }
+
+    func test_closeWithLateOrNoWindDown_isAMomentOfItsOwn() {
+        XCTAssertTrue(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: at(23), now: at(18), calendar: stockholm
+        ))
+        XCTAssertTrue(CloseDayReminderEngine.ringsAlone(
+            closeMinute: CloseDayReminderEngine.minute, bedtimeRing: nil, now: at(18), calendar: stockholm
+        ))
+    }
+
     func test_capMovesToEveningMoment_ringsThere() {
         XCTAssertEqual(placement(now: at(12), cappedMinute: 19 * 60), .own(at(19)))
     }

@@ -101,7 +101,7 @@ enum BedtimeReminderScheduler {
         calendar: Calendar
     ) -> CloseDayReminderEngine.Placement? {
         guard let item = closeItem(work: dataStore.profile.workSchedule, now: now, calendar: calendar) else { return nil }
-        let budget = ReminderBudgetPlanner.plan(
+        let budget = ReminderBudgetPlanner.oneOffPlan(
             profile: dataStore.profile, habits: dataStore.activeHabits, entries: dataStore.profile.habitEntries,
             settings: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
             now: now, calendar: calendar

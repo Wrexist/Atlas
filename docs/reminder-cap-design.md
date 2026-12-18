@@ -117,10 +117,15 @@ supplements > habits > fridge > prep box > energy dip.
 - Fasting, the weekly recap, the blood test reminder and timers stay
   uncapped, as before.
 
-Everything ranked below a pass is irrelevant to it, so the habit and
-supplement passes never wait on the fridge; the fridge, prep box and
-dip passes each plan with themselves added and ring where the plan
-puts them.
+The daily, supplement and habit passes plan against the repeating
+reminders and doses only. A one-off rings on one date but would be
+counted on its weekday, so it would move that weekday's repeat for
+every week after and split an every-day repeat into seven weekly ones.
+Bedtime and the close are planned for tonight only, so they are left
+out there too. The close, fridge, prep box and dip passes place their
+one-off against everything: the repeating reminders, every one-off the
+coming week holds (a close that joins the wind-down is not a moment of
+its own, and what a pause holds is left out) and themselves.
 
 ### 3.2 Pending-request budget guard (always on)
 

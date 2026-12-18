@@ -46,6 +46,16 @@ enum CloseDayReminderEngine {
         return .own(fire)
     }
 
+    /// Whether tonight's close at `closeMinute` rings as a moment of its
+    /// own rather than joining the wind-down at `bedtimeRing`, as
+    /// `placement` decides.
+    static func ringsAlone(closeMinute: Int, bedtimeRing: Date?, now: Date, calendar: Calendar) -> Bool {
+        placement(
+            now: now, isClosed: false, bedtimeRing: bedtimeRing,
+            cappedMinute: closeMinute, closeMinute: closeMinute, calendar: calendar
+        ) != .bedtime
+    }
+
     /// "Today so far: 68. Close the day in 30 seconds.", without the number
     /// while Today hasn't scored the day.
     static func body(score: Int?) -> String {
