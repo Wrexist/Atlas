@@ -24,8 +24,10 @@ enum ReminderBudgetPlanner {
         )
     }
 
-    /// The plan a one-off is placed against: the repeating reminders,
-    /// every one-off the coming week holds, and `extra`.
+    /// The plan a one-off is placed against: every one-off the coming
+    /// week holds and `extra`, fitted around the repeating reminders at
+    /// the times their own plan gives them. Those ring there whatever
+    /// the one-offs do, so they are committed: counted, never moved.
     static func oneOffPlan(
         profile: UserProfile,
         habits: [Habit],
@@ -36,8 +38,15 @@ enum ReminderBudgetPlanner {
         extra: [ReminderBudgetEngine.Item] = []
     ) -> ReminderBudgetEngine.Plan {
         let repeating = repeatingItems(profile: profile, habits: habits, entries: entries, settings: settings, now: now, calendar: calendar)
+        let repeatingPlan = ReminderBudgetEngine.plan(repeating, cap: settings.dailyCap)
+        let committed = repeating.map {
+            ReminderBudgetEngine.Item(
+                priority: $0.priority, weekday: $0.weekday,
+                minute: repeatingPlan.minute(for: $0.priority, weekday: $0.weekday, minute: $0.minute)
+            )
+        }
         let oneOffs = oneOffItems(profile: profile, now: now, calendar: calendar)
-        return ReminderBudgetEngine.plan(repeating + oneOffs + extra, cap: settings.dailyCap)
+        return ReminderBudgetEngine.plan(oneOffs + extra, cap: settings.dailyCap, committed: committed)
     }
 
     private static func repeatingItems(

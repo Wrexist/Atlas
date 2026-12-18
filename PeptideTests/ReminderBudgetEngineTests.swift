@@ -288,6 +288,37 @@ final class ReminderBudgetEngineTests: XCTestCase {
         )
     }
 
+    // MARK: - One-offs around the repeating plan
+
+    /// Supplements at 18, 19 and 20 fill the evening; tonight's bedtime
+    /// at 23:30 and a close at 21:30 come on top. The supplements ring
+    /// there whatever the close's rank, so the close joins a moment
+    /// instead of making a fifth ring.
+    func test_closeOverAFullRepeatingEvening_joinsAMomentInsteadOfRingingAlone() {
+        let supplements = [18, 19, 20].map { Item(priority: .supplement, weekday: monday, minute: minute($0)) }
+        let bedtime = Item(priority: .bedtime, weekday: monday, minute: minute(23, 30))
+        let close = Item(priority: .close, weekday: monday, minute: minute(21, 30))
+        let plan = ReminderBudgetEngine.plan([bedtime, close], cap: nil, committed: supplements)
+        XCTAssertEqual(plan.targets[close], minute(20), "The nearest kept moment")
+        XCTAssertEqual(plan.moments[monday], ReminderBudgetEngine.defaultEveningCap + 1, "Three evening moments plus the fixed bedtime")
+    }
+
+    func test_committedItemsPastTheCap_areNeverMovedOrDropped() {
+        let committed: [Item] = [17, 18, 19, 20, 21].map { Item(priority: .habit, weekday: monday, minute: minute($0)) }
+            + [Item(priority: .energyDip, weekday: monday, minute: minute(22))]
+        let plan = ReminderBudgetEngine.plan([], cap: 4, committed: committed)
+        XCTAssertTrue(plan.targets.isEmpty)
+        XCTAssertTrue(plan.dropped.isEmpty)
+        XCTAssertEqual(plan.moments[monday], 6)
+    }
+
+    func test_energyDipOverAFullRepeatingEvening_isDropped() {
+        let supplements = [18, 19, 20].map { Item(priority: .supplement, weekday: monday, minute: minute($0)) }
+        let dip = Item(priority: .energyDip, weekday: monday, minute: minute(21))
+        let plan = ReminderBudgetEngine.plan([dip], cap: nil, committed: supplements)
+        XCTAssertEqual(plan.dropped, [dip])
+    }
+
     // MARK: - Work schedule one-shots
 
     func test_workMovedOneShot_countsOnItsOwnDayAtItsMovedTime() {

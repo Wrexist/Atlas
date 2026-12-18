@@ -92,17 +92,23 @@ enum ReminderBudgetEngine {
     /// the rest move to the nearest kept moment (the earlier on a tie)
     /// that isn't within the dose cooldown. With nowhere to go one keeps
     /// its own time: over the cap, never dropped.
-    static func plan(_ items: [Item], cap: Int?) -> Plan {
+    ///
+    /// `committed` rings where it is whatever its priority: reminders
+    /// already planned elsewhere (the repeating plan, for one-offs). They
+    /// count toward both caps and can be joined, but are never moved,
+    /// dropped or given a target.
+    static func plan(_ items: [Item], cap: Int?, committed: [Item] = []) -> Plan {
         var targets: [Item: Int] = [:]
         var moments: [Int: Int] = [:]
         var dropped: Set<Item> = []
-        for weekday in Set(items.map(\.weekday)) {
+        for weekday in Set((items + committed).map(\.weekday)) {
             let day = Set(items.filter { $0.weekday == weekday })
-            let doses = day.filter { $0.priority == .dose }.map(\.minute)
+            let fixed = committed.filter { $0.weekday == weekday }
+            let doses = (Array(day) + fixed).filter { $0.priority == .dose }.map(\.minute)
             let ordered = day
                 .filter { $0.priority != .dose }
                 .sorted { ($0.priority.rawValue, $0.minute) < ($1.priority.rawValue, $1.minute) }
-            var kept: [Int] = []
+            var kept = Array(Set(fixed.filter { $0.priority != .dose }.map(\.minute)))
             for item in ordered where !kept.contains(item.minute) {
                 if item.priority.isFixed || hasRoom(at: item.minute, kept: kept, cap: cap) {
                     kept.append(item.minute)

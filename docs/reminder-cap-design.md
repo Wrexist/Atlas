@@ -125,7 +125,13 @@ Bedtime and the close are planned for tonight only, so they are left
 out there too. The close, fridge, prep box and dip passes place their
 one-off against everything: the repeating reminders, every one-off the
 coming week holds (a close that joins the wind-down is not a moment of
-its own, and what a pause holds is left out) and themselves.
+its own, and what a pause holds is left out) and themselves. The
+repeating reminders go in *committed*, at the times their own plan gives
+them: they ring there whatever the one-offs do, so they count toward
+both caps but are never moved or dropped, even below a one-off's rank.
+A close with no evening room left rides on a later wind-down that
+night, else rings at the moment it joined, else at its own time: it
+is never lost.
 
 ### 3.2 Pending-request budget guard (always on)
 
