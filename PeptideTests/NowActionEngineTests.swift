@@ -426,6 +426,49 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertTrue(kinds(input, at(21)).isEmpty)
     }
 
+    // MARK: - Protein after a workout
+
+    private func hasProtein(_ input: NowActionEngine.Input, _ minute: Int) -> Bool {
+        kinds(input, minute).contains {
+            if case .protein = $0 { return true }
+            return false
+        }
+    }
+
+    func test_workoutFinishedAtSeven_proteinRowShowsBeforeNoon() {
+        var input = day(checkedIn: true, weighedIn: true, trained: true, protein: 120)
+        input.workoutEndedMinute = at(7)
+
+        let first = NowActionEngine.actions(input, minute: at(7, 15))[0]
+
+        XCTAssertEqual(first.kind, .protein(grams: 120, perMeal: 40, afterWorkout: true))
+        XCTAssertTrue(first.isDue)
+    }
+
+    func test_noWorkout_proteinRowStillWaitsForNoon() {
+        let input = day(checkedIn: true, weighedIn: true, trainingDay: false, protein: 120)
+
+        XCTAssertFalse(hasProtein(input, at(7, 15)))
+        let afternoon = NowActionEngine.actions(input, minute: at(12, 15)).first { $0.kind == .protein(grams: 120, perMeal: 60) }
+        XCTAssertEqual(afternoon?.isDue, false)
+    }
+
+    func test_proteinTargetMet_afterWorkout_noRow() {
+        var input = day(checkedIn: true, weighedIn: true, trained: true, protein: 0)
+        input.workoutEndedMinute = at(7)
+
+        XCTAssertFalse(hasProtein(input, at(7, 15)))
+    }
+
+    func test_afterWorkoutSpanEnds_proteinRowFallsBackToItsUsualTime() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trained: true, protein: 80)
+        input.workoutEndedMinute = at(7)
+
+        XCTAssertFalse(hasProtein(input, at(10, 30)))
+        let afternoon = NowActionEngine.actions(input, minute: at(12, 15)).first { $0.kind == .protein(grams: 80, perMeal: 40) }
+        XCTAssertEqual(afternoon?.isDue, false)
+    }
+
     func test_waterLast() {
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 40, waterDone: false)
         XCTAssertEqual(kinds(input, at(19)), [

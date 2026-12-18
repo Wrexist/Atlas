@@ -32,7 +32,9 @@ enum NowActionEngine {
         case dayPlan(DayPlanEngine.Plan)
         /// `perMeal` splits what is left over two or more meals still
         /// open today, so the gram count turns into a portion.
-        case protein(grams: Int, perMeal: Int? = nil)
+        /// `afterWorkout` brings it forward after today's workout; the
+        /// copy says a meal fits, never that a window is closing.
+        case protein(grams: Int, perMeal: Int? = nil, afterWorkout: Bool = false)
         case water
         /// The evening's 30-second close: tomorrow's workout, box and bedtime.
         case closeDay
@@ -176,6 +178,8 @@ enum NowActionEngine {
         var fastWindow: Range<Int>?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
+        /// Minute today the latest finished workout ended; nil before one.
+        var workoutEndedMinute: Int?
         /// When the protein row comes due: the usual afternoon snack, else
         /// the evening.
         var proteinMinute = NowActionEngine.proteinDueMinute
@@ -228,6 +232,10 @@ enum NowActionEngine {
     static let proteinDueMinute = 20 * 60
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
+    /// How long the protein row leads after a workout: about the gap to
+    /// the next meal. Not a timing claim; the day's total and its spread
+    /// over meals matter more, so the row then falls back to its usual time.
+    static let afterWorkoutMinutes = 3 * 60
     static let maxActions = 3
     /// The breathing row stays this long after the High reading behind it.
     static let breatheWindowMinutes = 30
@@ -397,10 +405,13 @@ enum NowActionEngine {
             add(.habit(id: habit.id, name: habit.name, isCountable: habit.isCountable), planned: nil, dueFrom: 0, sortMinute: habit.minute)
         }
 
-        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart,
-           input.fastWindow?.contains(now) != true {
+        if let grams = proteinLeft(input.proteinRemainingG), input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
-            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
+            if let ended = input.workoutEndedMinute, now >= ended, now < ended + afterWorkoutMinutes {
+                add(.protein(grams: grams, perMeal: perMeal, afterWorkout: true), planned: nil, dueFrom: ended, sortMinute: ended)
+            } else if now >= afternoonStart {
+                add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
+            }
         }
 
         if !input.waterDone, now >= afternoonStart {
@@ -434,6 +445,13 @@ enum NowActionEngine {
             .map(\.action)
         let routine = ordered.first { $0.kind.isRoutine }
         return Array(ordered.filter { !$0.kind.isRoutine || $0 == routine }.prefix(maxActions))
+    }
+
+    /// The protein still to eat today when it's enough to act on; nil
+    /// without a target or once it's nearly met. The workout recap reads
+    /// it too, so the two never disagree.
+    static func proteinLeft(_ remainingG: Int?) -> Int? {
+        remainingG.flatMap { $0 >= proteinMinimumG ? $0 : nil }
     }
 
     /// The supplements of the moment now, as one press of "Supplements

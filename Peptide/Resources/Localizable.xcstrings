@@ -1292,6 +1292,16 @@
         }
       }
     },
+    "You trained today. A protein-rich meal fits now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har tränat idag. Ett proteinrikt mål passar nu."
+          }
+        }
+      }
+    },
     "You're in a cut: strength work protects muscle, so there's no need to chase extra sets.": {
       "localizations": {
         "sv": {
