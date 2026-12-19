@@ -167,7 +167,8 @@ enum WeeklyBehaviorEngine {
     static func weightChange(_ weights: [WeightEntry], end: Date, calendar: Calendar) -> Double? {
         let weeks = (0..<4).compactMap { WeeklyCheckInEngine.week($0, before: end, calendar: calendar) }
         guard weeks.count == 4 else { return nil }
-        return WeeklyCheckInEngine.weightSection(weights, weeks: weeks, calendar: calendar)?.changeKgPerWeek
+        let trend = WeightTrendEngine.points(weights, since: weeks[3].lowerBound, calendar: calendar)
+        return WeeklyCheckInEngine.weightSection(weights, trend: trend, weeks: weeks, calendar: calendar)?.changeKgPerWeek
     }
 
     // MARK: - Lift
