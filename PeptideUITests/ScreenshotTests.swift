@@ -3499,7 +3499,7 @@ final class ScreenshotTests: XCTestCase {
             let fat = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Fat balance' OR label BEGINSWITH 'Fettbalans'"))
                 .firstMatch
-            XCTAssertTrue(findByScrolling(fat), "No fat balance card under the diary")
+            XCTAssertTrue(findByScrollingToward(fat), "No fat balance card under the diary")
             let midline = app.windows.firstMatch.frame.midY
             drag(by: midline * 0.5 - fat.frame.midY)
             Thread.sleep(forTimeInterval: 1)
@@ -3738,6 +3738,21 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
+    /// Scrolls whichever way the element lies, so a list that opens
+    /// already past it (a restored scroll offset) still finds it.
+    private func findByScrollingToward(_ element: XCUIElement) -> Bool {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            if element.exists && element.frame.maxY < window.midY {
+                app.swipeDown()
+            } else {
+                app.swipeUp()
+            }
         }
         return element.exists && element.isHittable
     }
