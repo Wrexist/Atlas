@@ -15,13 +15,13 @@ struct DailyFatBalanceCard: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Fat balance").font(AppFont.headline)
-                    LabeledContent("Saturated fat", value: Self.grams(balance.saturatedG))
-                    LabeledContent(
-                        "Unsaturated fat",
+                    row("Saturated fat", swatch: AppColor.textTertiary, value: Self.grams(balance.saturatedG))
+                    row(
+                        "Unsaturated fat", swatch: AppColor.macroFat,
                         value: (balance.isUnsaturatedEstimate ? "≈ " : "") + Self.grams(balance.unsaturatedG)
                     )
+                    FatSplitBar(saturatedG: balance.saturatedG, unsaturatedG: balance.unsaturatedG)
                     if let share = balance.saturatedShareOfEnergy {
-                        GlassProgressBar(progress: share / FatBalanceEngine.saturatedLimitShare)
                         Text("Saturated fat is \(Int((share * 100).rounded()))% of energy · guideline under 10%")
                             .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
                     }
@@ -41,7 +41,47 @@ struct DailyFatBalanceCard: View {
         }
     }
 
+    /// A labelled amount with a dot in its colour on the split bar below.
+    private func row(_ title: LocalizedStringKey, swatch: Color, value: String) -> some View {
+        LabeledContent {
+            Text(value).monospacedDigit()
+        } label: {
+            HStack(spacing: Spacing.sm) {
+                Circle().fill(swatch).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(title)
+            }
+        }
+    }
+
     private static func grams(_ value: Double) -> String {
         NutritionFactsEngine.formatted(value, unit: .grams)
+    }
+}
+
+/// Saturated and unsaturated fat as one bar split by their grams: the
+/// saturated part in a quiet neutral, the unsaturated part in the fat
+/// colour. It shows the mix, not a score, so it never reads as a goal.
+private struct FatSplitBar: View {
+    let saturatedG: Double
+    let unsaturatedG: Double
+
+    private var saturatedShare: Double {
+        let total = saturatedG + unsaturatedG
+        return total > 0 ? saturatedG / total : 0
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 2) {
+                Rectangle()
+                    .fill(AppColor.textTertiary)
+                    .frame(width: max(0, (proxy.size.width - 2) * saturatedShare))
+                Rectangle()
+                    .fill(AppColor.macroFat)
+            }
+        }
+        .frame(height: 8)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
     }
 }
