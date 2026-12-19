@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A2E486C3-DEA5-4C28-9518-CC7FF58795B4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "nutrition-day-xxxl-dark-01-fat_0_F356A44E-8E8B-498B-B7D9-A62051BBCD32.png",
+        "timestamp" : 1797704009.179
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5DF71526-794E-413E-9BB5-046490957F19.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "nutrition-day-en-light-01-fat_0_DCD32F2B-0992-477A-A652-A355D5B38FD0.png",
+        "timestamp" : 1797703918.193
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "4778DA1C-DBAA-49BA-9D1B-D611673DEB22.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "nutrition-day-sv-dark-01-fat_0_503E72D2-27BC-4F88-A3ED-D0945ADD01EA.png",
+        "timestamp" : 1797703853.993
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureNutritionDayCards()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureNutritionDayCards"
+  }
+]
