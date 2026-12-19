@@ -188,7 +188,7 @@ struct WorkoutFinishView: View {
     /// a target, once it's nearly met, or before anything is logged today:
     /// someone who doesn't log food would only see the whole target.
     private var proteinLeftToday: Int? {
-        let eaten = dataStore.consumption()
+        let eaten = dataStore.liveConsumption()
         guard eaten.caloriesKcal > 0 || eaten.proteinG > 0 else { return nil }
         let target = dataStore.profile.nutritionTargets?.proteinG
         return NowActionEngine.proteinLeft(target.map { max(0, $0 - eaten.proteinG) })
