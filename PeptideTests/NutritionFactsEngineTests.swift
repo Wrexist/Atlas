@@ -181,34 +181,43 @@ final class NutritionFactsEngineTests: XCTestCase {
         XCTAssertEqual(Engine.formatted(0.125, nutrient: .salt), "\(0.13.formatted(.number.precision(.fractionLength(2)))) g")
     }
 
-    private func product(barcode: String, isDrink: Bool? = nil, readFromPackage: Bool? = nil) -> ScannedProduct {
+    private func product(
+        fromFoodDatabase: Bool? = true, isDrink: Bool? = nil, readFromPackage: Bool? = nil, nutritionMissing: Bool = false
+    ) -> ScannedProduct {
         var product = ScannedProduct(
-            barcode: barcode, name: "Kvarg", brand: nil, imageURL: nil,
+            barcode: "7310865004703", name: "Kvarg", brand: nil, imageURL: nil,
             servingSizeText: nil, servingGrams: nil, packageGrams: nil,
             per100g: food(kcal: 60, protein: 11, fiber: nil),
             nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0)
         )
+        product.fromFoodDatabase = fromFoodDatabase
         product.isDrink = isDrink
         product.readFromPackage = readFromPackage
+        product.nutritionMissing = nutritionMissing
         return product
     }
 
     @MainActor
-    func test_showsClaims_databaseBarcode_shows() {
-        XCTAssertTrue(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703")))
+    func test_showsClaims_databaseRecord_shows() {
+        XCTAssertTrue(NutritionFactsCard.showsClaims(for: product()))
     }
 
     @MainActor
-    func test_showsClaims_estimatedOrMixedSources_hide() {
-        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "ai:kvarg")))
-        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "custom:1")))
-        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: SmartFoodSearchEngine.eatenPrefix + "1")))
-        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703", readFromPackage: true)))
+    func test_showsClaims_ownFoodOrOCRUnderARealBarcode_hides() {
+        // Own foods and OCR reads keep the scanned EAN but are not database records.
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(fromFoodDatabase: nil)))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(fromFoodDatabase: false)))
+    }
+
+    @MainActor
+    func test_showsClaims_aiReadOrMissingMacros_hides() {
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(readFromPackage: true)))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(nutritionMissing: true)))
     }
 
     @MainActor
     func test_showsClaims_drink_hides() {
-        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703", isDrink: true)))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(isDrink: true)))
     }
 
     func test_claims_unknownFiberNeverMeetsAClaim() {

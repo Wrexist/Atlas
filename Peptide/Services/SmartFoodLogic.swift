@@ -117,7 +117,9 @@ enum SmartFoodLogic {
             readFromPackage: product.readFromPackage,
             isDrink: product.isDrink == true || scan.insight.kind == .drink,
             nameMissing: identified == nil ? product.nameMissing : false,
-            categories: product.categories
+            categories: product.categories,
+            // Macros filled by the scan are an estimate, not the database's label.
+            fromFoodDatabase: product.hasNutrition ? product.fromFoodDatabase : nil
         )
     }
 

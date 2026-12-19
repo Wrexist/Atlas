@@ -147,7 +147,7 @@ enum NutritionFactsEngine {
     static func formatted(_ value: Double, nutrient: Nutrient) -> String {
         let settled = (value * 1000).rounded() / 1000
         let hundredths = (settled * 100).rounded(.toNearestOrAwayFromZero) / 100
-        guard nutrient == .salt, hundredths < 1 else { return formatted(value, unit: nutrient.unit) }
+        guard nutrient == .salt, hundredths > 0, hundredths < 1 else { return formatted(value, unit: nutrient.unit) }
         let number = hundredths.formatted(.number.precision(.fractionLength(2)))
         return "\(number) \(nutrient.unit.rawValue)"
     }

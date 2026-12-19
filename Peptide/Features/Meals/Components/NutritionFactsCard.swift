@@ -35,14 +35,15 @@ struct NutritionFactsCard: View {
         self.init(per100g: product.per100g, grams: grams, portionLabel: label, showsClaims: Self.showsClaims(for: product))
     }
 
-    /// Claims need values from the product's own label: a database barcode
-    /// that is not a drink and not read off the pack by AI. Own foods and
-    /// foods rebuilt from earlier meals may be estimates or mixed dishes.
+    /// Claims need values from the product's own label: an Open Food
+    /// Facts record with its macros, not a drink, and not read off the
+    /// pack by AI. Own foods, OCR reads and rebuilt meals may be estimates
+    /// or mixed dishes, even when they carry a real barcode.
     static func showsClaims(for product: ScannedProduct) -> Bool {
-        product.isDrink != true
+        product.fromFoodDatabase == true
+            && !product.nutritionMissing
+            && product.isDrink != true
             && product.readFromPackage != true
-            && SmartFoodSearchEngine.isDatabaseProduct(product.barcode)
-            && !product.barcode.hasPrefix("ai:")
     }
 
     /// A logged meal's label; a meal of drinks only reads in millilitres

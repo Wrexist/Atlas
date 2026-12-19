@@ -73,6 +73,12 @@ struct ScannedProduct: Codable, Hashable, Sendable {
     /// specific, so a product nothing else names still gets a fitting
     /// picture. Optional so older cache entries decode.
     var categories: [String]? = nil
+
+    /// True only for a record built from the Open Food Facts database, so
+    /// label-only features (EU nutrition claims) skip own foods, OCR and AI
+    /// reads that may share a real barcode. Optional so older cache entries
+    /// decode, and read as not from the database.
+    var fromFoodDatabase: Bool? = nil
 }
 
 extension ScannedProduct {
