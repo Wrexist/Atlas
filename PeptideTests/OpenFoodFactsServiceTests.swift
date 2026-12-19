@@ -62,6 +62,27 @@ final class OpenFoodFactsServiceTests: XCTestCase {
         XCTAssertThrowsError(try OpenFoodFactsService.normalize(barcode: "ABC12345"))
     }
 
+    func test_packageGrams_dropsAbsurdCrowdSourcedWeights() {
+        XCTAssertNil(OpenFoodFactsService.packageGrams(fromQuantity: "99999999999999999999 kg"))
+        XCTAssertEqual(OpenFoodFactsService.packageGrams(fromQuantity: "0,5 kg"), 500)
+    }
+
+    func test_sanitizingWeights_dropsOnlyAbsurdValues() {
+        func product(serving: Double?, package: Double?) -> ScannedProduct {
+            ScannedProduct(
+                barcode: "5449000000996", name: "X", brand: nil, imageURL: nil,
+                servingSizeText: nil, servingGrams: serving, packageGrams: package,
+                per100g: .init(calories: 1, proteinG: 0, carbsG: 0, fatG: 0, fiberG: nil, sugarsG: nil),
+                nutriScore: nil, novaGroup: nil, fetchedAt: Date(), nameMissing: false
+            )
+        }
+        let cleaned = product(serving: 150, package: 1e30).sanitizingWeights()
+        XCTAssertEqual(cleaned.servingGrams, 150)
+        XCTAssertNil(cleaned.packageGrams)
+        XCTAssertEqual(cleaned.name, "X")
+        XCTAssertEqual(product(serving: 150, package: 330).sanitizingWeights().packageGrams, 330)
+    }
+
     // MARK: - fetch: success
 
     func test_fetch_decodesFullProductResponse() async throws {

@@ -432,7 +432,7 @@ final class OpenFoodFactsService: Sendable {
         guard let amount = group(2).flatMap({ Double($0.replacingOccurrences(of: ",", with: ".")) }),
               let unit = group(3)?.lowercased(),
               let gramsPerUnit = gramsPerUnit[unit] else { return nil }
-        return (count * amount * gramsPerUnit).positiveOrNil
+        return (count * amount * gramsPerUnit).plausiblePackGramsOrNil
     }
 
     /// The first non-blank name, or nil when the record has none.
@@ -771,8 +771,8 @@ private extension OpenFoodFactsService {
                 // OFF occasionally serializes 0 for unknown weights —
                 // collapse to nil so `defaultPortion` correctly skips
                 // the .servings branch and the "Add" button stays live.
-                servingGrams: servingQuantity?.value?.positiveOrNil,
-                packageGrams: productQuantity?.value?.positiveOrNil
+                servingGrams: servingQuantity?.value?.plausiblePackGramsOrNil,
+                packageGrams: productQuantity?.value?.plausiblePackGramsOrNil
                     ?? quantity.flatMap(OpenFoodFactsService.packageGrams(fromQuantity:)),
                 per100g: per100,
                 nutriScore: nutriscoreGrade?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -952,6 +952,12 @@ private extension Double {
     /// for unknown weights and energies.
     var positiveOrNil: Double? {
         (isFinite && self > 0) ? self : nil
+    }
+
+    /// Like `positiveOrNil`, but also drops absurd weights. OFF is
+    /// crowd-sourced and carries values such as 1e30 in weight fields.
+    var plausiblePackGramsOrNil: Double? {
+        (isFinite && self > 0 && self <= ScannedProduct.maxPlausibleGrams) ? self : nil
     }
 }
 

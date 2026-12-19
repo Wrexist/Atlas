@@ -243,3 +243,28 @@ struct LoggableMeal: Hashable, Sendable {
     let fatG: Int
     var components: [MealFoodComponent]? = nil
 }
+
+extension ScannedProduct {
+    /// Open Food Facts is crowd-sourced and has carried weights such as
+    /// 1e30; `Int(grams)` traps on those, so no weight above this is kept.
+    static let maxPlausibleGrams = 100_000.0
+
+    /// The product with any absurd serving or package weight dropped.
+    /// Applied when reading the cache, so entries stored before the bound
+    /// existed never reach the UI with a poisoned value.
+    func sanitizingWeights() -> ScannedProduct {
+        func bounded(_ grams: Double?) -> Double? {
+            grams.flatMap { $0.isFinite && $0 > 0 && $0 <= Self.maxPlausibleGrams ? $0 : nil }
+        }
+        guard bounded(servingGrams) != servingGrams || bounded(packageGrams) != packageGrams else { return self }
+        return ScannedProduct(
+            barcode: barcode, name: name, brand: brand, imageURL: imageURL,
+            servingSizeText: servingSizeText,
+            servingGrams: bounded(servingGrams), packageGrams: bounded(packageGrams),
+            per100g: per100g, nutriScore: nutriScore, novaGroup: novaGroup,
+            fetchedAt: fetchedAt, nutritionMissing: nutritionMissing,
+            readFromPackage: readFromPackage, isDrink: isDrink,
+            nameMissing: nameMissing, categories: categories
+        )
+    }
+}

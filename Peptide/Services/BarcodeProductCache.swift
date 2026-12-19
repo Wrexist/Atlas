@@ -55,7 +55,7 @@ actor BarcodeProductCache {
         guard let attrs = try? fileManager.attributesOfItem(atPath: url.path),
               let written = attrs[.creationDate] as? Date,
               let data = try? Data(contentsOf: url),
-              let product = try? Self.decoder.decode(ScannedProduct.self, from: data),
+              let product = try? Self.decoder.decode(ScannedProduct.self, from: data).sanitizingWeights(),
               isLive(product, written: written, now: Date())
         else {
             return nil
@@ -91,7 +91,7 @@ actor BarcodeProductCache {
             guard out.count < limit else { break }
             guard
                 let data = try? Data(contentsOf: entry.url),
-                let product = try? Self.decoder.decode(ScannedProduct.self, from: data),
+                let product = try? Self.decoder.decode(ScannedProduct.self, from: data).sanitizingWeights(),
                 isLive(product, written: entry.written, now: now)
             else { continue }
             out.append(product)

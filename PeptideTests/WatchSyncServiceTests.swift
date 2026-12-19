@@ -139,4 +139,16 @@ final class WatchSyncServiceTests: XCTestCase {
 
         XCTAssertLessThanOrEqual(try XCTUnwrap(loggedAt), Date())
     }
+
+    func test_waterOutsideSaneRange_isIgnored() {
+        var logged = 0
+        service.onLogWater = { _, _ in logged += 1 }
+
+        let bad: [Double] = [-5, 0, .nan, .infinity, 1e12]
+        for amount in bad {
+            service.handleWaterMessage(fluidOunces: amount, issuedAt: nil, messageID: UUID().uuidString)
+        }
+
+        XCTAssertEqual(logged, 0)
+    }
 }

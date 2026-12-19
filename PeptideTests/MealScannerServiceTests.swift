@@ -369,6 +369,13 @@ final class MealScannerServiceTests: XCTestCase {
             headerFields: ["Content-Type": "application/json"]
         )!
     }
+
+    func test_productQueryGramsText_refusesValuesThatTrapInt() {
+        XCTAssertNil(MealScannerService.ProductQuery.gramsText(1e30))
+        XCTAssertNil(MealScannerService.ProductQuery.gramsText(.infinity))
+        XCTAssertNil(MealScannerService.ProductQuery.gramsText(0))
+        XCTAssertEqual(MealScannerService.ProductQuery.gramsText(330.4), "330 g")
+    }
 }
 
 // MARK: - Fixtures

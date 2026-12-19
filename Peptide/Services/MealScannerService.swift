@@ -267,14 +267,21 @@ final class MealScannerService: Sendable {
             name = nameMissing ? nil : product.name
             imageURL = nameMissing ? product.imageURL?.absoluteString : nil
             brand = product.brand
-            quantity = product.packageGrams.map { "\(Int($0.rounded())) g" }
-            serving = product.servingSizeText ?? product.servingGrams.map { "\(Int($0.rounded())) g" }
+            quantity = product.packageGrams.flatMap(Self.gramsText)
+            serving = product.servingSizeText ?? product.servingGrams.flatMap(Self.gramsText)
             let g = { (value: Double) in value.formatted(.number.precision(.fractionLength(0...1))) }
             nutrition = "per 100 g: \(Int(n.calories.rounded())) kcal, protein \(g(n.proteinG)) g, carbs \(g(n.carbsG)) g, fat \(g(n.fatG)) g"
         }
 
         init(query: String) {
             self.query = query
+        }
+
+        /// Cached products from before the OFF weight bound can still hold
+        /// huge values; `Int(Double)` traps on those, so refuse them here.
+        static func gramsText(_ grams: Double) -> String? {
+            guard grams.isFinite, grams > 0, grams <= 100_000 else { return nil }
+            return "\(Int(grams.rounded())) g"
         }
 
         var payload: [String: String] {
