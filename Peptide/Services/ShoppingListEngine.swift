@@ -439,9 +439,11 @@ enum ShoppingListEngine {
             var rest = measured(wanted, less: have)
             rest.pieces = wanted.pieces
             guard !rest.isEmpty || wanted.isEmpty else { return nil }
+            let covered = measured(wanted, less: rest)
+            guard !covered.isEmpty else { return entry }
             var updated = entry
             updated.quantity = rest
-            updated.coveredByHome = measured(wanted, less: rest)
+            updated.coveredByHome = covered
             return updated
         }
     }
