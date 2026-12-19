@@ -29,6 +29,10 @@ final class WeeklySummaryService {
     /// "Your body this week" goes to the proxy only under the Biology
     /// summary consent, which already covers sending these readings.
     private let isBodyConsentGranted: () -> Bool
+    /// The week's weight change was first disclosed by the v5 Biology
+    /// summary consent, so an older grant that still covers the body
+    /// facts does not cover it.
+    private let isWeightConsentGranted: () -> Bool
 
     /// Maximum cached weekly summaries before older ones are
     /// trimmed. 26 weeks × ~500 bytes per summary = ~13 KB JSON,
@@ -40,13 +44,15 @@ final class WeeklySummaryService {
         endpointOverride: URL? = nil,
         secretOverride: String? = nil,
         isConsentGranted: @escaping () -> Bool = { AIDataConsent.isGranted },
-        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isWeeklyBodyFactsGranted }
+        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isWeeklyBodyFactsGranted },
+        isWeightConsentGranted: @escaping () -> Bool = { AIDataConsent.isBiologySummaryGranted }
     ) {
         self.session = session
         self.endpointOverride = endpointOverride
         self.secretOverride = secretOverride
         self.isConsentGranted = isConsentGranted
         self.isBodyConsentGranted = isBodyConsentGranted
+        self.isWeightConsentGranted = isWeightConsentGranted
     }
 
     // MARK: - Gates
@@ -92,6 +98,7 @@ final class WeeklySummaryService {
         hrvSeries: [(date: Date, value: Double)] = [],
         topInsightCategory: String? = nil,
         bodyFacts: [WeeklyBodyEngine.Fact] = [],
+        behavior: WeeklyBehaviorEngine.Facts? = nil,
         referenceDate: Date = Date(),
         forceRefresh: Bool = false
     ) async throws -> WeeklySummary {
@@ -113,6 +120,7 @@ final class WeeklySummaryService {
         if !bodyFacts.isEmpty, isBodyConsentGranted() {
             aggregate.body = bodyFacts
         }
+        aggregate.behavior = behavior.flatMap { Self.consented($0, weightConsent: isWeightConsentGranted()) }
 
         // Cache hit — return without re-firing the API call unless the
         // caller explicitly asked for a refresh. A cache must never
@@ -198,7 +206,9 @@ final class WeeklySummaryService {
 
     /// Deterministic hash of the user-editable inputs of an aggregate.
     /// Deliberately excludes `biometrics` and `body` (HealthKit series arrive
-    /// passively and would re-fire the API on every new sample) and
+    /// passively and would re-fire the API on every new sample),
+    /// `behavior` (read from on-device stores the cache check doesn't load;
+    /// the recap catches up at its next regeneration) and
     /// `topInsightCategory` (derived, churny) — the finding this guards
     /// against is edits to entries, workouts, meals, check-ins and labs.
     /// The locale's language is included because the proxy writes the
@@ -233,6 +243,15 @@ final class WeeklySummaryService {
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(sources) else { return "" }
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Weight is a body metric, which the recap sends only under the
+    /// Biology summary consent that disclosed it. Nil when nothing is
+    /// left to send.
+    static func consented(_ behavior: WeeklyBehaviorEngine.Facts, weightConsent: Bool) -> WeeklyBehaviorEngine.Facts? {
+        var behavior = behavior
+        if !weightConsent { behavior.weightChangeKg = nil }
+        return behavior.isEmpty ? nil : behavior
     }
 
     // MARK: - Network

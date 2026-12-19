@@ -50,4 +50,35 @@ extension DataStore {
             sleepStarts: sleepStarts
         )
     }
+
+    /// "Is it working?" for the week holding `date`: day scores, habits,
+    /// the week's plan, weight change and the top lift. Steps and nights
+    /// come from Health; nil, when the caller hasn't read them for the
+    /// whole week, leaves a steps or bedtime plan uncounted.
+    func weeklyBehavior(
+        weekOf date: Date,
+        steps: [(date: Date, value: Double)]?,
+        sleepStarts: [Date]?,
+        now: Date = Date()
+    ) -> WeeklyBehaviorEngine.Facts? {
+        let calendar = Calendar.current
+        var planFacts = weeklyPlanFacts(steps: steps ?? [], sleepStarts: sleepStarts ?? [])
+        // Last week's recap reaches back past the plan's usual six days.
+        planFacts.workoutDates = recentWorkoutDates(days: 14)
+        let inputs = WeeklyBehaviorEngine.Inputs(
+            days: WinsJournalStore.shared.days,
+            habits: activeHabits,
+            habitEntries: profile.habitEntries,
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys,
+            intention: WeeklyIntentionStore.shared.intention(forWeekOf: date, calendar: calendar),
+            planFacts: planFacts,
+            stepsCounted: profile.healthConnected && steps != nil,
+            nightsCounted: profile.healthConnected && sleepStarts != nil,
+            weights: dedupedWeightHistory,
+            uncountedWeighInDays: UncountedDaysEngine.weighInDayKeys(of: profile, calendar: calendar),
+            sessions: finishedWorkoutHistory()
+        )
+        return WeeklyBehaviorEngine.facts(inputs, weekOf: date, now: now, calendar: calendar)
+    }
 }

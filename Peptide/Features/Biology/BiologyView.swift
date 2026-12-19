@@ -40,6 +40,9 @@ struct BiologyView: View {
     @State private var healthMoods: [HealthMood] = []
     /// The latest waist from Health, for Ask Atlas's brief.
     @State private var latestWaist: BodyCurveEngine.Reading?
+    /// "Is it working?" for Ask Atlas's brief, read when the chat opens
+    /// rather than on every body evaluation.
+    @State private var thisWeek: WeeklyBehaviorEngine.Facts?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -568,6 +571,9 @@ struct BiologyView: View {
     private func openAskAtlas() {
         Haptics.impact(.light)
         if storeService.canAccessAIFeatures {
+            // Biology reads no step buckets or nights for the week, so a
+            // steps or bedtime plan goes without its count.
+            thisWeek = dataStore.weeklyBehavior(weekOf: Date(), steps: nil, sleepStarts: nil)
             showAskAtlas = true
         } else {
             appState.presentedPaywall = .aiResearch
@@ -633,7 +639,9 @@ struct BiologyView: View {
             sex: profile.bodyMetrics.sex,
             waist: latestWaist,
             program: profile.program,
-            dietPhase: profile.dietPhase
+            dietPhase: profile.dietPhase,
+            thisWeek: thisWeek,
+            topLiftName: thisWeek?.topLift?.exerciseID.flatMap { ExerciseLibrary.shared.lookup(id: $0)?.displayName }
         )
     }
 

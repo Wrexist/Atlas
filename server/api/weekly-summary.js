@@ -14,6 +14,9 @@
  * for the full privacy contract. `aggregate.body` (optional) carries up
  * to four structured "your body this week" facts from Apple Health; they
  * reach the model as short fixed-template lines, never as client text.
+ * `aggregate.behavior` (optional) carries "is it working?" numbers: day
+ * scores, habits, the week's own plan, weight change and the top lift's
+ * estimated 1-rep max; they become fixed-template lines the same way.
  *
  * Returns: `{ text: string, generatedAt: ISOString }`.
  *
@@ -45,6 +48,7 @@ const SYSTEM_PROMPT = [
   "• Check-in averages (energyAvg, sleepQualityAvg, recoveryAvg, moodAvg, focusAvg) are 1-5 self-ratings, not hours or percentages. sleepQualityAvg is how well the user rated their sleep, not hours slept.",
   "• compositeDelta is the change in the average 1-5 check-in score versus the previous week. Mention it only when it is at least 0.2 either way, and then in words (up or down), never as a raw number. A smaller value, including 0, may mean there was no earlier week to compare with, so say nothing about it.",
   "• bodyThisWeek, when present, holds up to 4 short lines from Apple Health on how the user's body did this week, each already set against the user's own usual. Mention them in at most two sentences, as information only: never diagnose, never advise, and never call a value good, bad, worrying or healthy. A line marked steady is within ordinary week-to-week variation. A recovery pattern is a pattern in the user's own data, not proof: say \"tended to\" or \"alongside\", never \"caused\".",
+  "• behaviorThisWeek, when present, holds short lines on what the user did this week: day scores, habits, their own weekly plan, weight change and their most-trained lift. Mention at most two of them, plainly and with their numbers. A weight change is information, never praise or criticism, and a plan not reached is never a failure: say how far it got.",
   "• nutrition.uncountedDays, when present, is how many days the user paused or marked as incomplete. They are already left out of the nutrition averages: never call them missed or off-target, and mention them at most once, plainly.",
   "• Write in the language named after the aggregate.",
   "• Never use emoji.",
@@ -185,6 +189,9 @@ function sanitiseAggregate(agg) {
   const body = bodyLines(agg.body);
   if (body) clean.bodyThisWeek = body;
 
+  const behavior = behaviorLines(agg.behavior);
+  if (behavior) clean.behaviorThisWeek = behavior;
+
   return clean;
 }
 
@@ -263,6 +270,73 @@ function bodyLines(body) {
     kinds.add(fact.kind);
     lines.push(line);
   }
+  return lines.length > 0 ? lines : undefined;
+}
+
+// "Is it working?" (see `WeeklyBehaviorEngine` in the app). Numbers and
+// allowlisted codes only; each fact becomes one fixed-template line.
+const PLAN_GOALS = new Map([
+  ['sessions', (n) => `${n} training sessions`],
+  ['protein', (n) => `protein target reached on ${n} days`],
+  ['bedtime', (n) => `in bed by the planned time on ${n} nights`],
+  ['steps', (n) => `step goal reached on ${n} days`],
+]);
+
+function oneDecimal(v) {
+  return Math.round(v * 10) / 10;
+}
+
+function dayScoreLine(score) {
+  if (!score || typeof score !== 'object') return undefined;
+  const average = inRange(score.average, 0, 100);
+  const days = inRange(score.closedDays, 1, 7);
+  if (average === undefined || days === undefined) return undefined;
+  const closed = Math.trunc(days) === 1 ? '1 closed day' : `${Math.trunc(days)} closed days`;
+  const previous = inRange(score.previousAverage, 0, 100);
+  const vs = previous === undefined ? '' : `, vs ${Math.round(previous)} the week before`;
+  return `Day score (the app's 0-100 rating of how much of the user's own daily plan they did): averaged ${Math.round(average)} over ${closed}${vs}.`;
+}
+
+function planLine(plan) {
+  if (!plan || typeof plan !== 'object') return undefined;
+  const goal = PLAN_GOALS.get(plan.kind);
+  const target = inRange(plan.target, 1, 14);
+  if (!goal || target === undefined) return undefined;
+  const line = `The user's own plan for the week: ${goal(Math.trunc(target))}`;
+  const done = inRange(plan.done, 0, 14);
+  if (done === undefined) return `${line}.`;
+  return Math.trunc(done) >= Math.trunc(target)
+    ? `${line}; goal reached.`
+    : `${line}; ${Math.trunc(done)} of ${Math.trunc(target)} done.`;
+}
+
+function weightLine(kg) {
+  const change = inRange(kg, -5, 5);
+  if (change === undefined) return undefined;
+  const amount = oneDecimal(Math.abs(change));
+  if (amount === 0) return "Weight: the last 7 days' average weigh-in was unchanged from the 7 days before.";
+  return `Weight: the last 7 days' average weigh-in was ${amount} kg ${change > 0 ? 'higher' : 'lower'} than the 7 days before.`;
+}
+
+function liftLine(lift) {
+  if (!lift || typeof lift !== 'object') return undefined;
+  const latest = inRange(lift.latestKg, 1, 1_000);
+  const change = inRange(lift.changeKg, -500, 500);
+  if (latest === undefined || change === undefined) return undefined;
+  const rounded = oneDecimal(change);
+  return `Most-trained lift over the last 4 weeks: estimated 1-rep max ${oneDecimal(latest)} kg, ${rounded > 0 ? '+' : ''}${rounded} kg since the first of those workouts.`;
+}
+
+function behaviorLines(behavior) {
+  if (!behavior || typeof behavior !== 'object') return undefined;
+  const habits = inRange(behavior.habitsDone, 0, 1);
+  const lines = [
+    dayScoreLine(behavior.dayScore),
+    habits === undefined ? undefined : `Habits: ${Math.round(habits * 100)}% of due habit days done.`,
+    planLine(behavior.plan),
+    weightLine(behavior.weightChangeKg),
+    liftLine(behavior.topLift),
+  ].filter(Boolean);
   return lines.length > 0 ? lines : undefined;
 }
 

@@ -73,7 +73,7 @@ struct PrivacySummaryView: View {
                 PrivacyRow(row: .init(
                     icon: "sparkles",
                     title: "AI features ask first.",
-                    detail: "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
+                    detail: "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period, diet phase, and this week's day results, habits, plan, weight change and most-trained lift with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
                 ))
                 if aiConsentGranted {
                     GlassButton(title: "Turn off AI data sharing", style: .secondary, isFullWidth: true) {

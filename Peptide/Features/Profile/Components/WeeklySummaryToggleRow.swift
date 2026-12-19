@@ -75,7 +75,7 @@ struct WeeklySummaryToggleRow: View {
                 .liquidGlassPresentation()
         }
         .sheet(isPresented: $showConsent, onDismiss: enableIfConsented) {
-            AIConsentSheet(whatIsSent: "Your weekly totals and HRV trend, once a week.")
+            AIConsentSheet(whatIsSent: "Your weekly totals and HRV trend, once a week, including your day results, habits, weekly plan and the e1RM of your most-trained lift.")
                 .liquidGlassPresentation()
         }
     }
@@ -112,7 +112,7 @@ struct WeeklySummaryToggleRow: View {
             return Text("Sunday-morning AI recap of your week — Pro feature.")
         }
         guard dataStore.profile.weeklySummaryEnabled else {
-            return Text("Off. Turning it on sends weekly totals and your HRV trend to Anthropic's Claude to write the recap.")
+            return Text("Off. Turning it on sends weekly totals, your HRV trend, day results, habits, your weekly plan (kind and count only) and your top lift's trend to Anthropic's Claude to write the recap.")
         }
         return canNotify
             ? Text("\(Self.deliveryTime, format: .dateTime.weekday(.wide).hour().minute()) — your week in one recap")

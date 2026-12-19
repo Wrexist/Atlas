@@ -682,6 +682,16 @@
         }
       }
     },
+    "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period, diet phase, and this week's day results, habits, plan, weight change and most-trained lift with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Winday, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Windays server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Winday från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod, din kostfas och veckans dagsresultat, vanor, plan, viktförändring och mest tränade lyft med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+          }
+        }
+      }
+    },
     "Ask about effort": {
       "localizations": {
         "sv": {
@@ -1083,6 +1093,16 @@
         }
       }
     },
+    "Off. Turning it on sends weekly totals, your HRV trend, day results, habits, your weekly plan (kind and count only) and your top lift's trend to Anthropic's Claude to write the recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av. Om du slår på det skickas veckosummor, din HRV-trend, dagsresultat, vanor, din veckoplan (bara typ och antal) och trenden för ditt mest tränade lyft till Anthropics Claude för att skriva sammanfattningen."
+          }
+        }
+      }
+    },
     "Opens a wheel to set the seconds": {
       "localizations": {
         "sv": {
@@ -1373,6 +1393,16 @@
         }
       }
     },
+    "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, this week's day results, habits, plan, weight change and most-trained lift, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, veckans dagsresultat, vanor, plan, viktförändring och mest tränade lyft, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+          }
+        }
+      }
+    },
     "You had caffeine after %@ yesterday.": {
       "localizations": {
         "sv": {
@@ -1443,12 +1473,32 @@
         }
       }
     },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, this week's day results, habits, weekly plan and weight change, the e1RM of your most-trained lift, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress, weight change and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, veckans dagsresultat, vanor, veckoplan och viktförändring, e1RM för ditt mest tränade lyft, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress, viktförändring och ett återhämtningsmönster."
+          }
+        }
+      }
+    },
     "Your plan: %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Din plan: %@"
+          }
+        }
+      }
+    },
+    "Your weekly totals and HRV trend, once a week, including your day results, habits, weekly plan and the e1RM of your most-trained lift.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina veckosummor och din HRV-trend, en gång i veckan, bland annat dina dagsresultat, vanor, veckoplan och e1RM för ditt mest tränade lyft."
           }
         }
       }
@@ -19098,16 +19148,6 @@
         }
       }
     },
-    "Your weekly totals and HRV trend, once a week.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina veckosummor och din HRV-trend, en gång i veckan."
-          }
-        }
-      }
-    },
     "milliliters": {
       "localizations": {
         "sv": {
@@ -30510,16 +30550,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Av – logga in på iCloud i Inställningar för att synka mellan enheter."
-          }
-        }
-      }
-    },
-    "Off. Turning it on sends weekly totals and your HRV trend to Anthropic's Claude to write the recap.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Av. Om du slår på det skickas veckosummor och din HRV-trend till Anthropics Claude för att skriva sammanfattningen."
           }
         }
       }
@@ -72407,26 +72437,6 @@
         }
       }
     },
-    "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga Winday, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Windays server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Winday från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
-          }
-        }
-      }
-    },
-    "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
-          }
-        }
-      }
-    },
     "Call 1177": {
       "localizations": {
         "sv": {
@@ -73568,16 +73578,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, stress när du sitter still, hård ansträngning utanför pass, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
-          }
-        }
-      }
-    },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress and one recovery pattern.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress och ett återhämtningsmönster."
           }
         }
       }

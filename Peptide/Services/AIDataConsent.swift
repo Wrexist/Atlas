@@ -20,13 +20,17 @@ enum AIDataConsent {
     /// Versioned: when the Biology summary grows to carry new kinds of
     /// data, bump it so an earlier grant no longer covers the new contents
     /// and the disclosure is shown again. v4 added lab results, waist,
-    /// the training period and the diet phase.
-    private static let biologySummaryKey = "aiBiologySummaryConsentAt.v4"
+    /// the training period and the diet phase; v5 added the week's day
+    /// results, habits, plan, weight change and most-trained lift.
+    private static let biologySummaryKey = "aiBiologySummaryConsentAt.v5"
     /// The weekly summary's body facts were first disclosed in v3, so a v3
-    /// grant still covers them: the bump must not drop them silently.
-    private static let weeklyBodyFactsKeys = [biologySummaryKey, "aiBiologySummaryConsentAt.v3"]
+    /// or v4 grant still covers them: a bump must not drop them silently.
+    private static let weeklyBodyFactsKeys = [
+        biologySummaryKey, "aiBiologySummaryConsentAt.v4", "aiBiologySummaryConsentAt.v3",
+    ]
     private static let retiredBiologySummaryKeys = [
         "aiBiologySummaryConsentAt", "aiBiologySummaryConsentAt.v2", "aiBiologySummaryConsentAt.v3",
+        "aiBiologySummaryConsentAt.v4",
     ]
 
     static var isGranted: Bool {
