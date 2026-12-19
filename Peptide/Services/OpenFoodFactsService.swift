@@ -186,10 +186,7 @@ final class OpenFoodFactsService: Sendable {
     func fetch(barcode: String) async throws -> ScannedProduct {
         let normalized = try Self.normalize(barcode: barcode)
 
-        // Entries cached before weights were bounded can hold values such
-        // as 1e30; they are served without those weights.
-        if let stored = await cache.read(barcode: normalized, markingUsed: true) {
-            let cached = Self.sanitizingWeights(stored)
+        if let cached = await cache.read(barcode: normalized, markingUsed: true) {
             // Entries cached before the printed `quantity` was read have
             // no package weight; refresh those too so the Package tab
             // shows up on a later scan — once a day, not on every scan.
@@ -235,7 +232,7 @@ final class OpenFoodFactsService: Sendable {
     /// the scanner UI as a one-tap re-log row. Pure cache read — never
     /// hits the network.
     func recent(limit: Int = 5) async -> [ScannedProduct] {
-        await cache.recent(limit: limit).map(Self.sanitizingWeights)
+        await cache.recent(limit: limit)
     }
 
     /// Free-text search against Open Food Facts. Returns the top
@@ -416,23 +413,6 @@ final class OpenFoodFactsService: Sendable {
 
     static func needsPackageWeightRefresh(_ product: ScannedProduct) -> Bool {
         product.packageGrams == nil && Date().timeIntervalSince(product.fetchedAt) > missingPackageRefreshAfter
-    }
-
-    /// The product with any absurd serving or package weight dropped.
-    static func sanitizingWeights(_ product: ScannedProduct) -> ScannedProduct {
-        guard product.servingGrams?.plausiblePackGramsOrNil == nil && product.servingGrams != nil
-                || product.packageGrams?.plausiblePackGramsOrNil == nil && product.packageGrams != nil
-        else { return product }
-        return ScannedProduct(
-            barcode: product.barcode, name: product.name, brand: product.brand, imageURL: product.imageURL,
-            servingSizeText: product.servingSizeText,
-            servingGrams: product.servingGrams?.plausiblePackGramsOrNil,
-            packageGrams: product.packageGrams?.plausiblePackGramsOrNil,
-            per100g: product.per100g, nutriScore: product.nutriScore, novaGroup: product.novaGroup,
-            fetchedAt: product.fetchedAt, nutritionMissing: product.nutritionMissing,
-            readFromPackage: product.readFromPackage, isDrink: product.isDrink,
-            nameMissing: product.nameMissing, categories: product.categories
-        )
     }
 
     /// Net weight in grams from OFF's free-text `quantity`: "130 g",
@@ -977,7 +957,7 @@ private extension Double {
     /// Like `positiveOrNil`, but also drops absurd weights. OFF is
     /// crowd-sourced and carries values such as 1e30 in weight fields.
     var plausiblePackGramsOrNil: Double? {
-        (isFinite && self > 0 && self <= 100_000) ? self : nil
+        (isFinite && self > 0 && self <= ScannedProduct.maxPlausibleGrams) ? self : nil
     }
 }
 

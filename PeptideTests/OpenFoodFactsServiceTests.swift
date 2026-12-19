@@ -76,11 +76,11 @@ final class OpenFoodFactsServiceTests: XCTestCase {
                 nutriScore: nil, novaGroup: nil, fetchedAt: Date(), nameMissing: false
             )
         }
-        let cleaned = OpenFoodFactsService.sanitizingWeights(product(serving: 150, package: 1e30))
+        let cleaned = product(serving: 150, package: 1e30).sanitizingWeights()
         XCTAssertEqual(cleaned.servingGrams, 150)
         XCTAssertNil(cleaned.packageGrams)
         XCTAssertEqual(cleaned.name, "X")
-        XCTAssertEqual(OpenFoodFactsService.sanitizingWeights(product(serving: 150, package: 330)).packageGrams, 330)
+        XCTAssertEqual(product(serving: 150, package: 330).sanitizingWeights().packageGrams, 330)
     }
 
     // MARK: - fetch: success
