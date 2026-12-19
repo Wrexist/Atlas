@@ -32,7 +32,7 @@ enum NowInputReader {
             checklist: checklist,
             reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
-            proteinEatenG: dataStore.consumption(for: now).proteinG,
+            proteinEatenG: dataStore.liveConsumption(now: now).proteinG,
             checkedIn: dataStore.outcome(for: now) != nil,
             workoutActive: WorkoutSessionService.shared.activeSession != nil,
             routine: routine,
@@ -543,7 +543,7 @@ enum NowInputReader {
         let trained = training(on: day, calendar: calendar)
         return TodayChecklistEngine.state(
             profile: dataStore.profile,
-            consumption: dataStore.consumption(for: day),
+            consumption: dataStore.liveConsumption(now: now),
             trainedToday: trained.trainedToday || dataStore.trainedInHealth(on: day, calendar: calendar),
             weekTrainedDays: trained.weekTrainedDays,
             // Last night's "Rest day" or "Train" is today's plan.

@@ -863,6 +863,16 @@
         }
       }
     },
+    "Counting calories and macros from yesterday until %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorier och makron räknas från igår till %@"
+          }
+        }
+      }
+    },
     "Counts down %lld seconds, then the seconds you hold": {
       "localizations": {
         "sv": {

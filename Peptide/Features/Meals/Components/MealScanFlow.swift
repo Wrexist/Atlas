@@ -1394,7 +1394,7 @@ struct MealScanFlow: View {
             LoggedCaloriePanel(
                 productName: loggedTitle,
                 deltaCalories: loggedCalories,
-                totalCalories: dataStore.consumption(for: logDate).caloriesKcal,
+                totalCalories: dataStore.liveConsumption(on: logDate).caloriesKcal,
                 targetCalories: dataStore.profile.nutritionTargets?.calories ?? 0,
                 date: logDate
             )

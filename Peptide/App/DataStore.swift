@@ -1805,6 +1805,29 @@ final class DataStore {
         LifestyleDataLogic.consumption(in: profile, for: date)
     }
 
+    /// Yesterday and when it stops counting toward today's live figures,
+    /// while last night's shift is still on; nil otherwise.
+    func nutritionCarryOver(now: Date = Date()) -> NutritionDayEngine.CarryOver? {
+        NutritionDayEngine.carryOver(at: now, schedule: profile.workSchedule, calendar: .current)
+    }
+
+    /// What the live readers (rings, Now card, checklist, post-log
+    /// panels) count as eaten today. During a night shift the macros are
+    /// yesterday's plus what came after midnight, so they don't reset
+    /// mid-shift; water and stored buckets stay per calendar day. The
+    /// day score, wins and a closed day's result judge a calendar day
+    /// and read `consumption(for:)` instead.
+    func liveConsumption(now: Date = Date()) -> DailyConsumption {
+        let today = consumption(for: now)
+        guard let carry = nutritionCarryOver(now: now) else { return today }
+        return NutritionDayEngine.runningTotal(consumption(for: carry.day), plus: today)
+    }
+
+    /// `liveConsumption(now:)` when `day` is today, else that day's own.
+    func liveConsumption(on day: Date, now: Date = Date()) -> DailyConsumption {
+        Calendar.current.isDate(day, inSameDayAs: now) ? liveConsumption(now: now) : consumption(for: day)
+    }
+
     // MARK: - Meal entries
 
     /// Logs a fully-formed `MealEntry` (with category + source) and

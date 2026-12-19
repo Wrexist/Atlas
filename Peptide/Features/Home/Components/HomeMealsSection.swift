@@ -48,6 +48,9 @@ struct HomeMealsSection: View {
     @State private var frozenLogDay: Date?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
+    /// The clock the night-shift carry-over is read on: reset when the
+    /// screen appears or its day changes, and when the carry-over ends.
+    @State private var now = Date()
     /// The diary's Undo toast. The Meals screen owns and draws it, so it
     /// shows at the top of the visible screen however far the diary is
     /// scrolled.
@@ -74,6 +77,12 @@ struct HomeMealsSection: View {
     /// The day the open log sheet logs onto.
     private var logDay: Date {
         frozenLogDay ?? selectedDay
+    }
+
+    /// Last night's carry-over while today is shown and it still counts.
+    private var carryOver: NutritionDayEngine.CarryOver? {
+        guard dayOffset == 0, Calendar.current.isDate(today, inSameDayAs: now) else { return nil }
+        return dataStore.nutritionCarryOver(now: now)
     }
 
     private var previousDay: Date {
@@ -126,7 +135,9 @@ struct HomeMealsSection: View {
                 )
             }
 
-            let dailyConsumption = dataStore.consumption(for: selectedDay)
+            // Today runs on until last night's shift is over.
+            let carryOver = self.carryOver
+            let dailyConsumption = carryOver == nil ? dataStore.consumption(for: selectedDay) : dataStore.liveConsumption(now: now)
             MacroSummaryRow(
                 targets: targets,
                 consumed: dailyConsumption,
@@ -137,6 +148,18 @@ struct HomeMealsSection: View {
             )
             .sectionAppear(index: 1)
             .task(id: weekBalanceInputs) { refreshWeekBalance() }
+            .task(id: carryOver?.end) { await refreshClock(at: carryOver?.end) }
+
+            if let carryOver {
+                Label(
+                    "Counting calories and macros from yesterday until \(carryOver.end.formatted(date: .omitted, time: .shortened))",
+                    systemImage: "moon.zzz"
+                )
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("meals-night-shift-day")
+            }
 
             if dayOffset == 0, let balance = weekBalance {
                 EnergyBalanceRow(balance: balance) { showTargetsEditor = true }
@@ -182,7 +205,8 @@ struct HomeMealsSection: View {
                 onCopyFromPreviousDay: { category in copyMeals(from: previousDay, category: category) },
                 onCopyFromAnotherDay: { category in copyRequest = CopyRequest(category: category) },
                 usual: usualMeals(lacking: Set(dayEntries.map(\.category))),
-                onLogUsual: logUsual
+                onLogUsual: logUsual,
+                carriedOver: carryOver.map { dataStore.mealEntries(for: $0.day) } ?? []
             )
             .scrollReveal()
 
@@ -208,7 +232,11 @@ struct HomeMealsSection: View {
                     .scrollReveal()
             }
         }
-        .onAppear { dataStore.refreshAdaptiveTargets() }
+        .onAppear {
+            now = Date()
+            dataStore.refreshAdaptiveTargets()
+        }
+        .onChange(of: today) { now = Date() }
         .sheet(isPresented: $showMealScan) {
             MealScanFlow(
                 startsWithWords: mealScanStartsWithWords,
@@ -489,6 +517,15 @@ struct HomeMealsSection: View {
     private func handleLibraryHandoff(_ next: PendingLibraryHandoff) {
         pendingFromLibrary = next
         showFoodLibrary = false
+    }
+
+    /// Moves the clock on once the carry-over ends, so the rings drop
+    /// back to today's own figures without waiting for another redraw.
+    private func refreshClock(at end: Date?) async {
+        guard let end else { return }
+        try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+        guard !Task.isCancelled else { return }
+        now = Date()
     }
 
     /// What the week's balance reads, so it is recomputed only when one

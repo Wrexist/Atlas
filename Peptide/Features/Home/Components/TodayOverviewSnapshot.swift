@@ -135,7 +135,10 @@ extension TodayOverviewSnapshot {
         steps: Double? = nil,
         includesInsight: Bool = true
     ) -> TodayOverviewSnapshot {
-        let consumption = dataStore.consumption(for: now)
+        // Today runs on until last night's shift is over.
+        let consumption = Calendar.current.isDateInToday(now)
+            ? dataStore.liveConsumption(now: now)
+            : dataStore.consumption(for: now)
         let targets = dataStore.profile.nutritionTargets
 
         let lab = latestLab(in: dataStore, now: now)
