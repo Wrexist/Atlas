@@ -81,20 +81,42 @@ final class WeeklyPrepStore {
         return WeeklyPrepEngine.ranked(library, context: context, recentRecipeIDs: recent)
     }
 
-    func suggestWeek(context: RecipeLibraryEngine.Context) {
-        let dishes = WeeklyPrepEngine.suggestWeek(from: ranked(context: context))
+    /// Dishes to suggest for the shifts in `schedule` of the week a prep
+    /// made now feeds (see `WeeklyPrepEngine.dishesPerWeek`).
+    func dishesPerWeek(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) -> Int {
+        WeeklyPrepEngine.dishesPerWeek(
+            boxes: WeeklyPrepEngine.boxesNeeded(for: now, schedule: schedule, calendar: calendar),
+            portionsPerDish: WeeklyPrepEngine.portionsPerDish(library)
+        )
+    }
+
+    /// Dishes the week may hold when picked by hand.
+    func dishLimit(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) -> Int {
+        WeeklyPrepEngine.dishLimit(suggested: dishesPerWeek(schedule: schedule, now: now, calendar: calendar))
+    }
+
+    func suggestWeek(context: RecipeLibraryEngine.Context, schedule: WorkSchedule?) {
+        let count = dishesPerWeek(schedule: schedule, now: context.now, calendar: context.calendar)
+        let dishes = WeeklyPrepEngine.suggestWeek(from: ranked(context: context), count: count)
         setDishes(dishes, now: context.now, calendar: context.calendar)
     }
 
-    /// Last week's dishes to plan again, when there are any to offer
-    /// (see `WeeklyPrepEngine.lastWeekDishes`).
-    func lastWeekDishes(now: Date = .now, calendar: Calendar = .current) -> [PrepDish]? {
-        WeeklyPrepEngine.lastWeekDishes(for: now, in: plans, recipes: recipes, calendar: calendar)
+    /// Last week's dishes to plan again, as many as this week holds
+    /// (`dishLimit`), when there are any to offer (see
+    /// `WeeklyPrepEngine.lastWeekDishes`).
+    func lastWeekDishes(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) -> [PrepDish]? {
+        WeeklyPrepEngine.lastWeekDishes(
+            for: now,
+            in: plans,
+            recipes: recipes,
+            limit: dishLimit(schedule: schedule, now: now, calendar: calendar),
+            calendar: calendar
+        )
     }
 
     /// "Same as last week": this week gets last week's dishes and servings.
-    func repeatLastWeek(now: Date = .now, calendar: Calendar = .current) {
-        guard let dishes = lastWeekDishes(now: now, calendar: calendar) else { return }
+    func repeatLastWeek(schedule: WorkSchedule?, now: Date = .now, calendar: Calendar = .current) {
+        guard let dishes = lastWeekDishes(schedule: schedule, now: now, calendar: calendar) else { return }
         setDishes(dishes, now: now, calendar: calendar)
     }
 
@@ -104,15 +126,23 @@ final class WeeklyPrepStore {
         update(now: now, calendar: calendar) { $0.dishes = dishes }
     }
 
-    /// Puts `recipe` in place of `recipeID`, or adds it when `recipeID` is nil.
-    func replace(_ recipeID: String?, with recipe: LibraryRecipe, now: Date = .now, calendar: Calendar = .current) {
+    /// Puts `recipe` in place of `recipeID`, or adds it when `recipeID` is
+    /// nil and the week has room (`dishLimit`).
+    func replace(
+        _ recipeID: String?,
+        with recipe: LibraryRecipe,
+        schedule: WorkSchedule?,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) {
         guard WeeklyPrepEngine.isCandidate(recipe) else { return }
+        let limit = dishLimit(schedule: schedule, now: now, calendar: calendar)
         update(now: now, calendar: calendar) { plan in
             guard !plan.recipeIDs.contains(recipe.id) else { return }
             let dish = PrepDish(recipeID: recipe.id, servings: recipe.servings)
             if let recipeID, let index = plan.dishes.firstIndex(where: { $0.recipeID == recipeID }) {
                 plan.dishes[index] = dish
-            } else if plan.dishes.count < WeeklyPrepEngine.dishesPerWeek {
+            } else if plan.dishes.count < limit {
                 plan.dishes.append(dish)
             }
         }

@@ -184,7 +184,7 @@ struct MealsContainerView: View {
                     PlanningToolTile(icon: "shippingbox.fill", title: "Weekly prep", subtitle: "Batch-cook for the week")
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.97))
-                .accessibilityHint(Text("Two dishes, one shopping list, boxes for the week"))
+                .accessibilityHint(Text("Batch-cooked dishes, one shopping list, boxes for the week"))
                 Button {
                     showMealPlan = true
                 } label: {

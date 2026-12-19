@@ -105,6 +105,18 @@ final class GroceryListEngineTests: XCTestCase {
         XCTAssertEqual(totals["rice"] ?? 0, 50, accuracy: 0.001)
     }
 
+    func test_boxLunches_buyTheLunchOnlyForDaysWithoutABox() {
+        let lunch = MealPlanEngine.PlannedMeal(slot: .lunch, food: food("Lunch", components: [component("Pasta", grams: 100)]), portion: 1)
+        let dinner = MealPlanEngine.PlannedMeal(slot: .dinner, food: food("Dinner", components: [component("Lax", grams: 150)]), portion: 1)
+
+        let threeDays = totals(Engine.ingredients(from: plan([lunch, dinner]), days: 3, boxLunches: 2))
+        let allBoxed = Engine.ingredients(from: plan([lunch, dinner]), days: 3, boxLunches: 5)
+
+        XCTAssertEqual(threeDays["pasta"], 100)
+        XCTAssertEqual(threeDays["lax"], 450, "boxes stand in for lunch only")
+        XCTAssertEqual(allBoxed.map(\.name), ["Lax"])
+    }
+
     func test_parseQuantity_readsPlainAmountsOnly() {
         XCTAssertEqual(Engine.parseQuantity("150 g")?.amount, 150)
         XCTAssertEqual(Engine.parseQuantity("1,5 l")?.unit, .l)

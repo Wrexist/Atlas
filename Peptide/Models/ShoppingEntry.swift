@@ -38,6 +38,9 @@ struct ShoppingEntry: Codable, Hashable, Identifiable, Sendable {
     var checkedAt: Date?
     /// On the list although the fridge or an "At home" tick says it's home.
     var buyAnyway: Bool
+    /// What the fridge covered when this was added, so adding again counts
+    /// that stock as spoken for. Nil when added without looking at home.
+    var coveredByHome: ShoppingQuantity?
 
     init(
         id: UUID = UUID(),
@@ -47,7 +50,8 @@ struct ShoppingEntry: Codable, Hashable, Identifiable, Sendable {
         origin: Origin,
         addedAt: Date = Date(),
         checkedAt: Date? = nil,
-        buyAnyway: Bool = false
+        buyAnyway: Bool = false,
+        coveredByHome: ShoppingQuantity? = nil
     ) {
         self.id = id
         self.name = name
@@ -57,6 +61,7 @@ struct ShoppingEntry: Codable, Hashable, Identifiable, Sendable {
         self.addedAt = addedAt
         self.checkedAt = checkedAt
         self.buyAnyway = buyAnyway
+        self.coveredByHome = coveredByHome
     }
 
     var isChecked: Bool { checkedAt != nil }

@@ -181,6 +181,28 @@ enum FridgeEngine {
         })
     }
 
+    /// How much is at home of each recipe key, in grams and millilitres,
+    /// from what is not past its date and whose amount reads as a weight
+    /// or volume ("500 g", "1 l"). Pieces aren't counted: a pack of six
+    /// says nothing about how many portions a meal plan means.
+    static func heldAmounts(
+        items: [FridgeItem],
+        products: [UUID: FridgeProduct],
+        now: Date,
+        calendar: Calendar
+    ) -> [String: ShoppingQuantity] {
+        items.reduce(into: [:]) { held, item in
+            guard !freshness(item.expiresOn, now: now, calendar: calendar).isExpired,
+                  let product = products[item.productID], let key = product.pantryKey,
+                  let package = FridgeAmountEngine.package(product.amount), package.unit != .piece
+            else { return }
+            let left = FridgeAmountEngine.left(item, package: package)
+            held[key, default: ShoppingQuantity()] += package.unit == .gram
+                ? ShoppingQuantity(grams: left)
+                : ShoppingQuantity(millilitres: left)
+        }
+    }
+
     /// Keys of what should be eaten within `soonDays`.
     /// Frozen food isn't going off, and the last bit of a package is
     /// already missing at home, so neither is something to rescue.

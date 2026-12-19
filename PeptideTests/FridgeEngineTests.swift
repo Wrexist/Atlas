@@ -80,6 +80,24 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(FridgeEngine.pantryKeys(items: [lastDrop, half], products: products, now: date(), calendar: calendar), ["rice"])
     }
 
+    func test_heldAmounts_sumWhatIsLeftByKey_skippingExpiredAndPieces() {
+        let milk = FridgeProduct(name: "Mjölk", pantryKey: "milk", amount: "1 l")
+        let chicken = FridgeProduct(name: "Kycklingbröst", pantryKey: "chicken breast", amount: "500 g")
+        let eggs = FridgeProduct(name: "Ägg", pantryKey: "egg", amount: "12 st")
+        var opened = item(milk, expiresOn: date(day: 31, hour: 0))
+        opened.count = 2
+        opened.openLeft = 400
+        let old = item(chicken, expiresOn: date(day: 27, hour: 0))
+        let fresh = item(chicken, expiresOn: date(day: 31, hour: 0))
+        let products = Dictionary(uniqueKeysWithValues: [milk, chicken, eggs].map { ($0.id, $0) })
+
+        let held = FridgeEngine.heldAmounts(
+            items: [opened, old, fresh, item(eggs, expiresOn: nil)], products: products, now: date(), calendar: calendar
+        )
+
+        XCTAssertEqual(held, ["milk": ShoppingQuantity(millilitres: 1400), "chicken breast": ShoppingQuantity(grams: 500)])
+    }
+
     func test_defaultShelfDays_longKeepersGetWeeksNotTheProduceGuess() {
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "onion"), 30)
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "garlic"), 30)

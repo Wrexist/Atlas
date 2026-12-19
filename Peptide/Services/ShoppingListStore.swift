@@ -47,10 +47,12 @@ final class ShoppingListStore {
     // MARK: - Adding
 
     /// Adds `items` from `origin`, each resolved to a recipe ingredient so
-    /// it merges with the same food from other sources.
+    /// it merges with the same food from other sources, less what `held`
+    /// says is at home (see `ShoppingListEngine.subtractingHeld`).
     func add(
         _ items: [(name: String, quantity: ShoppingQuantity)],
         origin: ShoppingEntry.Origin,
+        held: [String: ShoppingQuantity] = [:],
         ingredients: [LibraryRecipe.Ingredient] = RecipeLibraryEngine.allIngredients,
         now: Date = .now
     ) {
@@ -63,7 +65,8 @@ final class ShoppingListStore {
                 addedAt: now
             )
         }
-        save(ShoppingListEngine.adding(new, to: entries))
+        let needed = ShoppingListEngine.subtractingHeld(new, held: held, listed: entries, ingredients: ingredients)
+        save(ShoppingListEngine.adding(needed, to: entries))
     }
 
     /// Whether `supplement` waits on the list, not yet in the basket.

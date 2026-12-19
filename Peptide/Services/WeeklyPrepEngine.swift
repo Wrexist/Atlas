@@ -1,6 +1,6 @@
 import Foundation
 
-/// Weekly meal prep: which two boxes to cook this week, what to buy, the
+/// Weekly meal prep: which dishes to cook this week, what to buy, the
 /// order to cook it in on prep day and how long each box keeps.
 ///
 /// Pure and deterministic like `RecipeLibraryEngine`, whose ranking it
@@ -8,8 +8,43 @@ import Foundation
 /// passed in. Ties break on the recipe id.
 enum WeeklyPrepEngine {
 
-    static let dishesPerWeek = 2
+    /// Dishes for a week with no shifts to size the prep by.
+    static let defaultDishesPerWeek = 2
+    static let dishRange = 1...3
     static let servingRange = 1...12
+
+    // MARK: - Dishes for the work week
+
+    /// The work lunches a prep made now has to cover: a box for every
+    /// shift in the week it feeds (`fedWeekStart`), 0 without a schedule.
+    static func boxesNeeded(for now: Date, schedule: WorkSchedule?, calendar: Calendar) -> Int {
+        WorkScheduleEngine.workdays(
+            inWeekStarting: fedWeekStart(for: now, calendar: calendar), schedule: schedule, calendar: calendar
+        )
+    }
+
+    /// Boxes a dish is counted on: the fewest servings any prep dish in
+    /// `recipes` makes, so the boxes are covered whichever dishes are
+    /// picked. 0 when there are none.
+    static func portionsPerDish(_ recipes: [LibraryRecipe]) -> Int {
+        candidates(recipes).map(\.servings).min() ?? 0
+    }
+
+    /// Dishes to cover `boxes` at `portionsPerDish` boxes each, within
+    /// `dishRange`; the default two when there are no boxes to size by
+    /// (no work schedule, or a week without shifts).
+    static func dishesPerWeek(boxes: Int, portionsPerDish: Int) -> Int {
+        guard boxes > 0, portionsPerDish > 0 else { return defaultDishesPerWeek }
+        let needed = (boxes + portionsPerDish - 1) / portionsPerDish
+        return min(dishRange.upperBound, max(dishRange.lowerBound, needed))
+    }
+
+    /// Dishes a week may hold when picked by hand: the suggested count,
+    /// but never fewer than the default two, so a short week can still
+    /// take a second dish.
+    static func dishLimit(suggested: Int) -> Int {
+        max(suggested, defaultDishesPerWeek)
+    }
 
     // MARK: - Weeks
 
@@ -112,6 +147,7 @@ enum WeeklyPrepEngine {
         for now: Date,
         in plans: [PrepWeek],
         recipes: [String: LibraryRecipe],
+        limit: Int = dishRange.upperBound,
         calendar: Calendar
     ) -> [PrepDish]? {
         let current = plan(for: now, in: plans, calendar: calendar)
@@ -122,7 +158,7 @@ enum WeeklyPrepEngine {
         else { return nil }
         let dishes = previous.dishes
             .filter { recipes[$0.recipeID] != nil }
-            .prefix(dishesPerWeek)
+            .prefix(max(0, limit))
             .map { dish -> PrepDish in
                 let servings = min(servingRange.upperBound, max(servingRange.lowerBound, dish.servings))
                 return PrepDish(recipeID: dish.recipeID, servings: servings)
@@ -162,7 +198,7 @@ enum WeeklyPrepEngine {
     }
 
     /// Lunch and dinner boxes. Breakfast prep (overnight oats) isn't one
-    /// of the week's two main dishes.
+    /// of the week's main dishes.
     static func candidates(_ recipes: [LibraryRecipe]) -> [LibraryRecipe] {
         recipes.filter(isCandidate)
     }
@@ -197,17 +233,18 @@ enum WeeklyPrepEngine {
             .map { $0.recipe }
     }
 
-    /// The week's two boxes: the best-ranked recipe, then the best one
-    /// built on a different protein. Each at the servings it is written for.
-    static func suggestWeek(from ranked: [LibraryRecipe]) -> [PrepDish] {
+    /// The week's `count` dishes: the best-ranked recipe, then the best
+    /// ones each built on a protein not picked yet. Each at the servings
+    /// it is written for.
+    static func suggestWeek(from ranked: [LibraryRecipe], count: Int = defaultDishesPerWeek) -> [PrepDish] {
         var picked: [LibraryRecipe] = []
-        for recipe in ranked where picked.count < dishesPerWeek {
+        for recipe in ranked where picked.count < count {
             let protein = mainProtein(of: recipe)
             let clashes = picked.contains { protein != nil && mainProtein(of: $0) == protein }
             if !clashes { picked.append(recipe) }
         }
         // A library too small to vary still fills the week.
-        for recipe in ranked where picked.count < dishesPerWeek && !picked.contains(recipe) {
+        for recipe in ranked where picked.count < count && !picked.contains(recipe) {
             picked.append(recipe)
         }
         return picked.map { PrepDish(recipeID: $0.id, servings: $0.servings) }
@@ -431,6 +468,47 @@ enum WeeklyPrepEngine {
         guard let plan else { return fresh.first }
         guard let planned = plan.boxBatchID else { return nil }
         return fresh.first { $0.id == planned } ?? fresh.first
+    }
+
+    /// Hour from which today's lunch is taken as eaten.
+    static let lunchOverHour = 14
+
+    /// Lunches of the `days` days from `now`'s that a fridge box can be:
+    /// each day takes the box going off soonest that is still good on it.
+    /// With a `schedule` only shift days take a box; today's lunch counts
+    /// until `lunchOverHour`. Frozen boxes wait for a later week and
+    /// aren't counted.
+    static func lunchesCovered(
+        by batches: [PrepBoxBatch],
+        recipes: [String: LibraryRecipe],
+        days: Int,
+        schedule: WorkSchedule?,
+        now: Date,
+        calendar: Calendar
+    ) -> Int {
+        let eatBys = batches
+            .filter { !$0.isFrozen }
+            .flatMap { batch in
+                Array(
+                    repeating: eatBy(batch, fridgeDays: recipes[batch.recipeID]?.fridgeDays, calendar: calendar),
+                    count: max(0, batch.count)
+                )
+            }
+            .sorted()
+        let today = calendar.startOfDay(for: now)
+        let firstDay = calendar.component(.hour, from: now) >= lunchOverHour ? 1 : 0
+        var next = 0
+        var covered = 0
+        for offset in firstDay..<max(firstDay, days) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  schedule.map({ $0.shift(on: day, calendar: calendar) != nil }) ?? true
+            else { continue }
+            while next < eatBys.count, eatBys[next] < day { next += 1 }
+            guard next < eatBys.count else { break }
+            covered += 1
+            next += 1
+        }
+        return covered
     }
 
     /// One box fewer; the batch goes when it is empty.

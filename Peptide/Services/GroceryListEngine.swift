@@ -47,16 +47,21 @@ enum GroceryListEngine {
     /// ingredient snapshot contributes its components in grams, a library
     /// dish among them as its own ingredients; one without uses its
     /// serving label when that is a plain amount ("150 g", "2 dl"), else
-    /// counts portions of the food itself.
+    /// counts portions of the food itself. `boxLunches` of those days eat
+    /// a prepped box for lunch, so the plan's lunch is bought only for the
+    /// rest.
     static func ingredients(
         from plan: MealPlanEngine.Plan,
         days: Int,
+        boxLunches: Int = 0,
         recipes: [LibraryRecipe] = RecipeLibraryEngine.bundled,
         locale: Locale = .current
     ) -> [Ingredient] {
-        let scale = Double(max(1, days))
+        let dayCount = max(1, days)
+        let lunchDays = max(0, dayCount - max(0, boxLunches))
         return plan.meals.flatMap { meal -> [Ingredient] in
-            let factor = meal.portion * scale
+            let factor = meal.portion * Double(meal.slot == .lunch ? lunchDays : dayCount)
+            guard factor > 0 else { return [] }
             if let components = meal.food.components, !components.isEmpty {
                 return components.flatMap { component in
                     recipeIngredients(of: component, factor: factor, recipes: recipes, locale: locale)

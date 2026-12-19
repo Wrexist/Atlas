@@ -7,6 +7,7 @@ import SwiftUI
 struct FridgeCookCard: View {
     let suggestions: [FridgeEngine.Suggestion]
 
+    @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
     /// The plan button's circle is fixed, so its glyph stops growing at
     /// the largest non-accessibility size rather than outgrowing it.
@@ -81,10 +82,11 @@ struct FridgeCookCard: View {
     private func prepButton(_ recipe: LibraryRecipe) -> some View {
         let plan = prep.plan()
         let isPlanned = plan.recipeIDs.contains(recipe.id)
-        let isFull = plan.dishes.count >= WeeklyPrepEngine.dishesPerWeek || plan.preppedAt != nil
+        let schedule = dataStore.profile.workSchedule?.planning(.prep)
+        let isFull = plan.dishes.count >= prep.dishLimit(schedule: schedule) || plan.preppedAt != nil
         Button {
             AppAnimation.with(AppAnimation.springSnappy) {
-                prep.replace(nil, with: recipe)
+                prep.replace(nil, with: recipe, schedule: schedule)
                 addedID = recipe.id
             }
             Haptics.success()

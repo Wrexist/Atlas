@@ -195,14 +195,17 @@ enum ShoppingListEngine {
     /// match on the key or either language's name first, then the fridge's
     /// own matcher ("kycklingfilé" → chicken breast).
     static func pantryKey(for name: String, ingredients: [LibraryRecipe.Ingredient]) -> String? {
+        exactPantryKey(for: name, ingredients: ingredients) ?? FridgeEngine.pantryKey(for: name, ingredients: ingredients)
+    }
+
+    /// The recipe ingredient whose key or name in either language is
+    /// exactly `name`, ignoring case and spacing.
+    static func exactPantryKey(for name: String, ingredients: [LibraryRecipe.Ingredient]) -> String? {
         let key = normalizedName(name)
         guard !key.isEmpty else { return nil }
-        if let exact = ingredients.first(where: {
+        return ingredients.first {
             normalizedName($0.pantryKey) == key || normalizedName($0.nameSV) == key || normalizedName($0.name) == key
-        }) {
-            return exact.pantryKey
-        }
-        return FridgeEngine.pantryKey(for: name, ingredients: ingredients)
+        }?.pantryKey
     }
 
     /// "2 dl grädde", "grädde 2 dl", "kvarg 1 kg", "3 st avokado" or just
@@ -397,11 +400,57 @@ enum ShoppingListEngine {
                 !$0.isChecked && $0.origin == entry.origin && mergeKey($0) == mergeKey(entry)
             }) {
                 result[index].quantity += entry.quantity
+                if let covered = entry.coveredByHome {
+                    result[index].coveredByHome = (result[index].coveredByHome ?? ShoppingQuantity()) + covered
+                }
             } else {
                 result.append(entry)
             }
         }
         return result
+    }
+
+    /// `new` less what is at home (`held`, by recipe key) beyond what
+    /// unticked entries on the list already took from it (`coveredByHome`;
+    /// an entry's own quantity is what is still to buy, so it claims
+    /// nothing). Only an entry whose name is exactly a recipe ingredient's
+    /// is matched, since buying less on a near match risks coming home
+    /// short; and only grams against grams, millilitres against
+    /// millilitres. An entry the fridge covers in full is left out, one it
+    /// covers in part keeps the rest and records what the fridge took.
+    static func subtractingHeld(
+        _ new: [ShoppingEntry],
+        held: [String: ShoppingQuantity],
+        listed: [ShoppingEntry],
+        ingredients: [LibraryRecipe.Ingredient]
+    ) -> [ShoppingEntry] {
+        guard !held.isEmpty else { return new }
+        var left = held
+        for entry in listed where !entry.isChecked {
+            guard let key = entry.pantryKey, let have = left[key], let covered = entry.coveredByHome else { continue }
+            left[key] = measured(have, less: covered)
+        }
+        return new.compactMap { entry -> ShoppingEntry? in
+            guard let key = entry.pantryKey, let have = left[key],
+                  exactPantryKey(for: entry.name, ingredients: ingredients) == key
+            else { return entry }
+            let wanted = entry.quantity
+            left[key] = measured(have, less: wanted)
+            var rest = measured(wanted, less: have)
+            rest.pieces = wanted.pieces
+            guard !rest.isEmpty || wanted.isEmpty else { return nil }
+            let covered = measured(wanted, less: rest)
+            guard !covered.isEmpty else { return entry }
+            var updated = entry
+            updated.quantity = rest
+            updated.coveredByHome = covered
+            return updated
+        }
+    }
+
+    /// Grams and millilitres of `quantity` less `other`'s, none below zero.
+    private static func measured(_ quantity: ShoppingQuantity, less other: ShoppingQuantity) -> ShoppingQuantity {
+        ShoppingQuantity(grams: quantity.grams - other.grams, millilitres: quantity.millilitres - other.millilitres)
     }
 
     // MARK: - Into the fridge

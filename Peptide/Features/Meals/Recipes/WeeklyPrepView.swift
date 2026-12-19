@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Weekly prep": this week's two meal-prep dishes, one shopping list for
-/// both, the prep-day checklist in cooking order, and the boxes waiting in
-/// the fridge and freezer with the day each should be eaten by.
+/// "Weekly prep": this week's meal-prep dishes, as many as its shifts
+/// need, one shopping list for all, the prep-day checklist in cooking
+/// order, and the boxes waiting in the fridge and freezer with the day
+/// each should be eaten by.
 struct WeeklyPrepView: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
@@ -28,6 +29,11 @@ struct WeeklyPrepView: View {
 
     private var calendar: Calendar { .current }
 
+    /// The work schedule when it sizes the prep.
+    private var prepSchedule: WorkSchedule? {
+        dataStore.profile.workSchedule?.planning(.prep)
+    }
+
     var body: some View {
         let now = Date()
         let plan = prep.plan(now: now, calendar: calendar)
@@ -36,7 +42,7 @@ struct WeeklyPrepView: View {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     header(plan: plan, now: now)
-                    if let lastWeek = prep.lastWeekDishes(now: now, calendar: calendar) {
+                    if let lastWeek = prep.lastWeekDishes(schedule: prepSchedule, now: now, calendar: calendar) {
                         sameAsLastWeek(lastWeek)
                     }
                 }
@@ -173,9 +179,7 @@ struct WeeklyPrepView: View {
     private func workdaysNote(plan: PrepWeek, now: Date) -> some View {
         let fedWeek = WeeklyPrepEngine.fedWeekStart(for: now, calendar: calendar)
         let feedsNextWeek = fedWeek != WeeklyPrepEngine.weekStart(for: now, calendar: calendar)
-        let workdays = WorkScheduleEngine.workdays(
-            inWeekStarting: fedWeek, schedule: dataStore.profile.workSchedule?.planning(.prep), calendar: calendar
-        )
+        let workdays = WeeklyPrepEngine.boxesNeeded(for: now, schedule: prepSchedule, calendar: calendar)
         let boxes = plan.dishes.reduce(0) { $0 + $1.servings }
         if workdays > 0, !plan.dishes.isEmpty {
             Label {
@@ -204,7 +208,7 @@ struct WeeklyPrepView: View {
         EmptyStateView(
             icon: "shippingbox",
             title: "Plan this week's prep",
-            message: "Two dishes, a few boxes each, cooked in one go.",
+            message: "A few boxes of each dish, cooked in one go.",
             action: .init(title: "Suggest a week", icon: "wand.and.stars", perform: suggest),
             secondary: .init(title: "Choose dishes myself", icon: "list.bullet") {
                 picker = DishPickerTarget(replacing: nil)
@@ -227,7 +231,7 @@ struct WeeklyPrepView: View {
                     .transition(.scale(scale: 0.95).combined(with: .opacity))
                 }
             }
-            if plan.dishes.count < WeeklyPrepEngine.dishesPerWeek && plan.preppedAt == nil {
+            if plan.dishes.count < prep.dishLimit(schedule: prepSchedule, calendar: calendar) && plan.preppedAt == nil {
                 addDishCard
             }
         }
@@ -293,7 +297,7 @@ struct WeeklyPrepView: View {
     private func suggest() {
         let previous = prep.plan(now: Date(), calendar: calendar).dishes
         AppAnimation.with(AppAnimation.springSmooth) {
-            prep.suggestWeek(context: context(now: Date()))
+            prep.suggestWeek(context: context(now: Date()), schedule: prepSchedule)
         }
         Haptics.impact(.medium)
         if !previous.isEmpty { presentToast("New dishes suggested", undo: .dishes(previous)) }
@@ -304,7 +308,7 @@ struct WeeklyPrepView: View {
     private func repeatLastWeek() {
         let previous = prep.plan(now: Date(), calendar: calendar).dishes
         AppAnimation.with(AppAnimation.springSmooth) {
-            prep.repeatLastWeek(calendar: calendar)
+            prep.repeatLastWeek(schedule: prepSchedule, calendar: calendar)
         }
         Haptics.impact(.medium)
         if !previous.isEmpty { presentToast("Last week's dishes planned", undo: .dishes(previous)) }
@@ -313,7 +317,7 @@ struct WeeklyPrepView: View {
     private func choose(_ recipe: LibraryRecipe, for target: DishPickerTarget) {
         picker = nil
         AppAnimation.with(AppAnimation.springSmooth) {
-            prep.replace(target.replacing, with: recipe, calendar: calendar)
+            prep.replace(target.replacing, with: recipe, schedule: prepSchedule, calendar: calendar)
         }
         Haptics.selection()
     }

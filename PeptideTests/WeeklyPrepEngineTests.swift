@@ -245,6 +245,16 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(offered, dishes)
     }
 
+    func test_lastWeekDishes_moreThanThisWeekHolds_offersOnlyTheFirst() {
+        let dishes = [PrepDish(recipeID: "a", servings: 6), PrepDish(recipeID: "b", servings: 3)]
+
+        let offered = WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes)], recipes: abRecipes, limit: 1, calendar: calendar
+        )
+
+        XCTAssertEqual(offered, [dishes[0]])
+    }
+
     func test_lastWeekDishes_thisWeekAlreadyTheSame_isNil() {
         let dishes = [PrepDish(recipeID: "a", servings: 6), PrepDish(recipeID: "b", servings: 3)]
         let thisWeek = PrepWeek(
@@ -572,6 +582,130 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(reminder?.eatBy, calendar.startOfDay(for: date(day: 4, month: 11)))
         XCTAssertEqual(reminder?.recipeIDs, ["a"])
     }
+
+    // MARK: - Dishes for the work week
+
+    /// Monday to Friday, 8 to 17, switched on.
+    private func weekdaySchedule(daysOff: Set<String> = []) -> WorkSchedule {
+        WorkSchedule(
+            isEnabled: true,
+            weekly: Dictionary(uniqueKeysWithValues: (2...6).map {
+                ($0, WorkSchedule.Shift(start: 8 * 60, end: 17 * 60, breakStart: 12 * 60, breakMinutes: 30))
+            }),
+            extraShifts: [:],
+            daysOff: daysOff,
+            commuteMinutes: 0,
+            updatedAt: date(day: 1)
+        )
+    }
+
+    func test_fiveWorkdays_needFiveBoxes_andTwoOrThreeDishes() {
+        let boxes = WeeklyPrepEngine.boxesNeeded(for: date(), schedule: weekdaySchedule(), calendar: calendar)
+
+        XCTAssertEqual(boxes, 5)
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: boxes, portionsPerDish: 4), 2)
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: boxes, portionsPerDish: 2), 3)
+    }
+
+    func test_noSchedule_keepsTwoDishes() {
+        let boxes = WeeklyPrepEngine.boxesNeeded(for: date(), schedule: nil, calendar: calendar)
+
+        XCTAssertEqual(boxes, 0)
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: boxes, portionsPerDish: 4), 2)
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: 5, portionsPerDish: 0), 2, "no prep dishes to size by")
+    }
+
+    func test_dishesPerWeek_staysWithinOneToThree() {
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: 2, portionsPerDish: 4), 1)
+        XCTAssertEqual(WeeklyPrepEngine.dishesPerWeek(boxes: 14, portionsPerDish: 4), 3)
+    }
+
+    func test_dishLimit_shortWeek_stillTakesASecondDishByHand() {
+        XCTAssertEqual(WeeklyPrepEngine.dishLimit(suggested: 1), 2)
+        XCTAssertEqual(WeeklyPrepEngine.dishLimit(suggested: 3), 3)
+    }
+
+    func test_boxesNeeded_fromFriday_countsNextWeeksShifts() {
+        let schedule = weekdaySchedule(daysOff: [DayKey.dashed(date(day: 3, month: 11), calendar: calendar)])
+
+        XCTAssertEqual(WeeklyPrepEngine.boxesNeeded(for: date(day: 30), schedule: schedule, calendar: calendar), 4)
+        XCTAssertEqual(WeeklyPrepEngine.boxesNeeded(for: date(day: 29), schedule: schedule, calendar: calendar), 5)
+    }
+
+    func test_portionsPerDish_isTheFewestServingsOfAPrepDish() {
+        let recipes = [
+            recipe("five", ingredients: [ingredient("rice")], servings: 5),
+            recipe("four", ingredients: [ingredient("rice")], servings: 4),
+            recipe("oats", ingredients: [ingredient("oat")], category: .breakfast, servings: 2),
+        ]
+
+        XCTAssertEqual(WeeklyPrepEngine.portionsPerDish(recipes), 4)
+        XCTAssertEqual(WeeklyPrepEngine.portionsPerDish([]), 0)
+    }
+
+    func test_suggestWeek_threeDishes_eachOnItsOwnProtein() {
+        let recipes = [
+            recipe("chicken-a", ingredients: [ingredient("chicken breast")], protein: 50),
+            recipe("chicken-b", ingredients: [ingredient("chicken thigh")], protein: 48),
+            recipe("salmon", ingredients: [ingredient("salmon")], protein: 40),
+            recipe("lentils", ingredients: [ingredient("lentil")], protein: 30),
+        ]
+
+        let ranked = WeeklyPrepEngine.ranked(recipes, context: context(), recentRecipeIDs: [])
+        let week = WeeklyPrepEngine.suggestWeek(from: ranked, count: 3)
+
+        XCTAssertEqual(week.map(\.recipeID), ["chicken-a", "salmon", "lentils"])
+    }
+
+    // MARK: - Lunches the boxes cover
+
+    func test_lunchesCovered_countsFridgeBoxesStillGoodOnEachDay() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 3)
+        // Cooked on the 27th: good through the 30th.
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: nil, count: 5)
+        let frozen = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: date(day: 27), count: 4)
+
+        let recipes = byID([dish])
+
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(by: [fridge, frozen], recipes: recipes, days: 1, schedule: nil, now: date(), calendar: calendar), 1
+        )
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(by: [fridge, frozen], recipes: recipes, days: 7, schedule: nil, now: date(), calendar: calendar), 3,
+            "the 28th to the 30th; the rest go off and the freezer waits"
+        )
+    }
+
+    func test_lunchesCovered_noBoxes_coversNothing() {
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(by: [], recipes: [:], days: 3, schedule: nil, now: date(), calendar: calendar), 0
+        )
+    }
+
+    func test_lunchesCovered_withSchedule_onlyShiftDaysTakeABox() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 10)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: nil, count: 5)
+
+        // Friday the 30th to Monday 2 November: Friday and Monday are shifts.
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(
+                by: [fridge], recipes: byID([dish]), days: 4, schedule: weekdaySchedule(), now: date(day: 30), calendar: calendar
+            ),
+            2
+        )
+    }
+
+    func test_lunchesCovered_afterLunchTime_skipsToday() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 10)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 27), frozenAt: nil, count: 5)
+
+        XCTAssertEqual(
+            WeeklyPrepEngine.lunchesCovered(
+                by: [fridge], recipes: byID([dish]), days: 3, schedule: nil, now: date(hour: 15), calendar: calendar
+            ),
+            2
+        )
+    }
 }
 
 @MainActor
@@ -610,7 +744,7 @@ final class WeeklyPrepStoreTests: XCTestCase {
 
     private func preppedStore(defaults: UserDefaults, cookedAt: Date) -> WeeklyPrepStore {
         let store = WeeklyPrepStore(defaults: defaults, library: [recipe()])
-        store.replace(nil, with: recipe(), now: cookedAt, calendar: calendar)
+        store.replace(nil, with: recipe(), schedule: nil, now: cookedAt, calendar: calendar)
         store.finishPrep(now: cookedAt, calendar: calendar)
         return store
     }
@@ -757,7 +891,7 @@ final class WeeklyPrepStoreTests: XCTestCase {
         let store = WeeklyPrepStore(defaults: defaults, library: [recipe(), oats])
         let now = date(day: 27)
 
-        store.replace(nil, with: oats, now: now, calendar: calendar)
+        store.replace(nil, with: oats, schedule: nil, now: now, calendar: calendar)
 
         XCTAssertFalse(WeeklyPrepEngine.isCandidate(oats))
         XCTAssertTrue(store.plan(now: now, calendar: calendar).dishes.isEmpty)
@@ -768,7 +902,7 @@ final class WeeklyPrepStoreTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = WeeklyPrepStore(defaults: defaults, library: [recipe()])
         let now = date(day: 27)
-        store.replace(nil, with: recipe(), now: now, calendar: calendar)
+        store.replace(nil, with: recipe(), schedule: nil, now: now, calendar: calendar)
         store.setServings(6, for: "chili", now: now, calendar: calendar)
         let picked = store.plan(now: now, calendar: calendar).dishes
 
@@ -788,12 +922,12 @@ final class WeeklyPrepStoreTests: XCTestCase {
         store.setDishes([PrepDish(recipeID: "dal", servings: 2)], now: now, calendar: calendar)
         let handPicked = store.plan(now: now, calendar: calendar).dishes
 
-        store.repeatLastWeek(now: now, calendar: calendar)
+        store.repeatLastWeek(schedule: nil, now: now, calendar: calendar)
         let repeated = store.plan(now: now, calendar: calendar)
 
         XCTAssertEqual(repeated.dishes, lastWeek)
         XCTAssertEqual(WeeklyPrepEngine.shoppingList(for: repeated.dishes, recipes: store.recipes).map(\.pantryKey), ["beans"])
-        XCTAssertNil(store.lastWeekDishes(now: now, calendar: calendar), "nothing left to offer once copied")
+        XCTAssertNil(store.lastWeekDishes(schedule: nil, now: now, calendar: calendar), "nothing left to offer once copied")
         XCTAssertEqual(store.plans.count, 2, "last week's plan is kept as it was")
 
         store.setDishes(handPicked, now: now, calendar: calendar)

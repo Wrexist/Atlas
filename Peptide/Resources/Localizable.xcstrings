@@ -566,6 +566,16 @@
         }
       }
     },
+    "A few boxes of each dish, cooked in one go.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Några lådor av varje rätt, lagade i ett svep."
+          }
+        }
+      }
+    },
     "A gentler pace protects muscle growth": {
       "localizations": {
         "sv": {
@@ -748,6 +758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tillbaka efter ett uppehåll: förslagen sänkta 5%"
+          }
+        }
+      }
+    },
+    "Batch-cooked dishes, one shopping list, boxes for the week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rätter lagade i förväg, en inköpslista, matlådor för hela veckan"
           }
         }
       }
@@ -48174,16 +48194,6 @@
         }
       }
     },
-    "Two dishes, one shopping list, boxes for the week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Två rätter, en inköpslista, matlådor för hela veckan"
-          }
-        }
-      }
-    },
     "This week's boxes": {
       "localizations": {
         "sv": {
@@ -48210,16 +48220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planera veckans matlådor"
-          }
-        }
-      }
-    },
-    "Two dishes, a few boxes each, cooked in one go.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Två rätter, några lådor av varje, lagade i ett svep."
           }
         }
       }
