@@ -227,6 +227,10 @@ struct HomeMealsSection: View {
                 DailyMealNutrientsCard(entries: dayEntries, fiberTargetG: dataStore.profile.nutritionTargets?.fiberG)
                     .scrollReveal()
             }
+            if DailyFatBalanceCard.hasData(dayEntries) {
+                DailyFatBalanceCard(entries: dayEntries)
+                    .scrollReveal()
+            }
             if DailyMicronutrientsCard.hasData(dayEntries) {
                 DailyMicronutrientsCard(entries: dayEntries)
                     .scrollReveal()

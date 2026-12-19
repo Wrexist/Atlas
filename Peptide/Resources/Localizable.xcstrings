@@ -74491,6 +74491,36 @@
           }
         }
       }
+    },
+    "Fat balance": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fettbalans"
+          }
+        }
+      }
+    },
+    "Saturated fat is %lld%% of energy · guideline under 10%%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mättat fett är %lld%% av energin · riktvärde under 10%%"
+          }
+        }
+      }
+    },
+    "Based on %lld of %lld foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baserat på %lld av %lld livsmedel"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
