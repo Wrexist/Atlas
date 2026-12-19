@@ -1,0 +1,1 @@
+Failed to launch <XCUIApplicationImpl: 0x600000cf6760 com.peptidesai.app at /Users/runner/Library/Developer/Xcode/DerivedData/Peptide-dyggplqytuhgqbavrqqhnrljyrjd/Build/Products/Debug-iphonesimulator/Peptide.app> via Xcode: Timed out while launching application via Xcode.
