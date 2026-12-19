@@ -89,7 +89,7 @@ struct DayNutrientRow: View {
                 }
             }
         }
-        .font(AppFont.callout)
+        .font(AppFont.subheadline)
         .accessibilityElement(children: .combine)
     }
 
@@ -108,11 +108,12 @@ struct DayNutrientRow: View {
 }
 
 /// Saturated and unsaturated fat as one bar split by their grams, in two
-/// neutral greys a clear step apart in lightness. No hue, so neither part
-/// reads as a warning or a goal: it shows the mix, not a score.
+/// filled neutral greys. Each clears 3:1 against the card, so neither
+/// reads as the empty track of a progress bar, and the two sit about
+/// 2.7:1 apart. No hue, so neither part reads as a warning or a goal.
 private struct FatSplitBar: View {
-    static let saturatedColor = AppColor.textSecondary
-    static let unsaturatedColor = AppColor.textSecondary.opacity(0.4)
+    static let saturatedColor = Color(light: 0x4A4945, dark: 0xB4B4B4)
+    static let unsaturatedColor = Color(light: 0x8E8D88, dark: 0x666666)
 
     let saturatedG: Double
     let unsaturatedG: Double
