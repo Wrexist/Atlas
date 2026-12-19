@@ -3480,6 +3480,50 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The day cards under the diary from the seeded day: the fat balance
+    /// and, when present, the nutrition analysis card opened.
+    func test_captureNutritionDayCards() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let fat = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Fat balance' OR label BEGINSWITH 'Fettbalans'"))
+                .firstMatch
+            XCTAssertTrue(findByScrolling(fat), "No fat balance card under the diary")
+            let midline = app.windows.firstMatch.frame.midY
+            drag(by: midline * 0.5 - fat.frame.midY)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-01-fat")
+            drag(by: -midline * 0.5)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-01b-fat-end")
+            let analysis = app.buttons
+                .matching(NSPredicate(format: "label BEGINSWITH 'Nutrition analysis' OR label BEGINSWITH 'Näringsanalys'"))
+                .firstMatch
+            if findByScrolling(analysis) {
+                analysis.tap()
+                Thread.sleep(forTimeInterval: 1)
+                drag(by: midline * 0.4 - analysis.frame.midY)
+                Thread.sleep(forTimeInterval: 1)
+                capture(named: "nutrition-day-\(variant.name)-02-analysis")
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 1)
+                capture(named: "nutrition-day-\(variant.name)-03-analysis-more")
+            }
+            app.terminate()
+        }
+    }
+
     /// The Meals water row in Swedish, in light mode, and at the largest
     /// accessibility size: no quick-add label may be cut.
     func test_captureMealsWaterRow() {

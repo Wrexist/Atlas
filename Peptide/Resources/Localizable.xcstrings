@@ -74491,6 +74491,66 @@
           }
         }
       }
+    },
+    "Fat balance": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fettbalans"
+          }
+        }
+      }
+    },
+    "Based on %lld of %lld foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baserat på %lld av %lld livsmedel"
+          }
+        }
+      }
+    },
+    "Saturated fat is %@ of energy, guideline under %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mättat fett är %@ av energin, rekommenderat under %@"
+          }
+        }
+      }
+    },
+    "≈ fat minus saturated where the label leaves it out · based on %lld of %lld foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ fett minus mättat där etiketten saknar värdet · baserat på %lld av %lld livsmedel"
+          }
+        }
+      }
+    },
+    "≈ fat minus saturated where the label leaves it out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ fett minus mättat där etiketten saknar värdet"
+          }
+        }
+      }
+    },
+    "Saturated share of fat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mättad andel av fettet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
