@@ -165,15 +165,17 @@ enum HabitReminderEngine {
     ) -> [ReminderTriggerEngine.Trigger] {
         let horizonEnd = calendar.date(byAdding: .day, value: ReminderTriggerEngine.horizonDays, to: now) ?? now
         let triggers = days.compactMap { day -> ReminderTriggerEngine.Trigger? in
-            guard habit.schedule.isDue(on: day, calendar: calendar),
-                  !isDone(habit, on: day, entries: entries, calendar: calendar)
-            else { return nil }
+            guard habit.schedule.isDue(on: day, calendar: calendar) else { return nil }
             let placed = HabitAnchorEngine.fireDate(for: anchor, on: day, work: work, calendar: calendar, close: close)
             if let placed, let bedtime, anchor.kind == .beforeBed,
                HabitAnchorEngine.foldsIntoBedtime(placed, ring: bedtime) {
                 return nil
             }
             guard let planned = placed ?? BedtimeReminderEngine.date(minute: fallback, after: day, calendar: calendar) else { return nil }
+            // A ring after midnight belongs to the day it lands on: a tick
+            // made then is stored on that calendar day, so checking the
+            // shift's own day would silence the next cycle's ring.
+            guard !isDone(habit, on: calendar.startOfDay(for: planned), entries: entries, calendar: calendar) else { return nil }
             let clock = calendar.dateComponents([.hour, .minute], from: planned)
             let weekday = calendar.component(.weekday, from: planned)
             let resolved = NotificationService.resolvedHabitFireTime(
