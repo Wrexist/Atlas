@@ -14,7 +14,7 @@ struct DailyFatBalanceCard: View {
         if let balance = FatBalanceEngine.balance(entries) {
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    Text("Fat balance").font(AppFont.headline)
+                    Text("Fat balance").font(AppFont.headline).accessibilityAddTraits(.isHeader)
                     DayNutrientRow(title: "Saturated fat", value: Self.grams(balance.saturatedG), swatch: FatSplitBar.saturatedColor)
                     DayNutrientRow(
                         title: "Unsaturated fat",
@@ -107,13 +107,12 @@ struct DayNutrientRow: View {
     }
 }
 
-/// Saturated and unsaturated fat as one bar split by their grams: the
-/// saturated part in the primary ink, the unsaturated part in the fat
-/// colour, far apart in lightness so the split reads without hue. It
-/// shows the mix, not a score, so it never reads as a goal.
+/// Saturated and unsaturated fat as one bar split by their grams, in two
+/// neutral greys a clear step apart in lightness. No hue, so neither part
+/// reads as a warning or a goal: it shows the mix, not a score.
 private struct FatSplitBar: View {
-    static let saturatedColor = AppColor.textPrimary
-    static let unsaturatedColor = AppColor.macroFat
+    static let saturatedColor = AppColor.textSecondary
+    static let unsaturatedColor = AppColor.textSecondary.opacity(0.4)
 
     let saturatedG: Double
     let unsaturatedG: Double
