@@ -724,7 +724,9 @@ final class SwiftDataRepository {
     /// so "Delete all data" never reports success while rows remain.
     @discardableResult
     func deleteAll() -> Bool {
-        guard let context else { return true }
+        // No context because the store could not be opened: its rows are
+        // still on disk, so this is a failure, not "nothing to erase".
+        guard let context else { return !isInoperable }
         do {
             try context.delete(model: StoredProtocol.self)
             try context.delete(model: StoredEntry.self)
