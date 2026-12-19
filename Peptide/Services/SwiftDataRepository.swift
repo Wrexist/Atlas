@@ -531,14 +531,27 @@ final class SwiftDataRepository {
         Schema(versionedSchema: PeptideAtlasSchemaV2.self)
     }
 
-    private static func makeCloudContainer() -> ModelContainer? {
+    /// Opens with the migration plan; if a store written under an older
+    /// column set matches no declared version, retries so SwiftData can
+    /// infer a lightweight migration instead of the app showing an empty
+    /// store.
+    private static func openContainer(_ config: ModelConfiguration) throws -> ModelContainer {
         do {
-            let config = ModelConfiguration(cloudKitDatabase: .private(cloudContainerID))
-            let container = try ModelContainer(
+            return try ModelContainer(
                 for: versionedSchema,
                 migrationPlan: PeptideAtlasMigrationPlan.self,
                 configurations: config
             )
+        } catch {
+            AppLog.swiftData.error("Open with migration plan failed, retrying without: \(error.localizedDescription, privacy: .public)")
+            return try ModelContainer(for: versionedSchema, configurations: config)
+        }
+    }
+
+    private static func makeCloudContainer() -> ModelContainer? {
+        do {
+            let config = ModelConfiguration(cloudKitDatabase: .private(cloudContainerID))
+            let container = try openContainer(config)
             AppLog.swiftData.info("Using CloudKit-backed store")
             return container
         } catch {
@@ -552,11 +565,7 @@ final class SwiftDataRepository {
     /// the account is known.
     private static func makeLocalContainer() -> ModelContainer? {
         do {
-            return try ModelContainer(
-                for: versionedSchema,
-                migrationPlan: PeptideAtlasMigrationPlan.self,
-                configurations: ModelConfiguration(cloudKitDatabase: .none)
-            )
+            return try openContainer(ModelConfiguration(cloudKitDatabase: .none))
         } catch {
             AppLog.swiftData.error("Failed to create persistent ModelContainer: \(error.localizedDescription, privacy: .public)")
             return nil
@@ -720,9 +729,11 @@ final class SwiftDataRepository {
         }
     }
 
-    /// Removes all records. Call in test tearDown only.
-    func deleteAll() {
-        guard let context else { return }
+    /// Removes all records. Returns false when the delete or save failed,
+    /// so "Delete all data" never reports success while rows remain.
+    @discardableResult
+    func deleteAll() -> Bool {
+        guard let context else { return true }
         do {
             try context.delete(model: StoredProtocol.self)
             try context.delete(model: StoredEntry.self)
@@ -737,8 +748,11 @@ final class SwiftDataRepository {
             summaryStore.deleteAll()
             healthWeightStore.deleteAll()
             mealDraftStore.resetForAccountChange()
+            return true
         } catch {
+            context.rollback()
             AppLog.swiftData.error("deleteAll failed: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 
@@ -1809,8 +1823,13 @@ final class SwiftDataRepository {
     func loadPersonalRecords() -> [PersonalRecord] {
         guard let context else { return [] }
         do {
-            return try context.fetch(FetchDescriptor<StoredPersonalRecord>())
-                .map { $0.toPersonalRecord() }
+            // Two devices can each create a row for the same exercise
+            // before they sync; fold them so backups never carry repeats.
+            var byExercise: [String: PersonalRecord] = [:]
+            for record in try context.fetch(FetchDescriptor<StoredPersonalRecord>()).map({ $0.toPersonalRecord() }) {
+                byExercise[record.exerciseID] = byExercise[record.exerciseID]?.merged(with: record) ?? record
+            }
+            return byExercise.values.sorted { $0.exerciseID < $1.exerciseID }
         } catch {
             AppLog.swiftData.error("Load PRs failed: \(error.localizedDescription, privacy: .public)")
             return []

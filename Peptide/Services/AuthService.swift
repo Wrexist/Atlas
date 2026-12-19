@@ -359,7 +359,11 @@ final class AuthService {
         // An in-progress workout lives in memory; left alone, its next
         // set edit would persist it straight back into the wiped store.
         WorkoutSessionService.shared.discardWorkout()
-        SwiftDataRepository.shared.deleteAll()
+        guard SwiftDataRepository.shared.deleteAll() else {
+            // Rows survived: don't wipe the rest and claim success.
+            store?.lastError = DataStore.saveFailureMessage
+            return
+        }
         DeviceLocalData.eraseAll()
         // Outputs built from the erased records: reminders carry protocol
         // names and times, Live Activities and the fasting widget show
