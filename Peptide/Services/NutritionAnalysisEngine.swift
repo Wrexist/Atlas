@@ -145,6 +145,20 @@ enum NutritionAnalysisEngine {
         return kcal.mapValues { $0 / total }
     }
 
+    /// Shares as whole percents that add up to exactly 100: each is
+    /// rounded down, and the points left over go to the largest remainders,
+    /// so 22 + 44 + 33 never reads as a 99 % day.
+    static func wholePercents<Key: Hashable>(_ shares: [Key: Double]) -> [Key: Int] {
+        let total = shares.values.reduce(0, +)
+        guard total > 0 else { return [:] }
+        let exact = shares.mapValues { $0 / total * 100 }
+        var result = exact.mapValues { Int($0.rounded(.down)) }
+        let leftover = 100 - result.values.reduce(0, +)
+        let byRemainder = exact.sorted { ($0.value - $0.value.rounded(.down)) > ($1.value - $1.value.rounded(.down)) }
+        for (key, _) in byRemainder.prefix(leftover) { result[key, default: 0] += 1 }
+        return result
+    }
+
     static func basis(of source: MealSource) -> Basis {
         switch source {
         case .openFoodFacts: .label

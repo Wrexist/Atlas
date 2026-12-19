@@ -135,4 +135,20 @@ final class NutritionAnalysisEngineTests: XCTestCase {
         XCTAssertEqual(protein.doseG, 32)
         XCTAssertEqual(protein.occasionsHittingDose, 1)
     }
+
+    func test_wholePercents_thirdsAddUpToHundred() {
+        let percents = Engine.wholePercents(["a": 1.0, "b": 1.0, "c": 1.0])
+        XCTAssertEqual(percents.values.reduce(0, +), 100)
+        XCTAssertEqual(percents.values.sorted(), [33, 33, 34])
+    }
+
+    func test_wholePercents_leftoverGoesToLargestRemainder() {
+        // 22.6 / 44.1 / 33.3 floor to 22 / 44 / 33; the one point left goes to 22.6.
+        let percents = Engine.wholePercents(["label": 0.226, "estimate": 0.441, "manual": 0.333])
+        XCTAssertEqual(percents, ["label": 23, "estimate": 44, "manual": 33])
+    }
+
+    func test_wholePercents_noShares_isEmpty() {
+        XCTAssertEqual(Engine.wholePercents([String: Double]()), [:])
+    }
 }

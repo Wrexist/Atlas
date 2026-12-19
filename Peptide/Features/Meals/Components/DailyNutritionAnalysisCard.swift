@@ -19,7 +19,7 @@ struct DailyNutritionAnalysisCard: View {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 header(protein: protein)
                 if isExpanded {
-                    VStack(alignment: .leading, spacing: Spacing.lg) {
+                    VStack(alignment: .leading, spacing: Spacing.xl) {
                         if let protein { proteinSection(protein) }
                         if let split = NutritionAnalysisEngine.energySplit(entries) { splitSection(split) }
                         if let fibre = NutritionAnalysisEngine.fibreDensity(entries) { fibreSection(fibre) }
@@ -107,16 +107,17 @@ struct DailyNutritionAnalysisCard: View {
             sectionTitle("Fiber density")
             DayNutrientRow(title: "Per 1000 kcal", value: "\(Self.decimal(fibre.gramsPer1000Kcal)) g")
             footnote(fibre.missingFoods > 0
-                ? Text("Reference: at least about 12.5 g (NNR). Based on \(fibre.countedFoods) of \(fibre.countedFoods + fibre.missingFoods) foods")
-                : Text("Reference: at least about 12.5 g (NNR)."))
+                ? Text("Reference: at least 12.5 g (NNR 2023). Based on \(fibre.countedFoods) of \(fibre.countedFoods + fibre.missingFoods) foods.")
+                : Text("Reference: at least 12.5 g (NNR 2023)."))
         }
     }
 
     private func basisSection(_ basis: [NutritionAnalysisEngine.Basis: Double]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             sectionTitle("Data basis")
+            let percents = NutritionAnalysisEngine.wholePercents(basis)
             ForEach(NutritionAnalysisEngine.Basis.allCases.filter { basis[$0] != nil }, id: \.self) { kind in
-                DayNutrientRow(title: kind.title, value: Self.percent(basis[kind] ?? 0))
+                DayNutrientRow(title: kind.title, value: Self.percent(Double(percents[kind] ?? 0) / 100))
             }
             footnote(Text("Share of the day's kcal by where the numbers came from."))
         }
@@ -176,7 +177,7 @@ private extension NutritionAnalysisEngine.Basis {
         case .label:    "Label or barcode"
         case .ownFood:  "My Foods"
         case .estimate: "AI estimate"
-        case .manual:   "Typed in"
+        case .manual:   "Entered manually"
         }
     }
 }

@@ -74657,27 +74657,27 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Per 1000 kcal"
+            "value": "Per 1 000 kcal"
           }
         }
       }
     },
-    "Reference: at least about 12.5 g (NNR). Based on %lld of %lld foods": {
+    "Reference: at least 12.5 g (NNR 2023). Based on %lld of %lld foods.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Referens: minst cirka 12,5 g (NNR). Baserat på %lld av %lld livsmedel"
+            "value": "Referens: minst 12,5 g (NNR 2023). Baserat på %lld av %lld livsmedel."
           }
         }
       }
     },
-    "Reference: at least about 12.5 g (NNR).": {
+    "Reference: at least 12.5 g (NNR 2023).": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Referens: minst cirka 12,5 g (NNR)."
+            "value": "Referens: minst 12,5 g (NNR 2023)."
           }
         }
       }
@@ -74712,12 +74712,12 @@
         }
       }
     },
-    "Typed in": {
+    "Entered manually": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inmatat"
+            "value": "Manuellt inmatat"
           }
         }
       }
@@ -74737,7 +74737,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Med styrketräning planar vinsten ut runt 1,6 g/kg per dag (Morton 2018). Dosen är 0,4 g/kg per måltid (Schoenfeld & Aragon 2018); måltider loggade inom 45 minuter räknas som en."
+            "value": "Med styrketräning ökar muskeltillväxten sällan mer över cirka 1,6 g/kg per dag (Morton 2018). Dosen är 0,4 g/kg per måltid (Schoenfeld & Aragon 2018); måltider loggade inom 45 minuter räknas som en."
           }
         }
       }
