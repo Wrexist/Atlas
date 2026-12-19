@@ -74502,16 +74502,6 @@
         }
       }
     },
-    "Saturated fat is %lld%% of energy · guideline under 10%%": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mättat fett är %lld%% av energin · riktvärde under 10%%"
-          }
-        }
-      }
-    },
     "Based on %lld of %lld foods": {
       "localizations": {
         "sv": {
@@ -74522,12 +74512,42 @@
         }
       }
     },
-    "≈ Unsaturated fat is total fat minus saturated where the label leaves it out.": {
+    "Saturated fat is %@ of energy, guideline under %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "≈ Omättat fett är totalt fett minus mättat där etiketten inte anger det."
+            "value": "Mättat fett är %@ av energin, rekommenderat under %@"
+          }
+        }
+      }
+    },
+    "≈ fat minus saturated where the label leaves it out · %lld of %lld foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ fett minus mättat där etiketten saknar värdet · %lld av %lld livsmedel"
+          }
+        }
+      }
+    },
+    "≈ fat minus saturated where the label leaves it out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ fett minus mättat där etiketten saknar värdet"
+          }
+        }
+      }
+    },
+    "Saturated share of fat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mättad andel av fettet"
           }
         }
       }

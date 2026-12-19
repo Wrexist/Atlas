@@ -3504,6 +3504,9 @@ final class ScreenshotTests: XCTestCase {
             drag(by: midline * 0.5 - fat.frame.midY)
             Thread.sleep(forTimeInterval: 1)
             capture(named: "nutrition-day-\(variant.name)-01-fat")
+            drag(by: -midline * 0.5)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-01b-fat-end")
             let analysis = app.buttons
                 .matching(NSPredicate(format: "label BEGINSWITH 'Nutrition analysis' OR label BEGINSWITH 'Näringsanalys'"))
                 .firstMatch

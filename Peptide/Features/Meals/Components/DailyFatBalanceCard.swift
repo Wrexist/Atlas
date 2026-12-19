@@ -15,53 +15,106 @@ struct DailyFatBalanceCard: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Fat balance").font(AppFont.headline)
-                    row("Saturated fat", swatch: AppColor.textTertiary, value: Self.grams(balance.saturatedG))
-                    row(
-                        "Unsaturated fat", swatch: AppColor.macroFat,
-                        value: (balance.isUnsaturatedEstimate ? "≈ " : "") + Self.grams(balance.unsaturatedG)
+                    DayNutrientRow(title: "Saturated fat", value: Self.grams(balance.saturatedG), swatch: FatSplitBar.saturatedColor)
+                    DayNutrientRow(
+                        title: "Unsaturated fat",
+                        value: (balance.isUnsaturatedEstimate ? "≈ " : "") + Self.grams(balance.unsaturatedG),
+                        swatch: FatSplitBar.unsaturatedColor
                     )
                     FatSplitBar(saturatedG: balance.saturatedG, unsaturatedG: balance.unsaturatedG)
                     if let share = balance.saturatedShareOfEnergy {
-                        Text("Saturated fat is \(Int((share * 100).rounded()))% of energy · guideline under 10%")
-                            .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
-                    }
-                    if balance.isUnsaturatedEstimate {
-                        Text("≈ Unsaturated fat is total fat minus saturated where the label leaves it out.")
-                            .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+                        Text("Saturated fat is \(Self.percent(share)) of energy, guideline under \(Self.percent(FatBalanceEngine.saturatedLimitShare))")
+                            .font(AppFont.caption).foregroundStyle(AppColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if balance.missingFoods > 0 {
-                        Text("Based on \(balance.countedFoods) of \(balance.countedFoods + balance.missingFoods) foods")
-                            .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+                    if let note = Self.note(balance) {
+                        note
+                            .font(AppFont.caption2).foregroundStyle(AppColor.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .accessibilityElement(children: .combine)
         }
     }
 
-    /// A labelled amount with a dot in its colour on the split bar below.
-    private func row(_ title: LocalizedStringKey, swatch: Color, value: String) -> some View {
-        LabeledContent {
-            Text(value).monospacedDigit()
-        } label: {
-            HStack(spacing: Spacing.sm) {
-                Circle().fill(swatch).frame(width: 8, height: 8).accessibilityHidden(true)
-                Text(title)
-            }
+    /// One quiet line on where the numbers come from: the estimate mark
+    /// and how many foods the balance covers.
+    private static func note(_ balance: FatBalanceEngine.Balance) -> Text? {
+        let total = balance.countedFoods + balance.missingFoods
+        switch (balance.isUnsaturatedEstimate, balance.missingFoods > 0) {
+        case (true, true):
+            return Text("≈ fat minus saturated where the label leaves it out · \(balance.countedFoods) of \(total) foods")
+        case (true, false):
+            return Text("≈ fat minus saturated where the label leaves it out")
+        case (false, true):
+            return Text("Based on \(balance.countedFoods) of \(total) foods")
+        case (false, false):
+            return nil
         }
     }
 
     private static func grams(_ value: Double) -> String {
         NutritionFactsEngine.formatted(value, unit: .grams)
     }
+
+    private static func percent(_ share: Double) -> String {
+        share.formatted(.percent.precision(.fractionLength(0)))
+    }
+}
+
+/// A day nutrient's title and amount on one line, stacked at
+/// accessibility sizes so a long title never breaks mid-word. An
+/// optional dot ties the row to a colour on a bar below it.
+struct DayNutrientRow: View {
+    let title: LocalizedStringKey
+    let value: String
+    var swatch: Color?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .callout) private var dot: CGFloat = 8
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    label
+                    amount
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                    label
+                    Spacer(minLength: Spacing.sm)
+                    amount
+                }
+            }
+        }
+        .font(AppFont.callout)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var label: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            if let swatch {
+                Circle().fill(swatch).frame(width: dot, height: dot).accessibilityHidden(true)
+            }
+            Text(title).foregroundStyle(AppColor.textPrimary)
+        }
+    }
+
+    private var amount: some View {
+        Text(value).foregroundStyle(AppColor.textSecondary).monospacedDigit()
+    }
 }
 
 /// Saturated and unsaturated fat as one bar split by their grams: the
-/// saturated part in a quiet neutral, the unsaturated part in the fat
-/// colour. It shows the mix, not a score, so it never reads as a goal.
+/// saturated part in the primary ink, the unsaturated part in the fat
+/// colour, far apart in lightness so the split reads without hue. It
+/// shows the mix, not a score, so it never reads as a goal.
 private struct FatSplitBar: View {
+    static let saturatedColor = AppColor.textPrimary
+    static let unsaturatedColor = AppColor.macroFat
+
     let saturatedG: Double
     let unsaturatedG: Double
 
@@ -74,14 +127,16 @@ private struct FatSplitBar: View {
         GeometryReader { proxy in
             HStack(spacing: 2) {
                 Rectangle()
-                    .fill(AppColor.textTertiary)
+                    .fill(Self.saturatedColor)
                     .frame(width: max(0, (proxy.size.width - 2) * saturatedShare))
                 Rectangle()
-                    .fill(AppColor.macroFat)
+                    .fill(Self.unsaturatedColor)
             }
         }
         .frame(height: 8)
         .clipShape(Capsule())
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Saturated share of fat"))
+        .accessibilityValue(Text(saturatedShare.formatted(.percent.precision(.fractionLength(0)))))
     }
 }
