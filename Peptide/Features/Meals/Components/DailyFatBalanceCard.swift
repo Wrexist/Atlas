@@ -15,11 +15,12 @@ struct DailyFatBalanceCard: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Fat balance").font(AppFont.headline).accessibilityAddTraits(.isHeader)
-                    DayNutrientRow(title: "Saturated fat", value: Self.grams(balance.saturatedG), swatch: FatSplitBar.saturatedColor)
+                    DayNutrientRow(title: "Saturated fat", value: Self.grams(balance.saturatedG), swatch: FatSplitBar.color)
                     DayNutrientRow(
                         title: "Unsaturated fat",
                         value: (balance.isUnsaturatedEstimate ? "≈ " : "") + Self.grams(balance.unsaturatedG),
-                        swatch: FatSplitBar.unsaturatedColor
+                        swatch: FatSplitBar.color,
+                        swatchOutlined: true
                     )
                     FatSplitBar(saturatedG: balance.saturatedG, unsaturatedG: balance.unsaturatedG)
                     if let share = balance.saturatedShareOfEnergy {
@@ -70,6 +71,8 @@ struct DayNutrientRow: View {
     let title: LocalizedStringKey
     let value: String
     var swatch: Color?
+    /// A ring instead of a filled dot, for the outlined part of a split bar.
+    var swatchOutlined = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 8
@@ -96,7 +99,15 @@ struct DayNutrientRow: View {
     private var label: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             if let swatch {
-                Circle().fill(swatch).frame(width: dot, height: dot).accessibilityHidden(true)
+                Group {
+                    if swatchOutlined {
+                        Circle().strokeBorder(swatch, lineWidth: 1.5)
+                    } else {
+                        Circle().fill(swatch)
+                    }
+                }
+                .frame(width: dot, height: dot)
+                .accessibilityHidden(true)
             }
             Text(title).foregroundStyle(AppColor.textPrimary)
         }
@@ -107,16 +118,20 @@ struct DayNutrientRow: View {
     }
 }
 
-/// Saturated and unsaturated fat as one bar split by their grams, in two
-/// filled neutral greys. Each clears 3:1 against the card, so neither
-/// reads as the empty track of a progress bar, and the two sit about
-/// 2.7:1 apart. No hue, so neither part reads as a warning or a goal.
+/// Saturated and unsaturated fat as one bar split by their grams. Both
+/// parts share one neutral grey, so they weigh the same and neither reads
+/// as a warning, a goal or the empty track of a progress bar: saturated
+/// is filled, unsaturated is outlined, matching the filled and ring dots
+/// in the rows above.
 private struct FatSplitBar: View {
-    static let saturatedColor = Color(light: 0x4A4945, dark: 0xB4B4B4)
-    static let unsaturatedColor = Color(light: 0x8E8D88, dark: 0x666666)
+    static let color = AppColor.textSecondary
+    private static let gap: CGFloat = 3
 
     let saturatedG: Double
     let unsaturatedG: Double
+
+    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 8
+    @ScaledMetric(relativeTo: .subheadline) private var stroke: CGFloat = 1.5
 
     private var saturatedShare: Double {
         let total = saturatedG + unsaturatedG
@@ -125,16 +140,15 @@ private struct FatSplitBar: View {
 
     var body: some View {
         GeometryReader { proxy in
-            HStack(spacing: 2) {
-                Rectangle()
-                    .fill(Self.saturatedColor)
-                    .frame(width: max(0, (proxy.size.width - 2) * saturatedShare))
-                Rectangle()
-                    .fill(Self.unsaturatedColor)
+            HStack(spacing: Self.gap) {
+                Capsule()
+                    .fill(Self.color)
+                    .frame(width: max(0, (proxy.size.width - Self.gap) * saturatedShare))
+                Capsule()
+                    .strokeBorder(Self.color, lineWidth: stroke)
             }
         }
-        .frame(height: 8)
-        .clipShape(Capsule())
+        .frame(height: height)
         .accessibilityElement()
         .accessibilityLabel(Text("Saturated share of fat"))
         .accessibilityValue(Text(saturatedShare.formatted(.percent.precision(.fractionLength(0)))))
