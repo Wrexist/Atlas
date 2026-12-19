@@ -186,7 +186,10 @@ final class OpenFoodFactsService: Sendable {
     func fetch(barcode: String) async throws -> ScannedProduct {
         let normalized = try Self.normalize(barcode: barcode)
 
-        if let cached = await cache.read(barcode: normalized, markingUsed: true) {
+        // Entries cached before weights were bounded can hold values such
+        // as 1e30; they are refetched (and re-cached bounded) instead.
+        if let cached = await cache.read(barcode: normalized, markingUsed: true),
+           !Self.hasImplausibleWeights(cached) {
             // Entries cached before the printed `quantity` was read have
             // no package weight; refresh those too so the Package tab
             // shows up on a later scan — once a day, not on every scan.
@@ -418,6 +421,12 @@ final class OpenFoodFactsService: Sendable {
     /// Net weight in grams from OFF's free-text `quantity`: "130 g",
     /// "0,5 kg", "33 cl", "6 x 33 cl". Liquids count a millilitre as a
     /// gram, close enough for drinks.
+    static func hasImplausibleWeights(_ product: ScannedProduct) -> Bool {
+        [product.servingGrams, product.packageGrams].contains { value in
+            value.map { $0.plausiblePackGramsOrNil == nil } ?? false
+        }
+    }
+
     static func packageGrams(fromQuantity text: String) -> Double? {
         guard let pattern = try? NSRegularExpression(
             pattern: #"(?:(\d+)\s*[x×*]\s*)?(\d+(?:[.,]\d+)?)\s*(mg|kg|gr|g|ml|cl|dl|l)\b"#,

@@ -144,8 +144,9 @@ final class WatchSyncServiceTests: XCTestCase {
         var logged = 0
         service.onLogWater = { _, _ in logged += 1 }
 
-        for bad in [-5, 0, .nan, .infinity, 1e12] {
-            service.handleWaterMessage(fluidOunces: bad, issuedAt: nil, messageID: UUID().uuidString)
+        let bad: [Double] = [-5, 0, .nan, .infinity, 1e12]
+        for amount in bad {
+            service.handleWaterMessage(fluidOunces: amount, issuedAt: nil, messageID: UUID().uuidString)
         }
 
         XCTAssertEqual(logged, 0)
