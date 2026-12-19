@@ -145,21 +145,8 @@ final class ScannedProductArtworkTests: XCTestCase {
         XCTAssertEqual(FoodArtwork.match("Nudelsoppa").image, "noodle-soup")
     }
 
-    /// Pictures with a prompt in tools/food-images/prompts.json that still
-    /// wait for a local ComfyUI render. Until then they draw the neutral
-    /// glyph. Rendering one must take it off this list, and a new catalog
-    /// entry can't ship without either its asset or a place here.
-    private static let awaitingRender: Set<String> = [
-        "beans", "cereal", "cinnamon-bun", "cold-cuts", "corn", "cottage-cheese", "cream", "crispbread",
-        "dried-fruit", "energy-balls", "energy-drink", "falafel", "fish-fingers", "fish-roe", "flour", "fries",
-        "grains", "granola-bar", "gratin", "groceries", "hash", "herring", "iced-coffee", "jam", "juice",
-        "kebab", "meatballs", "milkshake", "mince", "mushrooms", "nuggets", "nut-butter", "oat-drink", "onion",
-        "pancakes", "pickles", "pie", "popcorn", "protein-bar", "protein-shake", "salad", "sandwich", "sauce",
-        "seeds", "smoothie", "soup", "sports-drink", "tofu", "tuna", "yogurt"
-    ]
-
-    func test_everyCatalogPicture_isInTheAssetCatalog_orAwaitsItsRender() {
+    func test_everyCatalogPicture_isInTheAssetCatalog() {
         let missing = Set(FoodArtwork.allImages.filter { UIImage(named: "food-" + $0) == nil })
-        XCTAssertEqual(missing, Self.awaitingRender)
+        XCTAssertEqual(missing, [])
     }
 }
