@@ -429,6 +429,29 @@ final class TrainingStorageTests: XCTestCase {
         XCTAssertNil(merged.bestRepsBodyweight)
     }
 
+    func test_loadPersonalRecords_mergesDuplicateSyncedRows() throws {
+        let context = try XCTUnwrap(repo.contextForTesting)
+        context.insert(StoredPersonalRecord(exerciseID: "Squat", bestEstimatedOneRepMaxKg: 120, bestAbsoluteWeightKg: 100))
+        context.insert(StoredPersonalRecord(exerciseID: "Squat", bestEstimatedOneRepMaxKg: 110, bestAbsoluteWeightKg: 105))
+        context.insert(StoredPersonalRecord(exerciseID: "Bench", bestEstimatedOneRepMaxKg: 90, bestAbsoluteWeightKg: 80))
+        try context.save()
+
+        let loaded = repo.loadPersonalRecords()
+
+        XCTAssertEqual(loaded.map(\.exerciseID), ["Bench", "Squat"])
+        XCTAssertEqual(loaded.last?.bestEstimatedOneRepMaxKg, 120)
+        XCTAssertEqual(loaded.last?.bestAbsoluteWeightKg, 105)
+    }
+
+    func test_deleteAll_reportsSuccessAndEmptiesTheStore() throws {
+        let context = try XCTUnwrap(repo.contextForTesting)
+        context.insert(StoredPersonalRecord(exerciseID: "Squat", bestEstimatedOneRepMaxKg: 120))
+        try context.save()
+
+        XCTAssertTrue(repo.deleteAll())
+        XCTAssertTrue(repo.loadPersonalRecords().isEmpty)
+    }
+
     func test_duplicateSyncedPRRows_ingestMergesAndCollapsesRows() throws {
         let context = try XCTUnwrap(repo.contextForTesting)
         context.insert(StoredPersonalRecord(

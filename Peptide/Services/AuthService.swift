@@ -259,7 +259,8 @@ final class AuthService {
                 break
             }
         }
-        deleteAccount()
+        // Rows that survive the erase must not be reported as deleted.
+        guard deleteAccount() else { return .cancelled }
         return revoked ? .deleted : .deletedRevokeManually
     }
 
@@ -320,23 +321,25 @@ final class AuthService {
     /// Removes the Apple ID linkage and erases user-generated content,
     /// without revoking the Apple token — `deleteAccountRevokingApple()`
     /// is the full flow the UI uses.
-    func deleteAccount() {
+    @discardableResult
+    func deleteAccount() -> Bool {
         // Guarded so this entry point stays an *account* action. Guests
         // have no account to delete and erase their data through
         // `deleteAllData()` ("Delete all data" in Settings → Account).
         guard isSignedIn else {
             AppLog.auth.warning("deleteAccount called without an active sign-in; ignored.")
-            return
+            return false
         }
-        eraseAllLocalData()
+        guard eraseAllLocalData() else { return false }
         signOut()
+        return true
     }
 
     /// "Delete all data" — available to every user, guest or signed in.
     /// Same erasure as `deleteAccount()`; a signed-in user is also signed
     /// out so no identity outlives the data it was attached to.
     func deleteAllData() {
-        eraseAllLocalData()
+        guard eraseAllLocalData() else { return }
         if isSignedIn { signOut() }
     }
 
@@ -350,7 +353,8 @@ final class AuthService {
     /// HealthKit samples are deliberately untouched — Health data belongs
     /// to the user's Health app, and deleting it there is theirs to decide
     /// (see docs/DATA_ERASURE_POLICY.md).
-    func eraseAllLocalData() {
+    @discardableResult
+    func eraseAllLocalData() -> Bool {
         let store = DataStore.current
         // Commit (then wipe) any debounced save first: left pending, it
         // would fire after the erase and write the old in-memory state
@@ -359,7 +363,11 @@ final class AuthService {
         // An in-progress workout lives in memory; left alone, its next
         // set edit would persist it straight back into the wiped store.
         WorkoutSessionService.shared.discardWorkout()
-        SwiftDataRepository.shared.deleteAll()
+        guard SwiftDataRepository.shared.deleteAll() else {
+            // Rows survived: don't wipe the rest and claim success.
+            store?.lastError = DataStore.saveFailureMessage
+            return false
+        }
         DeviceLocalData.eraseAll()
         // Outputs built from the erased records: reminders carry protocol
         // names and times, Live Activities and the fasting widget show
@@ -384,6 +392,7 @@ final class AuthService {
         // offered a timezone shift against the erased account's zone.
         UserDefaults.standard.removeObject(forKey: TravelModeLogic.acknowledgedTimezoneKey)
         if let store { resetInMemoryState(of: store) }
+        return true
     }
 
     /// Drops the erased data from memory so no screen keeps showing it and

@@ -720,9 +720,13 @@ final class SwiftDataRepository {
         }
     }
 
-    /// Removes all records. Call in test tearDown only.
-    func deleteAll() {
-        guard let context else { return }
+    /// Removes all records. Returns false when the delete or save failed,
+    /// so "Delete all data" never reports success while rows remain.
+    @discardableResult
+    func deleteAll() -> Bool {
+        // No context because the store could not be opened: its rows are
+        // still on disk, so this is a failure, not "nothing to erase".
+        guard let context else { return !isInoperable }
         do {
             try context.delete(model: StoredProtocol.self)
             try context.delete(model: StoredEntry.self)
@@ -737,8 +741,11 @@ final class SwiftDataRepository {
             summaryStore.deleteAll()
             healthWeightStore.deleteAll()
             mealDraftStore.resetForAccountChange()
+            return true
         } catch {
+            context.rollback()
             AppLog.swiftData.error("deleteAll failed: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 
@@ -1809,8 +1816,13 @@ final class SwiftDataRepository {
     func loadPersonalRecords() -> [PersonalRecord] {
         guard let context else { return [] }
         do {
-            return try context.fetch(FetchDescriptor<StoredPersonalRecord>())
-                .map { $0.toPersonalRecord() }
+            // Two devices can each create a row for the same exercise
+            // before they sync; fold them so backups never carry repeats.
+            var byExercise: [String: PersonalRecord] = [:]
+            for record in try context.fetch(FetchDescriptor<StoredPersonalRecord>()).map({ $0.toPersonalRecord() }) {
+                byExercise[record.exerciseID] = byExercise[record.exerciseID]?.merged(with: record) ?? record
+            }
+            return byExercise.values.sorted { $0.exerciseID < $1.exerciseID }
         } catch {
             AppLog.swiftData.error("Load PRs failed: \(error.localizedDescription, privacy: .public)")
             return []
