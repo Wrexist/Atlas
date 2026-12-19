@@ -1,0 +1,359 @@
+Application, 0x107163df0, pid: 21438, label: 'Winday' <App element pid: 21438>
+  Window (Main), 0x1071a29b0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4390881792.4>
+    Other, 0x10719db60, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4388392624.5>
+      Other, 0x107197fc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4390938432.6>
+        Other, 0x1071a66d0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4388308032.7>
+          Other, 0x10719e380, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4803436032.8>
+            Other, 0x10715c9e0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4391016496.9>
+              Other, 0x10715c5c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4391028048.12>
+                Other, 0x1071a1f30, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4391868416.18>
+                  Other, 0x10715b540, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4391798576.21>
+                    Other, 0x10715b120, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4804128752.24>
+                      Other, 0x10715ad00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4391878080.27>
+                        Other, 0x107196700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392445600.33>
+                          NavigationBar, 0x1071962e0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 21438, elementOrHash.elementID: 4392090032.42>
+                            Other, 0x10719d050, {{124.7, 73.7}, {152.7, 20.7}} <AX element pid: 21438, elementOrHash.elementID: 4398016000.53>
+                              Other, 0x107196b20, {{124.7, 73.7}, {152.7, 20.7}} <AX element pid: 21438, elementOrHash.elementID: 5079376448.59>
+                                StaticText, 0x10715b960, {{124.7, 80.0}, {152.7, 20.3}}, label: 'Good evening, Alex' <AX element pid: 21438, elementOrHash.elementID: 4805159280.64>
+                            Other, 0x1071a55d0, {{338.0, 66.0}, {44.0, 36.0}}, identifier: 'open-profile', label: 'Open profile' <AX element pid: 21438, elementOrHash.elementID: 4398467072.54>
+                              Other, 0x1071a56f0, {{338.0, 66.0}, {44.0, 36.0}} <AX element pid: 21438, elementOrHash.elementID: 4391356896.60>
+                                Button, 0x1071a5810, {{338.0, 62.0}, {44.0, 44.0}}, identifier: 'open-profile', label: 'Open profile' <AX element pid: 21438, elementOrHash.elementID: 4391354336.65>
+                          Other, 0x1071a5930, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392447936.43>
+                            Other, 0x1071a5a50, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4803552016.55>
+                              Other, 0x1071a5b70, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392084464.61>
+                                Other, 0x1071a5c90, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 5079721808.66>
+                                  Other, 0x1071a5db0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4390939664.68>
+                                  ScrollView, 0x1071a5ed0, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4415232000.69>
+                                    Other, 0x1071abf70, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392415936.70>
+                                      Other, 0x1071ac090, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4802852320.74>
+                                      Other, 0x1071ac1b0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391281632.75>
+                                    Other, 0x1071ac2d0, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392415520.71>
+                                      Other, 0x1071ac3f0, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4802952704.76>
+                                        Other, 0x1071ac510, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4391074512.121>
+                                        Other, 0x1071ac630, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4802900288.122>
+                                        Other, 0x1071ac750, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4802872544.123>
+                                          Other, 0x1071ac870, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4802991664.248>
+                                      Other, 0x1071ac990, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391281072.77>
+                                        Image, 0x1071acab0, {{-120.0, 731.0}, {642.3, 286.0}}, identifier: 'AdditionalDimmingOverlay' <AX element pid: 21438, elementOrHash.elementID: 4802919712.124>
+                                        Other, 0x1071acbd0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391282080.125>
+                                          Other, 0x1071accf0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391282736.249>
+                                        Other, 0x1057bafa0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391283632.126>
+                                          Other, 0x1057bab80, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391284272.250>
+                                          Other, 0x1057ba760, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 21438, elementOrHash.elementID: 4391365392.251>
+                                    Other, 0x105774020, {{0.0, 116.0}, {402.2, 3337.3}} <AX element pid: 21438, elementOrHash.elementID: 4392414752.72>
+                                      StaticText, 0x10576f2b0, {{15.8, 121.2}, {242.3, 33.7}}, label: 'Good evening, Alex' <AX element pid: 21438, elementOrHash.elementID: 4805549968.78>
+                                      Button, 0x1057714e0, {{312.8, 116.0}, {73.3, 44.0}}, label: 'Log' <AX element pid: 21438, elementOrHash.elementID: 4804660096.79>
+                                        Image, 0x1071ace10, {{326.8, 131.3}, {13.3, 13.3}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 4391389568.127>
+                                        StaticText, 0x1071acf30, {{346.2, 128.3}, {28.0, 19.3}}, label: 'Log' <AX element pid: 21438, elementOrHash.elementID: 4391379456.128>
+                                      Button, 0x1071ad050, {{15.8, 164.0}, {370.7, 44.0}}, identifier: 'program-day-row', label: 'Choose your start day' <AX element pid: 21438, elementOrHash.elementID: 4805604640.80>
+                                        Image, 0x1071ad170, {{17.8, 179.7}, {11.7, 13.0}}, identifier: 'flag.fill', label: 'Flag' <AX element pid: 21438, elementOrHash.elementID: 4805096464.129>
+                                        StaticText, 0x1070a1210, {{15.8, 164.0}, {370.7, 44.0}}, label: 'Choose your start day' <AX element pid: 21438, elementOrHash.elementID: 4805603104.130>
+                                        Image, 0x10709ad70, {{380.2, 181.3}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 4805603536.131>
+                                      StaticText, 0x107092870, {{16.0, 225.0}, {159.3, 18.0}}, label: 'Saturday, December 19' <AX element pid: 21438, elementOrHash.elementID: 4805605536.81>
+                                      Button, 0x107091e00, {{294.5, 212.0}, {44.0, 44.0}}, identifier: 'chevron.left', label: 'Previous day' <AX element pid: 21438, elementOrHash.elementID: 4805605968.82>
+                                      Button, 0x107093600, {{342.5, 212.0}, {44.0, 44.0}}, identifier: 'chevron.right', label: 'Next day', Disabled <AX element pid: 21438, elementOrHash.elementID: 4805606864.83>
+                                      Other, 0x10709a360, {{15.8, 256.0}, {370.7, 164.7}}, identifier: 'today-now-card' <AX element pid: 21438, elementOrHash.elementID: 4805619984.84>
+                                        Button, 0x10709b0f0, {{31.8, 268.0}, {338.7, 52.0}}, identifier: 'today-now-primary', label: 'Now, 56 g protein left' <AX element pid: 21438, elementOrHash.elementID: 4805612880.132>
+                                          Image, 0x1070a07b0, {{31.3, 271.5}, {45.0, 45.0}}, identifier: 'fish.fill', label: 'fish.fill' <AX element pid: 21438, elementOrHash.elementID: 4805607760.252>
+                                          StaticText, 0x1070a0450, {{87.8, 274.3}, {30.3, 13.3}}, label: 'NOW' <AX element pid: 21438, elementOrHash.elementID: 4805608864.253>
+                                          StaticText, 0x1070a1540, {{87.8, 289.7}, {146.3, 24.0}}, label: '56 g protein left' <AX element pid: 21438, elementOrHash.elementID: 4805609296.254>
+                                          Image, 0x1070a18b0, {{362.8, 288.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 4805610080.255>
+                                        Button, 0x1070a0e90, {{31.8, 320.3}, {338.7, 44.0}}, label: 'Close the day' <AX element pid: 21438, elementOrHash.elementID: 4805615312.133>
+                                          Image, 0x1070a0100, {{46.5, 333.3}, {15.7, 18.3}}, identifier: 'moon.zzz.fill', label: 'Snooze' <AX element pid: 21438, elementOrHash.elementID: 4805613776.256>
+                                          StaticText, 0x10709bee0, {{31.8, 320.3}, {338.7, 44.0}}, label: 'Close the day' <AX element pid: 21438, elementOrHash.elementID: 4805614880.257>
+                                        Button, 0x1070a1c30, {{31.8, 364.7}, {338.7, 44.0}}, label: 'Take Selank' <AX element pid: 21438, elementOrHash.elementID: 4805618416.134>
+                                          Image, 0x10709bb90, {{44.2, 378.3}, {19.3, 16.7}}, identifier: 'pills.fill', label: 'Medicine' <AX element pid: 21438, elementOrHash.elementID: 4805616880.258>
+                                          StaticText, 0x10709b7f0, {{31.8, 364.7}, {338.7, 44.0}}, label: 'Take Selank' <AX element pid: 21438, elementOrHash.elementID: 4805617984.259>
+                                      Other, 0x10709b480, {{15.8, 444.7}, {370.7, 157.3}}, identifier: 'today-hero', label: 'Daily goals', value: 58%, Calories 68%,... <AX element pid: 21438, elementOrHash.elementID: 5079439168.85>
+                                        StaticText, 0x10709c230, {{31.8, 460.7}, {82.7, 13.3}}, label: 'DAILY GOALS' <AX element pid: 21438, elementOrHash.elementID: 4805621088.135>
+                                        Other, 0x10709c5a0, {{52.4, 485.0}, {80.5, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4805621520.136>
+                                        Other, 0x10709c930, {{26.8, 485.0}, {106.0, 106.0}} <AX element pid: 21438, elementOrHash.elementID: 4805621952.137>
+                                        Image, 0x10709ccd0, {{71.8, 511.3}, {16.3, 16.3}}, identifier: 'target', label: 'target' <AX element pid: 21438, elementOrHash.elementID: 4805622384.138>
+                                        StaticText, 0x10709d030, {{61.5, 531.0}, {37.0, 20.0}}, label: '58%' <AX element pid: 21438, elementOrHash.elementID: 4805206960.139>
+                                        StaticText, 0x10709da90, {{66.5, 553.0}, {27.0, 13.3}}, label: 'Total' <AX element pid: 21438, elementOrHash.elementID: 4805623168.140>
+                                        Image, 0x10709de00, {{148.8, 507.0}, {11.0, 14.3}}, identifier: 'flame.fill', label: 'Flame' <AX element pid: 21438, elementOrHash.elementID: 4805484464.141>
+                                        StaticText, 0x10709e160, {{164.8, 506.3}, {52.0, 15.7}}, label: 'Calories' <AX element pid: 21438, elementOrHash.elementID: 4805485920.142>
+                                        StaticText, 0x10709e4d0, {{340.5, 506.3}, {30.0, 15.7}}, label: '68%' <AX element pid: 21438, elementOrHash.elementID: 5079434928.143>
+                                        Image, 0x10709e870, {{148.8, 545.7}, {9.3, 13.3}}, identifier: 'drop.fill', label: 'Water Drop' <AX element pid: 21438, elementOrHash.elementID: 5079435712.144>
+                                        StaticText, 0x10709ebd0, {{163.2, 544.3}, {37.7, 15.7}}, label: 'Water' <AX element pid: 21438, elementOrHash.elementID: 5079437168.145>
+                                        StaticText, 0x10709d730, {{340.5, 544.3}, {30.0, 15.7}}, label: '48%' <AX element pid: 21438, elementOrHash.elementID: 5079437600.146>
+                                        Other, 0x10709d3b0, {{15.8, 444.7}, {370.7, 157.3}} <AX element pid: 21438, elementOrHash.elementID: 5079438384.147>
+                                      StaticText, 0x10709f6b0, {{15.8, 630.0}, {122.5, 26.3}}, label: 'At a glance' <AX element pid: 21438, elementOrHash.elementID: 5079441840.86>
+                                        StaticText, 0x10709fa30, {{28.0, 630.0}, {110.3, 26.3}}, label: 'At a glance' <AX element pid: 21438, elementOrHash.elementID: 5079440624.148>
+                                        Other, 0x1070a2300, {{15.8, 632.0}, {4.0, 22.3}} <AX element pid: 21438, elementOrHash.elementID: 5079441056.149>
+                                      Other, 0x1070a2650, {{15.8, 664.3}, {370.7, 199.7}}, identifier: 'hero-trio', label: 'Today's metrics' <AX element pid: 21438, elementOrHash.elementID: 5079700352.87>
+                                        Button, 0x1070a29c0, {{31.8, 680.3}, {105.0, 131.7}}, label: 'Training days this week, 0 of 3' <AX element pid: 21438, elementOrHash.elementID: 5079444592.150>
+                                          Other, 0x1070a2d20, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 21438, elementOrHash.elementID: 5079443296.260>
+                                          Image, 0x1070a3090, {{73.5, 709.0}, {21.7, 12.3}}, identifier: 'dumbbell.fill', label: 'dumbbell.fill' <AX element pid: 21438, elementOrHash.elementID: 5079443728.261>
+                                          StaticText, 0x1070a33f0, {{68.8, 724.8}, {31.0, 24.0}}, label: '0/3' <AX element pid: 21438, elementOrHash.elementID: 5079444160.262>
+                                          StaticText, 0x1070a3790, {{42.2, 790.3}, {84.3, 15.7}}, label: 'Training days' <AX element pid: 21438, elementOrHash.elementID: 5079478528.263>
+                                        Button, 0x1070a3b00, {{148.8, 680.3}, {104.7, 131.7}}, identifier: 'hero-ring-recovery', label: 'Energy, 45 percent' <AX element pid: 21438, elementOrHash.elementID: 5079465664.151>
+                                          Other, 0x1070a3e80, {{196.7, 675.8}, {57.0, 102.7}} <AX element pid: 21438, elementOrHash.elementID: 5079420336.264>
+                                          Other, 0x1070a41f0, {{148.5, 676.0}, {105.3, 105.0}} <AX element pid: 21438, elementOrHash.elementID: 5079420768.265>
+                                          Image, 0x1070a4560, {{193.2, 708.0}, {16.0, 15.0}}, identifier: 'bolt.heart.fill', label: 'bolt.heart.fill' <AX element pid: 21438, elementOrHash.elementID: 5079421552.266>
+                                          StaticText, 0x1070a48e0, {{179.2, 726.2}, {44.0, 24.0}}, label: '45%' <AX element pid: 21438, elementOrHash.elementID: 5079423008.267>
+                                          StaticText, 0x1070a4c50, {{179.0, 790.3}, {44.3, 15.7}}, label: 'Energy' <AX element pid: 21438, elementOrHash.elementID: 5079463536.268>
+                                        Button, 0x1070a4fc0, {{265.5, 680.3}, {105.0, 131.7}}, identifier: 'hero-ring-sleep', label: 'Sleep, 86 percent' <AX element pid: 21438, elementOrHash.elementID: 5079383632.152>
+                                          Other, 0x1070a5320, {{265.7, 675.8}, {105.0, 105.0}} <AX element pid: 21438, elementOrHash.elementID: 5079378752.269>
+                                          Other, 0x1070a5690, {{265.5, 676.0}, {105.0, 105.0}} <AX element pid: 21438, elementOrHash.elementID: 5079379184.270>
+                                          Image, 0x1070a5a00, {{310.2, 707.3}, {16.3, 16.3}}, identifier: 'moon.fill', label: 'Do Not Disturb' <AX element pid: 21438, elementOrHash.elementID: 5079379616.271>
+                                          StaticText, 0x1070a5d60, {{296.0, 726.8}, {44.0, 24.0}}, label: '86%' <AX element pid: 21438, elementOrHash.elementID: 5079381072.272>
+                                          StaticText, 0x1070a60b0, {{300.2, 790.3}, {35.7, 15.7}}, label: 'Sleep' <AX element pid: 21438, elementOrHash.elementID: 5079381504.273>
+                                        Button, 0x1070a6430, {{31.8, 812.0}, {338.7, 44.0}}, identifier: 'hero-stress', label: 'Stress: 45 min High today' <AX element pid: 21438, elementOrHash.elementID: 5079447232.153>
+                                          Image, 0x1070a6790, {{36.8, 828.3}, {11.0, 11.7}}, identifier: 'waveform.path.ecg', label: 'waveform.path.ecg' <AX element pid: 21438, elementOrHash.elementID: 5079385200.274>
+                                          StaticText, 0x1070a6b30, {{31.8, 827.3}, {338.7, 13.7}}, label: 'Stress: 45 min High today' <AX element pid: 21438, elementOrHash.elementID: 5079445696.275>
+                                          Image, 0x1070a6ec0, {{359.8, 829.3}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 5079446128.276>
+                                        Other, 0x1070a7230, {{15.8, 664.3}, {370.7, 199.7}} <AX element pid: 21438, elementOrHash.elementID: 5079699920.154>
+                                      StaticText, 0x1070a75a0, {{15.8, 888.0}, {370.7, 190.7}}, identifier: 'coaching-card', label: 'COACHING, Recovery is high, You slept 6 h 55 min, 1 h 5 min under your goal. Deep and REM sleep were solid. Breathing rate was above your normal overnight, worth watching if it stays up. Train as planned, but ease off if it feels heavier than usual.' <AX element pid: 21438, elementOrHash.elementID: 5079321232.88>
+                                        Image, 0x1070a7c70, {{31.3, 903.5}, {39.0, 39.0}}, identifier: 'bolt.heart.fill', label: 'bolt.heart.fill' <AX element pid: 21438, elementOrHash.elementID: 5079459904.155>
+                                        StaticText, 0x1070a7fb0, {{81.8, 904.0}, {69.0, 13.3}}, label: 'COACHING' <AX element pid: 21438, elementOrHash.elementID: 5079461008.156>
+                                        StaticText, 0x1070a8320, {{81.8, 921.3}, {124.0, 19.3}}, label: 'Recovery is high' <AX element pid: 21438, elementOrHash.elementID: 5079461440.157>
+                                        StaticText, 0x1070a8670, {{81.8, 944.7}, {288.7, 118.0}}, label: 'You slept 6 h 55 min, 1 h 5 min under your goal. Deep and REM sleep were solid. Breathing rate was above your normal overnight, worth watching if it stays up. Train as planned, but ease off if it feels heavier than usual.' <AX element pid: 21438, elementOrHash.elementID: 5079462224.158>
+                                      StaticText, 0x1070a89d0, {{19.5, 1120.5}, {104.2, 25.8}}, label: 'Overview' <AX element pid: 21438, elementOrHash.elementID: 5079323232.89>
+                                        StaticText, 0x1070a8d60, {{31.3, 1120.5}, {92.4, 25.8}}, label: 'Overview' <AX element pid: 21438, elementOrHash.elementID: 5079321664.159>
+                                        Other, 0x1070a90b0, {{19.5, 1122.5}, {3.9, 21.9}} <AX element pid: 21438, elementOrHash.elementID: 5079322448.160>
+                                      Other, 0x1070a9430, {{19.5, 1154.1}, {362.9, 149.6}} <AX element pid: 21438, elementOrHash.elementID: 5079333728.90>
+                                        Button, 0x1070a9780, {{35.2, 1169.8}, {331.6, 51.6}}, label: 'Minimum day, 5 of 5 days this week. Done today' <AX element pid: 21438, elementOrHash.elementID: 5079327792.161>
+                                          Image, 0x1070a9ae0, {{45.5, 1180.4}, {30.4, 30.4}}, identifier: 'checkmark.circle', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079324688.277>
+                                          StaticText, 0x1070a9e30, {{82.3, 1183.9}, {30.1, 23.5}}, label: '5/5' <AX element pid: 21438, elementOrHash.elementID: 5079325792.278>
+                                          StaticText, 0x1070aa170, {{124.1, 1181.6}, {82.6, 13.1}}, label: 'MINIMUM DAY' <AX element pid: 21438, elementOrHash.elementID: 5079326224.279>
+                                          StaticText, 0x1070aa4e0, {{124.1, 1196.6}, {149.9, 13.1}}, label: 'Done today · 5 of 5 this week' <AX element pid: 21438, elementOrHash.elementID: 5079327008.280>
+                                        Button, 0x1070aa850, {{35.2, 1237.1}, {331.6, 51.0}}, label: 'Total T — 782 ng/dL. Logged 10 days ago' <AX element pid: 21438, elementOrHash.elementID: 5079332160.162>
+                                          Image, 0x1070aaba0, {{56.1, 1254.1}, {17.3, 17.0}}, identifier: 'testtube.2', label: 'testtube.2' <AX element pid: 21438, elementOrHash.elementID: 4805028560.281>
+                                          StaticText, 0x1070aaf00, {{94.0, 1246.3}, {138.2, 17.6}}, label: 'Total T — 782 ng/dL' <AX element pid: 21438, elementOrHash.elementID: 5079328576.282>
+                                          StaticText, 0x1070ab250, {{94.0, 1265.9}, {102.9, 13.1}}, label: 'Logged 10 days ago' <AX element pid: 21438, elementOrHash.elementID: 5079329360.283>
+                                      Button, 0x1070ab5b0, {{19.5, 1330.3}, {362.9, 62.7}}, label: 'Today's training, On the plan today — tap to start' <AX element pid: 21438, elementOrHash.elementID: 5079338256.91>
+                                        Image, 0x1070ab900, {{30.8, 1341.6}, {40.2, 40.2}}, identifier: 'dumbbell.fill', label: 'dumbbell.fill' <AX element pid: 21438, elementOrHash.elementID: 5079334160.163>
+                                        StaticText, 0x1070abc80, {{82.3, 1344.2}, {124.5, 19.9}}, label: 'Today's training' <AX element pid: 21438, elementOrHash.elementID: 5079334592.164>
+                                        StaticText, 0x1070abfe0, {{82.3, 1366.1}, {164.0, 13.1}}, label: 'On the plan today — tap to start' <AX element pid: 21438, elementOrHash.elementID: 5079335024.165>
+                                        Image, 0x1070ac350, {{364.2, 1356.8}, {5.9, 9.8}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 5079335456.166>
+                                      StaticText, 0x1070ac6b0, {{15.8, 1409.7}, {156.5, 26.3}}, label: 'Daily checklist' <AX element pid: 21438, elementOrHash.elementID: 5079340688.92>
+                                        StaticText, 0x1070aca20, {{28.0, 1409.7}, {144.3, 26.3}}, label: 'Daily checklist' <AX element pid: 21438, elementOrHash.elementID: 5079339824.167>
+                                        Other, 0x1070acd80, {{15.8, 1411.7}, {4.0, 22.3}} <AX element pid: 21438, elementOrHash.elementID: 5079340256.168>
+                                      StaticText, 0x1070ad110, {{361.0, 1415.4}, {25.3, 19.3}}, label: '2 of 7 done' <AX element pid: 21438, elementOrHash.elementID: 5079341792.93>
+                                      Button, 0x1070ad4a0, {{31.8, 1464.0}, {338.7, 60.0}}, label: 'Weigh-in, 172.7 lb', value: Done <AX element pid: 21438, elementOrHash.elementID: 4805590528.94>
+                                        Image, 0x1070ad810, {{31.8, 1472.0}, {44.0, 44.0}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079342896.169>
+                                        StaticText, 0x1070adb60, {{87.8, 1477.3}, {64.3, 18.0}}, label: 'Weigh-in' <AX element pid: 21438, elementOrHash.elementID: 5079344000.170>
+                                        StaticText, 0x1070adf00, {{87.8, 1497.3}, {40.3, 13.3}}, label: '172.7 lb' <AX element pid: 21438, elementOrHash.elementID: 5079344432.171>
+                                      Button, 0x1070ae260, {{32.2, 1524.3}, {338.3, 60.0}}, label: 'Meals, 2 of 3 logged', value: Not done <AX element pid: 21438, elementOrHash.elementID: 4391084528.95>
+                                        Image, 0x1070ae5e0, {{32.2, 1532.3}, {44.2, 44.2}}, identifier: 'fork.knife', label: 'Food' <AX element pid: 21438, elementOrHash.elementID: 5079347488.172>
+                                        StaticText, 0x1070ae950, {{88.2, 1537.7}, {42.3, 18.0}}, label: 'Meals' <AX element pid: 21438, elementOrHash.elementID: 5079348592.173>
+                                        StaticText, 0x1070aecb0, {{88.2, 1557.7}, {70.0, 13.3}}, label: '2 of 3 logged' <AX element pid: 21438, elementOrHash.elementID: 5079349024.174>
+                                        Image, 0x1070af030, {{364.2, 1549.7}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 5079349456.175>
+                                      Button, 0x1070af380, {{31.8, 1584.7}, {338.7, 60.0}}, label: 'Water, 48 oz of 100 oz, +8 oz', value: Not done <AX element pid: 21438, elementOrHash.elementID: 4805081872.96>
+                                        Image, 0x1070af6e0, {{31.8, 1592.7}, {44.2, 44.0}}, identifier: 'drop.fill', label: 'Water Drop' <AX element pid: 21438, elementOrHash.elementID: 5079496544.176>
+                                        StaticText, 0x1070afa40, {{87.8, 1598.0}, {42.7, 18.0}}, label: 'Water' <AX element pid: 21438, elementOrHash.elementID: 5079497648.177>
+                                        StaticText, 0x1070afdb0, {{87.8, 1618.0}, {81.7, 13.3}}, label: '48 oz of 100 oz' <AX element pid: 21438, elementOrHash.elementID: 5079498080.178>
+                                        StaticText, 0x1070b0120, {{326.5, 1607.0}, {35.7, 15.7}}, label: '+8 oz' <AX element pid: 21438, elementOrHash.elementID: 5079498512.179>
+                                      StaticText, 0x1070b0480, {{32.0, 1668.4}, {92.3, 13.3}}, label: 'SUPPLEMENTS' <AX element pid: 21438, elementOrHash.elementID: 5079501888.97>
+                                      Button, 0x1070b07f0, {{313.5, 1653.0}, {57.0, 44.0}}, label: 'Manage' <AX element pid: 21438, elementOrHash.elementID: 5079502320.98>
+                                      Button, 0x1070b0b80, {{31.8, 1697.0}, {338.7, 60.0}}, label: 'Creatine, 5 g · 8:30 AM with breakfast', value: Taken <AX element pid: 21438, elementOrHash.elementID: 5079508256.99>
+                                        Image, 0x1070b0f00, {{31.8, 1705.0}, {44.0, 44.0}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079502752.180>
+                                        StaticText, 0x1070b1270, {{87.8, 1710.3}, {60.7, 18.0}}, label: 'Creatine' <AX element pid: 21438, elementOrHash.elementID: 5079504560.181>
+                                        StaticText, 0x1070b15d0, {{87.8, 1730.3}, {147.3, 13.3}}, label: '5 g · 8:30 AM with breakfast' <AX element pid: 21438, elementOrHash.elementID: 5079583104.182>
+                                      Button, 0x1070b1960, {{31.8, 1757.3}, {338.7, 60.0}}, label: 'Vitamin D, 25 µg (1,000 IU) · 12:30 PM with lunch', value: Not taken <AX element pid: 21438, elementOrHash.elementID: 5079512464.100>
+                                        Image, 0x1070b1cb0, {{31.8, 1765.3}, {44.0, 44.0}}, identifier: 'sun.max.fill', label: 'Brightness Higher' <AX element pid: 21438, elementOrHash.elementID: 5079509152.183>
+                                        StaticText, 0x1070b2020, {{87.8, 1770.7}, {69.3, 18.0}}, label: 'Vitamin D' <AX element pid: 21438, elementOrHash.elementID: 5079510256.184>
+                                        StaticText, 0x1070b2390, {{87.8, 1790.7}, {199.3, 13.3}}, label: '25 µg (1,000 IU) · 12:30 PM with lunch' <AX element pid: 21438, elementOrHash.elementID: 5079510688.185>
+                                      Button, 0x1070b2700, {{31.8, 1817.7}, {338.7, 60.0}}, label: 'Omega-3, 1 g · 12:30 PM with lunch', value: Not taken <AX element pid: 21438, elementOrHash.elementID: 5079516672.101>
+                                        Image, 0x1070b2a80, {{31.8, 1825.7}, {44.0, 44.0}}, identifier: 'fish.fill', label: 'fish.fill' <AX element pid: 21438, elementOrHash.elementID: 5079513360.186>
+                                        StaticText, 0x1070b2dc0, {{87.8, 1831.0}, {68.0, 18.0}}, label: 'Omega-3' <AX element pid: 21438, elementOrHash.elementID: 5079514464.187>
+                                        StaticText, 0x1070b3110, {{87.8, 1851.0}, {129.3, 13.3}}, label: '1 g · 12:30 PM with lunch' <AX element pid: 21438, elementOrHash.elementID: 5079514896.188>
+                                      Button, 0x1070b3480, {{31.8, 1878.0}, {338.7, 60.0}}, label: 'Magnesium, 300 mg', value: Not taken <AX element pid: 21438, elementOrHash.elementID: 5079520880.102>
+                                        Image, 0x1070b37e0, {{31.8, 1886.0}, {44.0, 44.0}}, identifier: 'moon.zzz.fill', label: 'Snooze' <AX element pid: 21438, elementOrHash.elementID: 5079517568.189>
+                                        StaticText, 0x1070b3b50, {{87.8, 1891.3}, {82.7, 18.0}}, label: 'Magnesium' <AX element pid: 21438, elementOrHash.elementID: 5079518672.190>
+                                        StaticText, 0x1070b3ed0, {{87.8, 1911.3}, {40.7, 13.3}}, label: '300 mg' <AX element pid: 21438, elementOrHash.elementID: 5079519104.191>
+                                      Button, 0x1070b4230, {{31.8, 1994.0}, {338.7, 48.7}}, label: 'Start a daily habit, Small wins, every day. Watch your streak — and your Winday Score — climb.', Selected <AX element pid: 21438, elementOrHash.elementID: 4805092592.103>
+                                        Image, 0x1070b4590, {{42.5, 2009.0}, {18.7, 18.7}}, identifier: 'checkmark.seal.fill', label: 'Verified', Selected <AX element pid: 21438, elementOrHash.elementID: 5079521776.192>
+                                        StaticText, 0x1070b48f0, {{83.8, 1994.0}, {139.3, 20.3}}, label: 'Start a daily habit' <AX element pid: 21438, elementOrHash.elementID: 5079522208.193>
+                                        StaticText, 0x1070b4c40, {{83.8, 2016.3}, {226.7, 26.3}}, label: 'Small wins, every day. Watch your streak — and your Winday Score — climb.' <AX element pid: 21438, elementOrHash.elementID: 5079522640.194>
+                                        Image, 0x1070b4fd0, {{344.5, 2006.3}, {24.0, 24.0}}, identifier: 'plus.circle.fill', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079523424.195>
+                                      StaticText, 0x1070b5350, {{31.8, 2054.7}, {88.7, 13.3}}, label: 'QUICK START' <AX element pid: 21438, elementOrHash.elementID: 5079527824.104>
+                                      ScrollView, 0x1070b59f0, {{15.7, 2072.0}, {370.3, 44.0}} <AX element pid: 21438, elementOrHash.elementID: 4415180800.105>
+                                        Other, 0x1070b5d40, {{31.7, 2072.0}, {714.3, 44.0}} <AX element pid: 21438, elementOrHash.elementID: 4392403440.196>
+                                          Button, 0x1070b60b0, {{31.8, 2072.0}, {124.7, 44.0}}, label: 'Add habit: Drink water' <AX element pid: 21438, elementOrHash.elementID: 4805488368.284>
+                                            Image, 0x1070b6400, {{44.8, 2088.3}, {7.7, 11.3}}, identifier: 'drop.fill', label: 'Water Drop' <AX element pid: 21438, elementOrHash.elementID: 5079528256.342>
+                                            StaticText, 0x1070b6740, {{31.8, 2072.0}, {124.7, 44.0}}, label: 'Drink water' <AX element pid: 21438, elementOrHash.elementID: 5079529360.343>
+                                            Image, 0x1070b6a90, {{134.2, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079529792.344>
+                                          Button, 0x1070b6df0, {{164.5, 2072.0}, {131.7, 44.0}}, label: 'Add habit: 10-min walk' <AX element pid: 21438, elementOrHash.elementID: 4805487904.285>
+                                            Image, 0x1070b7170, {{177.8, 2087.7}, {10.7, 13.0}}, identifier: 'shoeprints.fill', label: 'shoeprints.fill' <AX element pid: 21438, elementOrHash.elementID: 5079532496.345>
+                                            StaticText, 0x1070b7500, {{164.5, 2072.0}, {131.7, 44.0}}, label: '10-min walk' <AX element pid: 21438, elementOrHash.elementID: 5079533600.346>
+                                            Image, 0x1070b7850, {{273.8, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079534032.347>
+                                          Button, 0x1070b8360, {{304.2, 2072.0}, {90.3, 44.0}}, label: 'Add habit: Read' <AX element pid: 21438, elementOrHash.elementID: 4805192608.286>
+                                            Image, 0x1070b86e0, {{317.5, 2089.0}, {12.7, 10.0}}, identifier: 'book.fill', label: 'Bookmark' <AX element pid: 21438, elementOrHash.elementID: 5079536736.348>
+                                            StaticText, 0x1070b8a50, {{304.2, 2072.0}, {90.3, 44.0}}, label: 'Read' <AX element pid: 21438, elementOrHash.elementID: 5079537840.349>
+                                            Image, 0x1057725c0, {{372.2, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079538272.350>
+                                          Button, 0x105776270, {{402.5, 2072.0}, {101.7, 44.0}}, label: 'Add habit: Stretch' <AX element pid: 21438, elementOrHash.elementID: 4805095152.287>
+                                            Image, 0x105774d20, {{415.8, 2087.3}, {9.7, 13.3}}, identifier: 'figure.cooldown', label: 'figure.cooldown' <AX element pid: 21438, elementOrHash.elementID: 5079540976.351>
+                                            StaticText, 0x10576cfc0, {{402.5, 2072.0}, {101.7, 44.0}}, label: 'Stretch' <AX element pid: 21438, elementOrHash.elementID: 5079542080.352>
+                                            Image, 0x1070b8db0, {{481.8, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079542512.353>
+                                          Button, 0x1070b9120, {{512.2, 2072.0}, {112.7, 44.0}}, label: 'Add habit: Meditate' <AX element pid: 21438, elementOrHash.elementID: 4805094368.288>
+                                            Image, 0x1070b9490, {{525.2, 2089.0}, {12.0, 10.3}}, identifier: 'leaf.fill', label: 'Leaf' <AX element pid: 21438, elementOrHash.elementID: 5079545216.354>
+                                            StaticText, 0x1070b9810, {{512.2, 2072.0}, {112.7, 44.0}}, label: 'Meditate' <AX element pid: 21438, elementOrHash.elementID: 5079546320.355>
+                                            Image, 0x1070b9b90, {{602.5, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079546752.356>
+                                          Button, 0x1070b9ee0, {{632.8, 2072.0}, {113.3, 44.0}}, label: 'Add habit: Vitamins' <AX element pid: 21438, elementOrHash.elementID: 4805093904.289>
+                                            Image, 0x1070ba250, {{645.8, 2088.3}, {13.3, 11.3}}, identifier: 'pills.fill', label: 'Medicine' <AX element pid: 21438, elementOrHash.elementID: 5079549456.357>
+                                            StaticText, 0x1070ba5a0, {{632.8, 2072.0}, {113.3, 44.0}}, label: 'Vitamins' <AX element pid: 21438, elementOrHash.elementID: 5079550560.358>
+                                            Image, 0x1070ba940, {{723.8, 2089.7}, {9.0, 9.0}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079550992.359>
+                                      Button, 0x1070bac90, {{19.5, 2168.4}, {363.3, 43.1}}, label: 'Check-in done. Show.', value: Energy 5, mood 5 <AX element pid: 21438, elementOrHash.elementID: 5079560816.106>
+                                        Button, 0x1071ad290, {{19.5, 2168.4}, {363.3, 43.1}}, label: 'Check-in done, Energy 5, mood 5', Selected <AX element pid: 21438, elementOrHash.elementID: 4805581600.197>
+                                          Image, 0x1071ad3b0, {{32.6, 2182.2}, {16.0, 16.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079554448.290>
+                                          StaticText, 0x1071ad4d0, {{57.8, 2181.2}, {101.9, 17.6}}, label: 'Check-in done' <AX element pid: 21438, elementOrHash.elementID: 5079554880.291>
+                                          StaticText, 0x1071ad5f0, {{167.5, 2181.2}, {118.9, 17.6}}, label: 'Energy 5, mood 5' <AX element pid: 21438, elementOrHash.elementID: 5079555312.292>
+                                          Image, 0x1070bafe0, {{358.0, 2186.7}, {11.4, 6.5}}, identifier: 'chevron.down', label: 'Go Down' <AX element pid: 21438, elementOrHash.elementID: 5079556096.293>
+                                      StaticText, 0x1070bb340, {{19.5, 2241.7}, {137.9, 25.8}}, label: 'Today's wins' <AX element pid: 21438, elementOrHash.elementID: 5079562784.107>
+                                        StaticText, 0x1070bb6a0, {{31.3, 2241.7}, {126.1, 25.8}}, label: 'Today's wins' <AX element pid: 21438, elementOrHash.elementID: 5079561920.198>
+                                        Other, 0x1070bba10, {{19.5, 2243.6}, {3.9, 21.9}} <AX element pid: 21438, elementOrHash.elementID: 5079562352.199>
+                                      Other, 0x1070bbd50, {{19.5, 2275.3}, {362.9, 134.3}}, identifier: 'wins-card' <AX element pid: 21438, elementOrHash.elementID: 5079573088.108>
+                                        StaticText, 0x1070bc0a0, {{39.8, 2291.9}, {175.4, 17.6}}, label: 'Logged your first meal' <AX element pid: 21438, elementOrHash.elementID: 5079566096.200>
+                                          Image, 0x1070bc440, {{39.8, 2292.0}, {15.4, 15.4}}, identifier: 'square.and.pencil', label: 'Compose' <AX element pid: 21438, elementOrHash.elementID: 5079563888.294>
+                                          StaticText, 0x1070bc7b0, {{39.8, 2291.9}, {175.4, 17.6}}, label: 'Logged your first meal' <AX element pid: 21438, elementOrHash.elementID: 5079564992.295>
+                                        Button, 0x1071ad710, {{35.2, 2321.4}, {97.7, 17.6}}, identifier: 'wins-add', label: 'Add a win' <AX element pid: 21438, elementOrHash.elementID: 5079568416.201>
+                                          Image, 0x1071ad830, {{39.8, 2324.0}, {12.4, 12.4}}, identifier: 'plus', label: 'Add' <AX element pid: 21438, elementOrHash.elementID: 5079566528.296>
+                                          StaticText, 0x1071ad950, {{35.2, 2321.4}, {97.7, 17.6}}, label: 'Add a win' <AX element pid: 21438, elementOrHash.elementID: 5079567984.297>
+                                        Button, 0x1071ada70, {{35.2, 2350.8}, {331.6, 43.1}}, identifier: 'wins-close-day', label: 'Close the day' <AX element pid: 21438, elementOrHash.elementID: 5079571520.202>
+                                          Image, 0x1071adb90, {{143.3, 2364.2}, {15.0, 16.0}}, identifier: 'moon.stars', label: 'Clear Night' <AX element pid: 21438, elementOrHash.elementID: 5079569984.298>
+                                          StaticText, 0x1071adcb0, {{35.2, 2350.8}, {331.6, 43.1}}, label: 'Close the day' <AX element pid: 21438, elementOrHash.elementID: 5079571088.299>
+                                      Button, 0x1071addd0, {{19.9, 2436.4}, {362.9, 105.8}}, identifier: 'atlas-score', label: 'Winday Score: level 11, Silver tier, 1,240 points. 33 to the next level.' <AX element pid: 21438, elementOrHash.elementID: 5079482064.109>
+                                        Other, 0x1071adef0, {{31.6, 2448.2}, {82.3, 82.3}} <AX element pid: 21438, elementOrHash.elementID: 5079574192.203>
+                                        Other, 0x1071ae010, {{31.6, 2448.2}, {82.3, 82.3}} <AX element pid: 21438, elementOrHash.elementID: 5079574624.204>
+                                        Image, 0x1071ae130, {{67.6, 2467.8}, {10.8, 12.7}}, identifier: 'shield.lefthalf.filled', label: 'shield.lefthalf.filled' <AX element pid: 21438, elementOrHash.elementID: 5079575408.205>
+                                        StaticText, 0x1071ae250, {{65.1, 2483.5}, {15.7, 14.0}}, label: '11' <AX element pid: 21438, elementOrHash.elementID: 5079576864.206>
+                                        StaticText, 0x1070bcb00, {{59.2, 2499.5}, {27.4, 12.7}}, label: 'Level' <AX element pid: 21438, elementOrHash.elementID: 5079577296.207>
+                                        StaticText, 0x1071ae370, {{125.7, 2463.2}, {107.8, 19.9}}, label: 'Winday Score' <AX element pid: 21438, elementOrHash.elementID: 5079578080.208>
+                                        StaticText, 0x1071ae490, {{249.2, 2465.5}, {35.0, 15.4}}, label: 'Silver' <AX element pid: 21438, elementOrHash.elementID: 5079578864.209>
+                                        StaticText, 0x1071ae5b0, {{125.7, 2488.7}, {60.4, 15.4}}, label: '1,240 pts' <AX element pid: 21438, elementOrHash.elementID: 5079579648.210>
+                                        StaticText, 0x1071ae6d0, {{125.7, 2506.0}, {130.7, 13.1}}, label: '+45 today · 33 to level 12' <AX element pid: 21438, elementOrHash.elementID: 5079580432.211>
+                                        Image, 0x1071ae7f0, {{360.9, 2484.8}, {5.6, 9.5}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 21438, elementOrHash.elementID: 5079581216.212>
+                                        Other, 0x1071ae910, {{19.9, 2436.4}, {362.9, 105.8}} <AX element pid: 21438, elementOrHash.elementID: 5079582000.213>
+                                      StaticText, 0x1071aea30, {{19.5, 2573.5}, {97.0, 25.8}}, label: 'Your day' <AX element pid: 21438, elementOrHash.elementID: 5079484064.110>
+                                        StaticText, 0x1071aeb50, {{31.3, 2573.5}, {85.3, 25.8}}, label: 'Your day' <AX element pid: 21438, elementOrHash.elementID: 5079482496.214>
+                                        Other, 0x1071aec70, {{19.5, 2575.4}, {3.9, 21.9}} <AX element pid: 21438, elementOrHash.elementID: 5079483280.215>
+                                      Button, 0x1071aed90, {{35.2, 2615.0}, {331.6, 41.2}}, label: '7:00 AM, Oats + whey + berries, 540 kcal · 42 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079488304.111>
+                                        Image, 0x1071aeeb0, {{41.1, 2623.1}, {13.7, 9.1}}, identifier: 'sun.horizon.fill', label: 'sun.horizon.fill' <AX element pid: 21438, elementOrHash.elementID: 5079485520.216>
+                                        StaticText, 0x1071aefd0, {{68.5, 2622.8}, {44.1, 13.1}}, label: '7:00 AM' <AX element pid: 21438, elementOrHash.elementID: 5079485952.217>
+                                        StaticText, 0x1071af0f0, {{116.6, 2618.9}, {153.2, 17.6}}, label: 'Oats + whey + berries' <AX element pid: 21438, elementOrHash.elementID: 5079486736.218>
+                                        StaticText, 0x1071af210, {{68.5, 2638.5}, {116.6, 13.1}}, label: '540 kcal · 42 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079487520.219>
+                                      Button, 0x1071af330, {{35.2, 2656.1}, {331.6, 41.2}}, label: '1:00 PM, Chicken rice bowl, 720 kcal · 52 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079491872.112>
+                                        Image, 0x1071af450, {{41.8, 2662.6}, {12.4, 12.4}}, identifier: 'sun.max.fill', label: 'Brightness Higher' <AX element pid: 21438, elementOrHash.elementID: 5079488736.220>
+                                        StaticText, 0x1071af570, {{68.5, 2664.0}, {43.4, 13.1}}, label: '1:00 PM' <AX element pid: 21438, elementOrHash.elementID: 5079489520.221>
+                                        StaticText, 0x1071af690, {{115.9, 2660.0}, {123.5, 17.6}}, label: 'Chicken rice bowl' <AX element pid: 21438, elementOrHash.elementID: 5079490304.222>
+                                        StaticText, 0x1057bb3c0, {{68.5, 2679.6}, {115.3, 13.1}}, label: '720 kcal · 52 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079491088.223>
+                                      Button, 0x1070bce80, {{35.2, 2697.3}, {331.6, 41.2}}, label: '4:00 PM, Greek yogurt + honey, 360 kcal · 30 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079400624.113>
+                                        Image, 0x1070bd1f0, {{42.1, 2704.8}, {12.1, 10.5}}, identifier: 'leaf.fill', label: 'Leaf' <AX element pid: 21438, elementOrHash.elementID: 5079492304.224>
+                                        StaticText, 0x1070bd550, {{68.5, 2705.1}, {43.4, 13.1}}, label: '4:00 PM' <AX element pid: 21438, elementOrHash.elementID: 5079398272.225>
+                                        StaticText, 0x1070bd8d0, {{115.9, 2701.2}, {151.2, 17.6}}, label: 'Greek yogurt + honey' <AX element pid: 21438, elementOrHash.elementID: 5079399056.226>
+                                        StaticText, 0x1070bdc40, {{68.5, 2720.8}, {116.6, 13.1}}, label: '360 kcal · 30 g protein' <AX element pid: 21438, elementOrHash.elementID: 5079399840.227>
+                                      Button, 0x1070bec80, {{35.2, 2738.4}, {331.6, 40.5}}, label: '11:14 PM, Daily check-in, 4.8 / 5 across energy, sleep, recovery, mood, focus' <AX element pid: 21438, elementOrHash.elementID: 5079404192.114>
+                                        Image, 0x1070beff0, {{43.1, 2746.3}, {10.1, 10.1}}, identifier: 'heart.text.square.fill', label: 'heart.text.square.fill' <AX element pid: 21438, elementOrHash.elementID: 5079401056.228>
+                                        StaticText, 0x1070bf360, {{68.5, 2746.3}, {50.6, 13.1}}, label: '11:14 PM' <AX element pid: 21438, elementOrHash.elementID: 5079401840.229>
+                                        StaticText, 0x1070bf6e0, {{123.1, 2742.4}, {99.3, 17.6}}, label: 'Daily check-in' <AX element pid: 21438, elementOrHash.elementID: 5079402624.230>
+                                        StaticText, 0x1070c0900, {{68.5, 2762.0}, {261.7, 13.1}}, label: '4.8 / 5 across energy, sleep, recovery, mood, focus' <AX element pid: 21438, elementOrHash.elementID: 5079403408.231>
+                                      Other, 0x1070c0c90, {{19.5, 2819.1}, {362.9, 214.0}}, identifier: 'health-monitor' <AX element pid: 21438, elementOrHash.elementID: 5079368448.115>
+                                        StaticText, 0x1070c1010, {{19.5, 2819.1}, {157.1, 25.8}}, label: 'Health monitor' <AX element pid: 21438, elementOrHash.elementID: 5079406736.232>
+                                          StaticText, 0x1070c13a0, {{31.3, 2819.1}, {145.4, 25.8}}, label: 'Health monitor' <AX element pid: 21438, elementOrHash.elementID: 5079405168.300>
+                                          Other, 0x1057bb4e0, {{19.5, 2821.1}, {3.9, 21.9}} <AX element pid: 21438, elementOrHash.elementID: 5079405952.301>
+                                        StaticText, 0x1057bb600, {{19.5, 2852.8}, {177.7, 86.2}}, label: 'HRV, 61, milliseconds, Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079450400.233>
+                                          Image, 0x1057bbd30, {{32.3, 2865.5}, {10.8, 11.4}}, identifier: 'waveform.path.ecg', label: 'waveform.path.ecg' <AX element pid: 21438, elementOrHash.elementID: 5079408192.302>
+                                          StaticText, 0x1057bbe50, {{48.0, 2864.7}, {23.2, 13.1}}, label: 'HRV' <AX element pid: 21438, elementOrHash.elementID: 5079408624.303>
+                                          StaticText, 0x1057bbf70, {{31.3, 2881.9}, {24.5, 23.5}}, label: '61' <AX element pid: 21438, elementOrHash.elementID: 5079409408.304>
+                                          StaticText, 0x1057bc090, {{57.8, 2890.4}, {16.0, 13.1}}, label: 'milliseconds' <AX element pid: 21438, elementOrHash.elementID: 5079410192.305>
+                                          Image, 0x1057bc1b0, {{32.3, 2910.3}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079411648.306>
+                                          StaticText, 0x1057bc2d0, {{48.3, 2909.3}, {38.9, 13.1}}, label: 'Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079449184.307>
+                                          Other, 0x1057bc3f0, {{173.7, 2864.6}, {9.8, 62.7}} <AX element pid: 21438, elementOrHash.elementID: 5079449616.308>
+                                        StaticText, 0x1057bc510, {{205.1, 2852.8}, {177.4, 86.2}}, label: 'RHR, 52, beats per minute, Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079352096.234>
+                                          Image, 0x1057bc630, {{218.2, 2866.2}, {10.8, 10.1}}, identifier: 'heart.fill', label: 'Love' <AX element pid: 21438, elementOrHash.elementID: 5079451648.309>
+                                          StaticText, 0x1057bc750, {{234.0, 2864.6}, {23.2, 13.1}}, label: 'RHR' <AX element pid: 21438, elementOrHash.elementID: 5079452432.310>
+                                          StaticText, 0x1057bc870, {{216.7, 2881.5}, {24.5, 23.5}}, label: '52' <AX element pid: 21438, elementOrHash.elementID: 5079453216.311>
+                                          StaticText, 0x1057bc990, {{243.1, 2890.0}, {23.8, 13.1}}, label: 'beats per minute' <AX element pid: 21438, elementOrHash.elementID: 5079454000.312>
+                                          Image, 0x1057bcab0, {{217.8, 2910.0}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079455456.313>
+                                          StaticText, 0x1057bcbd0, {{233.7, 2909.0}, {38.9, 13.1}}, label: 'Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079351232.314>
+                                          Other, 0x1057b7230, {{358.9, 2864.6}, {9.8, 62.7}} <AX element pid: 21438, elementOrHash.elementID: 5079351664.315>
+                                        StaticText, 0x1057b7350, {{19.5, 2946.9}, {177.7, 86.2}}, label: 'Sleep, 7.4, hours, Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079359824.235>
+                                          Image, 0x1057b7470, {{32.6, 2960.3}, {13.7, 9.5}}, identifier: 'bed.double.fill', label: 'Bedtime' <AX element pid: 21438, elementOrHash.elementID: 5079353344.316>
+                                          StaticText, 0x1057c4d10, {{51.6, 2958.6}, {30.1, 13.1}}, label: 'Sleep' <AX element pid: 21438, elementOrHash.elementID: 5079354128.317>
+                                          StaticText, 0x1057c4e30, {{31.3, 2975.6}, {29.7, 23.5}}, label: '7.4' <AX element pid: 21438, elementOrHash.elementID: 5079354912.318>
+                                          StaticText, 0x1057c4f50, {{63.0, 2984.1}, {6.9, 13.1}}, label: 'hours' <AX element pid: 21438, elementOrHash.elementID: 5079356048.319>
+                                          Image, 0x1057c5070, {{32.3, 3004.0}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079357504.320>
+                                          StaticText, 0x1057c5190, {{48.3, 3003.1}, {38.9, 13.1}}, label: 'Within your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079358608.321>
+                                          Other, 0x1057c52b0, {{173.7, 2958.6}, {9.8, 62.7}} <AX element pid: 21438, elementOrHash.elementID: 5079359040.322>
+                                        StaticText, 0x1057c53d0, {{205.1, 2946.9}, {177.4, 86.2}}, label: 'Breathing rate, 15.9, breaths per minute, Above your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079367200.236>
+                                          Image, 0x1057c54f0, {{217.8, 2959.9}, {15.4, 10.5}}, identifier: 'lungs.fill', label: 'lungs.fill' <AX element pid: 21438, elementOrHash.elementID: 5079361072.323>
+                                          StaticText, 0x1057c5610, {{237.9, 2958.6}, {76.4, 13.1}}, label: 'Breathing rate' <AX element pid: 21438, elementOrHash.elementID: 5079361856.324>
+                                          StaticText, 0x1057c5730, {{216.7, 2975.6}, {41.8, 23.5}}, label: '15.9' <AX element pid: 21438, elementOrHash.elementID: 5079362640.325>
+                                          StaticText, 0x1057c5850, {{260.5, 2984.1}, {34.3, 13.1}}, label: 'breaths per minute' <AX element pid: 21438, elementOrHash.elementID: 5079363424.326>
+                                          Image, 0x1057c5970, {{217.8, 3004.0}, {11.1, 11.1}}, identifier: 'arrow.up.circle.fill', label: 'Arrow Up Circle' <AX element pid: 21438, elementOrHash.elementID: 5079364880.327>
+                                          StaticText, 0x1057c5a90, {{233.7, 3003.1}, {35.9, 13.1}}, label: 'Above your usual range' <AX element pid: 21438, elementOrHash.elementID: 5079365984.328>
+                                          Other, 0x1057c5bb0, {{358.9, 2958.6}, {9.8, 62.7}} <AX element pid: 21438, elementOrHash.elementID: 5079366416.329>
+                                      StaticText, 0x1057c5cd0, {{15.8, 3057.6}, {155.2, 26.3}}, label: 'Today's doses' <AX element pid: 21438, elementOrHash.elementID: 5079371120.116>
+                                        StaticText, 0x1057c5df0, {{28.0, 3057.6}, {143.0, 26.3}}, label: 'Today's doses' <AX element pid: 21438, elementOrHash.elementID: 5079369904.237>
+                                        Other, 0x1057c5f10, {{15.8, 3059.7}, {4.0, 22.3}} <AX element pid: 21438, elementOrHash.elementID: 5079370336.238>
+                                      Button, 0x1057c6030, {{329.5, 3051.3}, {57.0, 44.0}}, label: 'Manage protocols' <AX element pid: 21438, elementOrHash.elementID: 5079372576.117>
+                                      Other, 0x1057c6150, {{15.8, 3103.3}, {370.7, 242.0}}, identifier: 'daily-plan' <AX element pid: 21438, elementOrHash.elementID: 5079716848.118>
+                                        StaticText, 0x1057c6270, {{32.0, 3119.3}, {291.0, 20.3}}, label: 'Selank from 6:00 PM isn't logged yet' <AX element pid: 21438, elementOrHash.elementID: 5079373472.239>
+                                        StaticText, 0x1057c6390, {{32.0, 3143.6}, {137.7, 13.3}}, label: '4 doses across 2 windows' <AX element pid: 21438, elementOrHash.elementID: 5079373904.240>
+                                        Other, 0x1057c64b0, {{31.8, 3163.0}, {338.5, 13.3}}, label: '3 of 4 doses taken' <AX element pid: 21438, elementOrHash.elementID: 5079386704.241>
+                                          StaticText, 0x1057c65d0, {{318.7, 3163.0}, {51.7, 13.3}}, label: '3/4 taken' <AX element pid: 21438, elementOrHash.elementID: 5079374688.330>
+                                        Button, 0x1057c66f0, {{31.8, 3192.3}, {338.7, 44.0}}, label: 'Morning · fasted, 3 taken' <AX element pid: 21438, elementOrHash.elementID: 5079393280.242>
+                                          Image, 0x1057c6810, {{32.8, 3208.7}, {11.3, 11.3}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected <AX element pid: 21438, elementOrHash.elementID: 5079388160.331>
+                                          StaticText, 0x1057c6930, {{49.2, 3207.7}, {89.7, 13.3}}, label: 'Morning · fasted' <AX element pid: 21438, elementOrHash.elementID: 5079389264.332>
+                                          StaticText, 0x1057c6a50, {{142.8, 3207.7}, {39.0, 13.3}}, label: '3 taken' <AX element pid: 21438, elementOrHash.elementID: 5079389696.333>
+                                          Image, 0x1057c6b70, {{359.5, 3211.7}, {9.7, 5.7}}, identifier: 'chevron.down', label: 'Go Down' <AX element pid: 21438, elementOrHash.elementID: 5079390480.334>
+                                        StaticText, 0x1057c6c90, {{32.5, 3252.8}, {63.5, 13.3}}, label: 'Evening' <AX element pid: 21438, elementOrHash.elementID: 5079395712.243>
+                                          Image, 0x1057c6db0, {{32.5, 3253.3}, {15.3, 12.3}}, identifier: 'sunset.fill', label: 'Sunset' <AX element pid: 21438, elementOrHash.elementID: 5079394176.335>
+                                          StaticText, 0x1057c6ed0, {{52.7, 3252.8}, {43.3, 13.3}}, label: 'Evening' <AX element pid: 21438, elementOrHash.elementID: 5079395280.336>
+                                        Button, 0x1057c6ff0, {{31.8, 3274.7}, {44.0, 44.0}}, identifier: 'circle', label: 'Mark Selank taken' <AX element pid: 21438, elementOrHash.elementID: 5079413328.244>
+                                        Button, 0x1057c7110, {{83.8, 3274.7}, {286.7, 50.7}}, label: 'Selank, 250 mcg, 6:00 PM, Intranasal. Evening use provides anxiolytic benefit for sleep', value: Pending <AX element pid: 21438, elementOrHash.elementID: 5079417408.245>
+                                          Image, 0x1057c7230, {{83.3, 3277.8}, {27.0, 27.0}}, identifier: 'wind', label: 'Breezy' <AX element pid: 21438, elementOrHash.elementID: 5079414224.337>
+                                          StaticText, 0x1057c7350, {{117.8, 3274.7}, {48.3, 18.0}}, label: 'Selank' <AX element pid: 21438, elementOrHash.elementID: 5079414656.338>
+                                          StaticText, 0x1057c7470, {{117.8, 3294.7}, {46.7, 13.3}}, label: '250 mcg' <AX element pid: 21438, elementOrHash.elementID: 5079415088.339>
+                                          StaticText, 0x1057c7590, {{325.8, 3284.7}, {44.7, 13.3}}, label: '6:00 PM' <AX element pid: 21438, elementOrHash.elementID: 5079415520.340>
+                                          StaticText, 0x1057c76b0, {{83.8, 3312.0}, {284.7, 13.3}}, label: 'Intranasal. Evening use provides anxiolytic benefit for sleep' <AX element pid: 21438, elementOrHash.elementID: 5079415952.341>
+                                      Button, 0x1057c77d0, {{140.8, 3369.3}, {120.7, 44.0}}, label: 'Edit today' <AX element pid: 21438, elementOrHash.elementID: 5079719568.119>
+                                        Image, 0x1057c78f0, {{158.5, 3385.0}, {13.3, 11.7}}, identifier: 'slider.horizontal.3', label: 'Edit' <AX element pid: 21438, elementOrHash.elementID: 5079717280.246>
+                                        StaticText, 0x1057c7a10, {{140.8, 3369.3}, {120.7, 44.0}}, label: 'Edit today' <AX element pid: 21438, elementOrHash.elementID: 5079719136.247>
+                                    Other, 0x1057c7d30, {{369.3, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 0% <AX element pid: 21438, elementOrHash.elementID: 4802930848.73>
+                                      Other, 0x1057c7e50, {{396.3, 119.0}, {3.0, 430.7}} <AX element pid: 21438, elementOrHash.elementID: 4802931824.120>
+                                    Other, 0x1057c7f70, {{369.3, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 0% <AX element pid: 21438, elementOrHash.elementID: 4802930848.73>
+                                      Other, 0x1057c8090, {{396.3, 119.0}, {3.0, 430.7}} <AX element pid: 21438, elementOrHash.elementID: 4802931824.120>
+                          Other, 0x1057c81b0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392454480.44>
+                            Other, 0x1057c82d0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4392457264.56>
+              Other, 0x1057c83f0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391017456.13>
+                Other, 0x1057c8510, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21438, elementOrHash.elementID: 4390931520.19>
+                  TabBar, 0x1057c8630, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 21438, elementOrHash.elementID: 4391795584.22>
+                    Other, 0x1057c8750, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 21438, elementOrHash.elementID: 4391652848.25>
+                      Other, 0x1057c8870, {{21.0, 791.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391881536.28>
+                      Other, 0x1057c8990, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 21438, elementOrHash.elementID: 4391581344.29>
+                        Button, 0x1057c8ab0, {{25.0, 795.0}, {77.0, 54.0}}, label: 'Today', Selected <AX element pid: 21438, elementOrHash.elementID: 4405523456.34>
+                          Image, 0x1057c8bd0, {{47.0, 801.0}, {33.3, 28.0}}, identifier: 'house', label: 'home' <AX element pid: 21438, elementOrHash.elementID: 4388914096.45>
+                        Button, 0x1057c8cf0, {{93.8, 795.0}, {77.0, 54.0}}, label: 'Train' <AX element pid: 21438, elementOrHash.elementID: 4397108736.35>
+                          Image, 0x1057c8e10, {{114.8, 804.3}, {34.7, 21.0}}, identifier: 'dumbbell', label: 'dumbbell' <AX element pid: 21438, elementOrHash.elementID: 4391086352.46>
+                        Button, 0x1057c8f30, {{162.5, 795.0}, {77.0, 54.0}}, label: 'Meals' <AX element pid: 21438, elementOrHash.elementID: 4405684224.36>
+                          Image, 0x1057c9050, {{190.5, 798.7}, {21.7, 30.7}}, identifier: 'fork.knife', label: 'Food' <AX element pid: 21438, elementOrHash.elementID: 4388955792.47>
+                        Button, 0x1057c9170, {{231.2, 795.0}, {77.0, 54.0}}, label: 'Biology' <AX element pid: 21438, elementOrHash.elementID: 4405725184.37>
+                          Image, 0x1057c9290, {{255.2, 802.7}, {28.7, 25.0}}, identifier: 'heart', label: 'love' <AX element pid: 21438, elementOrHash.elementID: 4388975568.48>
+                        Button, 0x1057c93b0, {{300.0, 795.0}, {77.0, 54.0}}, label: 'Habits' <AX element pid: 21438, elementOrHash.elementID: 4413572096.38>
+                          Image, 0x1057c94d0, {{323.0, 801.3}, {32.0, 27.3}}, identifier: 'checklist', label: 'checklist' <AX element pid: 21438, elementOrHash.elementID: 4391863232.49>
+                      Other, 0x1057c95f0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4388893728.30>
+                        Other, 0x1057c9710, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4390969152.39>
+                          Other, 0x1057c9830, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391548064.50>
+                          Other, 0x1057c9950, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391785136.51>
+                            Other, 0x1057c9a70, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391800368.57>
+                              Other, 0x1057c9b90, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391801296.62>
+                                Other, 0x1057c9cb0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391802736.67>
+                              Other, 0x1057c9dd0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391788432.63>
+                            Other, 0x1057c9ef0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 21438, elementOrHash.elementID: 4391799952.58>
+                Other, 0x1057ca010, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391018800.20>
+                  Other, 0x1057ca130, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391891808.23>
+                    Other, 0x1057ca250, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391881952.26>
+                      Other, 0x1057ca370, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391848800.31>
+                        Other, 0x1057ca490, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391894848.40>
+                          Other, 0x1057ca5b0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391893456.52>
+                      Other, 0x1057ca6d0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391899776.32>
+                        Other, 0x1057ca7f0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21438, elementOrHash.elementID: 4391907600.41>
+            Button, 0x1057ca910, {{28.0, 787.7}, {294.0, 29.0}}, label: 'Screenshot mode, Tap to exit · your real data is safe, Exit' <AX element pid: 21438, elementOrHash.elementID: 4803298272.10>
+              Image, 0x1057caa30, {{35.7, 796.7}, {11.0, 11.0}}, identifier: 'camera.viewfinder', label: 'Screenshot' <AX element pid: 21438, elementOrHash.elementID: 4803346192.14>
+              StaticText, 0x1057cab50, {{62.0, 787.7}, {111.0, 15.7}}, label: 'Screenshot mode' <AX element pid: 21438, elementOrHash.elementID: 4803400848.15>
+              StaticText, 0x1057cac70, {{62.0, 803.3}, {173.3, 13.3}}, label: 'Tap to exit · your real data is safe' <AX element pid: 21438, elementOrHash.elementID: 4803405968.16>
+              StaticText, 0x1057cad90, {{282.7, 795.5}, {27.3, 13.3}}, label: 'EXIT' <AX element pid: 21438, elementOrHash.elementID: 4803404992.17>
+            Button, 0x1057caeb0, {{330.0, 780.0}, {44.0, 44.0}}, identifier: 'screenshot-mode-reminder-hide', label: 'Hide screenshot mode reminder' <AX element pid: 21438, elementOrHash.elementID: 4803299168.11>
