@@ -339,8 +339,8 @@ enum ScreenshotSeedData {
             let hour: Int
             /// How much was logged, for the diary's amount read-out.
             var portion: (grams: Double, servingGrams: Double, label: String, source: MealSource)? = nil
-            /// Label fibre and saturated fat per 100 g, so the day's fat
-            /// balance and fibre density have something to show.
+            /// Fibre and saturated fat per 100 g, so the day's fat balance
+            /// and fibre density have something to show.
             var label: (fiberG: Double, saturatedFatG: Double)? = nil
         }
 

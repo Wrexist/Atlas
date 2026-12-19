@@ -25,6 +25,11 @@ struct DailyFatBalanceCard: View {
                         Text("Saturated fat is \(Int((share * 100).rounded()))% of energy · guideline under 10%")
                             .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
                     }
+                    if balance.isUnsaturatedEstimate {
+                        Text("≈ Unsaturated fat is total fat minus saturated where the label leaves it out.")
+                            .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if balance.missingFoods > 0 {
                         Text("Based on \(balance.countedFoods) of \(balance.countedFoods + balance.missingFoods) foods")
                             .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)

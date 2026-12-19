@@ -74521,6 +74521,16 @@
           }
         }
       }
+    },
+    "≈ Unsaturated fat is total fat minus saturated where the label leaves it out.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ Omättat fett är totalt fett minus mättat där etiketten inte anger det."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
