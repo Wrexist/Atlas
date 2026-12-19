@@ -24,7 +24,7 @@ struct DailyFatBalanceCard: View {
                     FatSplitBar(saturatedG: balance.saturatedG, unsaturatedG: balance.unsaturatedG)
                     if let share = balance.saturatedShareOfEnergy {
                         Text("Saturated fat is \(Self.percent(share)) of energy, guideline under \(Self.percent(FatBalanceEngine.saturatedLimitShare))")
-                            .font(AppFont.caption).foregroundStyle(AppColor.textSecondary)
+                            .font(AppFont.footnote).foregroundStyle(AppColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let note = Self.note(balance) {
