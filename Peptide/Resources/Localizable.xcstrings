@@ -74551,6 +74551,196 @@
           }
         }
       }
+    },
+    "Nutrition analysis": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näringsanalys"
+          }
+        }
+      }
+    },
+    "Protein, energy split, fiber and data": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein, energifördelning, fiber och data"
+          }
+        }
+      }
+    },
+    "%@ g/kg protein · %lld of %lld meals at the dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ g/kg protein · %lld av %lld måltider nådde dosen"
+          }
+        }
+      }
+    },
+    "Per kg body weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per kg kroppsvikt"
+          }
+        }
+      }
+    },
+    "Dose per meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos per måltid"
+          }
+        }
+      }
+    },
+    "Meals at the dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider som nådde dosen"
+          }
+        }
+      }
+    },
+    "Longest gap between doses": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längsta uppehåll mellan doser"
+          }
+        }
+      }
+    },
+    "Energy split": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energifördelning"
+          }
+        }
+      }
+    },
+    "Share of the energy in protein, carbs and fat. Reference: carbs 45–60%, fat 25–40% (NNR 2023). Protein follows your own goal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andel av energin i protein, kolhydrater och fett. Referens: kolhydrater 45–60 %, fett 25–40 % (NNR 2023). Protein följer ditt eget mål."
+          }
+        }
+      }
+    },
+    "Fiber density": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fibertäthet"
+          }
+        }
+      }
+    },
+    "Per 1000 kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 1000 kcal"
+          }
+        }
+      }
+    },
+    "Reference: at least about 12.5 g (NNR). Based on %lld of %lld foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referens: minst cirka 12,5 g (NNR). Baserat på %lld av %lld livsmedel"
+          }
+        }
+      }
+    },
+    "Reference: at least about 12.5 g (NNR).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referens: minst cirka 12,5 g (NNR)."
+          }
+        }
+      }
+    },
+    "Data basis": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dataunderlag"
+          }
+        }
+      }
+    },
+    "Label or barcode": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etikett eller streckkod"
+          }
+        }
+      }
+    },
+    "AI estimate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI-skattning"
+          }
+        }
+      }
+    },
+    "Typed in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inmatat"
+          }
+        }
+      }
+    },
+    "Share of the day's kcal by where the numbers came from.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andel av dagens kcal efter var siffrorna kommer ifrån."
+          }
+        }
+      }
+    },
+    "With strength training, gains level off around 1.6 g/kg a day (Morton 2018). The dose is 0.4 g/kg per meal (Schoenfeld & Aragon 2018); meals logged within 45 minutes count as one.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med styrketräning planar vinsten ut runt 1,6 g/kg per dag (Morton 2018). Dosen är 0,4 g/kg per måltid (Schoenfeld & Aragon 2018); måltider loggade inom 45 minuter räknas som en."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
