@@ -1,0 +1,89 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "29CD1988-EA9E-42EB-84DB-C0D585BE8D0D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-xxxl-dark-03-more_0_EDCF36C9-810D-463D-91B6-3D425EEFA303.png",
+        "timestamp" : 1797647113.134
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "F8B155D9-F5F8-4FE3-8654-15A335FE2800.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-xxxl-dark-02-diary_0_D2C15EB2-DBFC-4BE9-8837-B0C656F639A7.png",
+        "timestamp" : 1797647107.706
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5FD494D5-D246-489D-BA5B-1A0E1B6F4DAE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-xxxl-dark-01-top_0_36DAFA61-DB69-41FC-A945-88E59529B954.png",
+        "timestamp" : 1797647102.122
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "72894719-FF5F-4417-9615-2CC53A53F3A6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-en-light-03-more_0_0375899A-3205-4016-BDB5-65A3A13336BD.png",
+        "timestamp" : 1797647072.283
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C9635BDC-7AEA-4ABA-B9A1-62E9E0C2AA04.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-en-light-02-diary_0_FAE84D4E-7E0B-4F15-8D6C-FCC6C7BAF708.png",
+        "timestamp" : 1797647066.926
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C00724FF-0FB7-4431-B33C-F559C43A9F96.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-en-light-01-top_0_42EAC61B-0D51-4763-B327-265AD7C85F4F.png",
+        "timestamp" : 1797647061.592
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "761C560B-F884-4323-A3FE-F54A7DC5ADE7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-sv-dark-03-more_0_C7F1D975-B81C-4519-82D8-FE74785EDF91.png",
+        "timestamp" : 1797647032.104
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "255FCA1F-22AE-4397-A525-F20C44720691.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-sv-dark-02-diary_0_A4C834DC-D96C-478C-8883-55D74817E35B.png",
+        "timestamp" : 1797647026.641
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "364BE462-64FB-4DF8-8207-68405537E436",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E6E3AE0D-890F-421B-8DAA-3A53913B0DD0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "food-pictures-sv-dark-01-top_0_8EA0432F-AEAC-47DB-84E2-5A73B67F9813.png",
+        "timestamp" : 1797647020.693
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureFoodPictures()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureFoodPictures"
+  }
+]
