@@ -74522,12 +74522,12 @@
         }
       }
     },
-    "≈ fat minus saturated where the label leaves it out · %lld of %lld foods": {
+    "≈ fat minus saturated where the label leaves it out · based on %lld of %lld foods": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "≈ fett minus mättat där etiketten saknar värdet · %lld av %lld livsmedel"
+            "value": "≈ fett minus mättat där etiketten saknar värdet · baserat på %lld av %lld livsmedel"
           }
         }
       }

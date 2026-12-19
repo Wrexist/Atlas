@@ -44,7 +44,7 @@ struct DailyFatBalanceCard: View {
         let total = balance.countedFoods + balance.missingFoods
         switch (balance.isUnsaturatedEstimate, balance.missingFoods > 0) {
         case (true, true):
-            return Text("≈ fat minus saturated where the label leaves it out · \(balance.countedFoods) of \(total) foods")
+            return Text("≈ fat minus saturated where the label leaves it out · based on \(balance.countedFoods) of \(total) foods")
         case (true, false):
             return Text("≈ fat minus saturated where the label leaves it out")
         case (false, true):
@@ -72,14 +72,14 @@ struct DayNutrientRow: View {
     var swatch: Color?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .callout) private var dot: CGFloat = 8
+    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 8
 
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     label
-                    amount
+                    amount.padding(.leading, swatch == nil ? 0 : dot + Spacing.sm)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
