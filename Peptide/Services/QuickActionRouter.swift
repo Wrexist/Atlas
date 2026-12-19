@@ -25,6 +25,9 @@ enum QuickActionRouter {
         case .startWorkout:
             appState.selectedTab = .train
             guard WorkoutSessionService.shared.activeSession == nil else { return }
+            // A cold-launch shortcut can arrive before any screen loaded the
+            // routines; an empty list would start a blank workout.
+            if !RoutineStore.shared.hasLoaded { RoutineStore.shared.load() }
             // The same routine Today's Now card and Train's button offer.
             let routine = TrainOverviewView.todaysRoutine(
                 planned: EveningClose.plan(for: Date())?.routineID,
