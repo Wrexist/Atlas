@@ -160,6 +160,15 @@ final class NutritionFactsEngineTests: XCTestCase {
         XCTAssertEqual(Engine.claims(per100g: food(kcal: 39, protein: 2, fiber: nil)), [])
     }
 
+    func test_claims_fiberPer100KcalAlone_isASource() {
+        // 1.5 g in 100 kcal meets the per-100 kcal rule though it is under 3 g/100 g.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 100, protein: 0, fiber: 1.5)), [.sourceOfFiber])
+    }
+
+    func test_claims_belowTheEnergyFloor_fiberPer100gStillCounts() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 30, protein: 0, fiber: 3.5)), [.sourceOfFiber])
+    }
+
     func test_claims_listProteinBeforeFiber() {
         XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 10, fiber: 6)), [.highProtein, .highFiber])
     }
