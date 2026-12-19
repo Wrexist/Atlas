@@ -153,7 +153,7 @@ struct NutritionFactsCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(claims.map { Self.title($0) }.formatted(.list(type: .and))))
-        .accessibilityHint(Text("Meets the EU criteria for these nutrition claims."))
+        .accessibilityValue(Text("Meets the EU criteria for these nutrition claims."))
     }
 
     private static func title(_ claim: Engine.Claim) -> String {

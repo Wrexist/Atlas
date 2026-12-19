@@ -169,6 +169,48 @@ final class NutritionFactsEngineTests: XCTestCase {
         XCTAssertEqual(Engine.formatted(1.5, nutrient: .salt), Engine.formatted(1.5, unit: .grams))
     }
 
+    func test_formatted_saltKeepsTrailingZeroLikeALabel() {
+        XCTAssertEqual(Engine.formatted(0.1, nutrient: .salt), "\(0.1.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    func test_formatted_saltThatRoundsToAGram_usesGramRounding() {
+        XCTAssertEqual(Engine.formatted(0.996, nutrient: .salt), Engine.formatted(0.996, unit: .grams))
+    }
+
+    func test_formatted_saltHalfHundredth_roundsUp() {
+        XCTAssertEqual(Engine.formatted(0.125, nutrient: .salt), "\(0.13.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    private func product(barcode: String, isDrink: Bool? = nil, readFromPackage: Bool? = nil) -> ScannedProduct {
+        var product = ScannedProduct(
+            barcode: barcode, name: "Kvarg", brand: nil, imageURL: nil,
+            servingSizeText: nil, servingGrams: nil, packageGrams: nil,
+            per100g: food(kcal: 60, protein: 11, fiber: nil),
+            nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0)
+        )
+        product.isDrink = isDrink
+        product.readFromPackage = readFromPackage
+        return product
+    }
+
+    @MainActor
+    func test_showsClaims_databaseBarcode_shows() {
+        XCTAssertTrue(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703")))
+    }
+
+    @MainActor
+    func test_showsClaims_estimatedOrMixedSources_hide() {
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "ai:kvarg")))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "custom:1")))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: SmartFoodSearchEngine.eatenPrefix + "1")))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703", readFromPackage: true)))
+    }
+
+    @MainActor
+    func test_showsClaims_drink_hides() {
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(barcode: "7310865004703", isDrink: true)))
+    }
+
     func test_claims_unknownFiberNeverMeetsAClaim() {
         XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: nil)), [])
     }

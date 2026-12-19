@@ -55,7 +55,8 @@ enum NutritionFactsEngine {
 
     /// Below this energy per 100 g a food is mostly water (coffee, tea,
     /// broth): a share of energy or grams per 100 kcal says nothing there,
-    /// so only the per-100 g fibre rule applies.
+    /// so only the per-100 g fibre rule applies. This floor is the app's
+    /// own guard against noisy labels, not part of the regulation.
     static let claimMinKcal = 40.0
 
     /// The claims a food meets. Protein counts by its share of energy
@@ -68,11 +69,15 @@ enum NutritionFactsEngine {
         var result: [Claim] = []
         let hasEnergy = n.calories.isFinite && n.calories >= claimMinKcal
         if hasEnergy, n.proteinG.isFinite, n.proteinG >= 0, n.proteinG * 4 <= n.calories * 1.05 {
-            let share = n.proteinG * 4 / n.calories
-            if share >= 0.20 { result.append(.highProtein) } else if share >= 0.12 { result.append(.sourceOfProtein) }
+            // Cross-multiplied like fibre so a value on the line never misses it.
+            let proteinKcal = n.proteinG * 4 * 100
+            if proteinKcal >= 20 * n.calories {
+                result.append(.highProtein)
+            } else if proteinKcal >= 12 * n.calories {
+                result.append(.sourceOfProtein)
+            }
         }
         if let fiber = n.fiberG, fiber.isFinite, fiber >= 0 {
-            // Cross-multiplied so a value on the line never misses it by a rounding hair.
             let high = fiber >= 6 || (hasEnergy && fiber * 100 >= 3 * n.calories)
             let source = fiber >= 3 || (hasEnergy && fiber * 100 >= 1.5 * n.calories)
             if high { result.append(.highFiber) } else if source { result.append(.sourceOfFiber) }
@@ -140,9 +145,10 @@ enum NutritionFactsEngine {
 
     /// Salt under a gram reads to two decimals, as EU labels print it.
     static func formatted(_ value: Double, nutrient: Nutrient) -> String {
-        guard nutrient == .salt, value < 1 else { return formatted(value, unit: nutrient.unit) }
         let settled = (value * 1000).rounded() / 1000
-        let number = settled.formatted(.number.precision(.fractionLength(0...2)).rounded(rule: .toNearestOrAwayFromZero))
+        let hundredths = (settled * 100).rounded(.toNearestOrAwayFromZero) / 100
+        guard nutrient == .salt, hundredths < 1 else { return formatted(value, unit: nutrient.unit) }
+        let number = hundredths.formatted(.number.precision(.fractionLength(2)))
         return "\(number) \(nutrient.unit.rawValue)"
     }
 
