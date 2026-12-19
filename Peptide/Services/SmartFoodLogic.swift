@@ -144,7 +144,8 @@ enum SmartFoodLogic {
             nutritionMissing: record.nutritionMissing,
             readFromPackage: record.readFromPackage,
             isDrink: record.isDrink,
-            categories: record.categories
+            categories: record.categories,
+            fromFoodDatabase: record.fromFoodDatabase
         )
         named.nameMissing = false
         return named
