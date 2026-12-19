@@ -13,7 +13,13 @@ enum CalisthenicsStart {
         let reason = NowInputReader.lighterDay(dataStore: dataStore, readiness: service.readiness, now: now)
         let lighterDay = reason != nil && reason != .highStress
         let deload = !service.isDeloadDeclined
-            && DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
+            && DeloadEngine.reason(
+                history: history,
+                now: now,
+                calendar: .current,
+                plan: dataStore.profile.program,
+                week: service.deloadWeek(dataStore: dataStore, now: now)
+            ) != nil
         let routine = CalisthenicsSessionEngine.routine(
             statuses: CalisthenicsSessionEngine.statuses(preferences, logs: logs, now: now),
             logs: logs,

@@ -86,10 +86,12 @@ struct TrainingAdjustmentBanner: View {
             switch deload {
             case .planned(let week):
                 return String(localized: "Week \(week) of your plan is a planned deload week, so the next block starts fresh.", comment: "Workout banner detail during a planned deload week. The value is the week number, e.g. 6.")
-            case .risingVolume:
-                return String(localized: "Your training volume has risen \(DeloadEngine.risingWeeks - 1) weeks in a row.")
-            case .stalledLifts:
-                return String(localized: "Most of your lifts have stalled over their last few sessions.")
+            case .risingVolume(let underFueled):
+                return withFuel(String(localized: "Your training volume has risen \(DeloadEngine.risingWeeks - 1) weeks in a row."), underFueled)
+            case .stalledLifts(let underFueled):
+                return withFuel(String(localized: "Most of your lifts have stalled over their last few sessions."), underFueled)
+            case .shortNights(let count):
+                return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours on \(count) nights last week, in a week with \(DeloadEngine.minimumTrainedDays)+ workouts.", comment: "Workout banner detail when a deload week follows a week of short nights. The values are hours, e.g. 6, a number of nights, e.g. 4, and the fewest workouts that week, e.g. 3.")
             }
         }
         switch lighter {
@@ -107,5 +109,12 @@ struct TrainingAdjustmentBanner: View {
         case .vitalsOutsideRange: return String(localized: "Several of last night's vitals were outside your normal range.")
         case .hrvAboveBaseline, .typical, .noData: return nil
         }
+    }
+
+    /// The deload's reason, with a line on eating after a week whose logs
+    /// read as a steep deficit short on protein.
+    private func withFuel(_ reason: String, _ underFueled: Bool) -> String {
+        guard underFueled else { return reason }
+        return reason + " " + String(localized: "Your logs suggest last week was a steep deficit with little protein: eat closer to your protein target.")
     }
 }

@@ -81,6 +81,10 @@ final class WorkoutSessionService {
     /// Why this week calls for a deload, read from finished workouts when
     /// a workout starts.
     private(set) var deload: DeloadEngine.Reason?
+    /// Health's nights from about the last two weeks, for the deload's
+    /// look at last week's sleep, and the week they were read in. Read
+    /// once a week: last week's nights have all ended by Monday.
+    @ObservationIgnored private var deloadNights: (weekStart: Date, nights: [SleepScoreEngine.Night])?
     /// The first weeks back after a break from lifting, read from finished
     /// workouts when a workout starts. Kept readable for a "Welcome back"
     /// line.
@@ -1143,8 +1147,56 @@ final class WorkoutSessionService {
             history: SwiftDataRepository.shared.loadWorkoutSessions(),
             now: now,
             calendar: calendar,
-            plan: DataStore.current?.profile.program
+            plan: DataStore.current?.profile.program,
+            week: DataStore.current.map { deloadWeek(dataStore: $0, now: now) } ?? .none
         )
+    }
+
+    /// Last week's sleep and counted intake, as every deload reader
+    /// passes them to `DeloadEngine.reason`. Empty for a look-ahead into
+    /// next week, whose last week is still running. Reads only last
+    /// week's days, and asks for maintenance only when enough of them
+    /// are logged to be judged.
+    func deloadWeek(dataStore: DataStore, now: Date) -> DeloadEngine.Week {
+        let calendar = Calendar.current
+        guard let lastWeek = DeloadEngine.lastWeekInterval(before: now, today: Date(), calendar: calendar)
+        else { return .none }
+        let profile = dataStore.profile
+        let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
+        let intake = profile.dailyConsumption.values.filter {
+            lastWeek.contains($0.date) && !UncountedDaysEngine.contains(uncounted, $0.date, calendar: calendar)
+        }
+        let judged = intake.filter(DeloadEngine.isLogged).count >= DeloadEngine.minimumLoggedDays
+        return DeloadEngine.Week(
+            // Nights read in another week cover another last week.
+            nights: deloadNights.flatMap { $0.weekStart == lastWeek.upperBound ? $0.nights : nil } ?? [],
+            intake: intake,
+            maintenanceKcal: judged ? dataStore.expenditureEstimate(asOf: now)?.kcal : nil,
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            weightKg: profile.bodyMetrics.weightKg
+        )
+    }
+
+    /// Reads the nights `deloadNights` holds, once a week. An empty read
+    /// (no sleep in Health, or no access) is tried again next time. The
+    /// workout's deload was read before the nights landed, so it is read
+    /// again with them: the first workout of a week after short nights
+    /// still gets its lighter sets.
+    private func refreshDeloadNights(now: Date) async {
+        let calendar = Calendar.current
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: now),
+              deloadNights?.weekStart != week.start else { return }
+        // Two weeks back reaches the bedtime before last Monday's wake.
+        let segments = await HealthKitService.shared.sleepSegments(nights: 14)
+        let nights = SleepScoreEngine.nights(from: segments, calendar: calendar)
+        guard !nights.isEmpty else { return }
+        deloadNights = (week.start, nights)
+        guard let session = activeSession else { return }
+        let due = dueDeload(now: session.startedAt, sessionID: session.id)
+        guard due != deload else { return }
+        let before = activeAdjustment
+        deload = due
+        reseedUntouchedSets(from: before)
     }
 
     /// The return ramp a workout at `now` falls in, after a break or a
@@ -1241,6 +1293,7 @@ final class WorkoutSessionService {
             await StressService.shared.refreshLighterDayInputs(now: now)
             setReadiness(readiness)
         }
+        Task { await refreshDeloadNights(now: now) }
     }
 
     /// Re-reads the lighter day too: the check-in's energy or last night's

@@ -124,6 +124,20 @@ struct DietPhase: Codable, Equatable, Sendable {
         return -dailyCalorieOffset(atKg: weightKg) > Self.muscleDeficitCapKcal
     }
 
+    /// The least deficit `steepDeficitKcal` calls steep.
+    static let steepDeficitFloorKcal: Double = 300
+
+    /// The daily deficit past which eating, not a plan, counts as a steep
+    /// cut at `weightKg`: the smaller of the two muscle caps above, or the
+    /// calorie cap alone when the weight isn't known. Never under
+    /// `steepDeficitFloorKcal`, so a light body's ordinary cut, or a
+    /// logging gap, isn't read as a steep one.
+    static func steepDeficitKcal(atKg weightKg: Double?) -> Double {
+        guard let weightKg, weightKg > 0 else { return muscleDeficitCapKcal }
+        let rateCap = weightKg * Double(muscleRateCapBasisPoints) / 10_000 * AdaptiveTDEEEngine.kcalPerKg / 7
+        return max(steepDeficitFloorKcal, min(muscleDeficitCapKcal, rateCap))
+    }
+
     /// The same phase with nothing changed but the timestamp.
     func isSame(as other: DietPhase) -> Bool {
         direction == other.direction && weeklyBasisPoints == other.weeklyBasisPoints
