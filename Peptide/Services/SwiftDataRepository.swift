@@ -544,6 +544,8 @@ final class SwiftDataRepository {
             )
         } catch {
             AppLog.swiftData.error("Open with migration plan failed, retrying without: \(error.localizedDescription, privacy: .public)")
+            // The plan has no custom stages today. Once one exists, this
+            // retry would skip it, so revisit it when adding V3.
             return try ModelContainer(for: versionedSchema, configurations: config)
         }
     }
