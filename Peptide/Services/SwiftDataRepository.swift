@@ -531,29 +531,14 @@ final class SwiftDataRepository {
         Schema(versionedSchema: PeptideAtlasSchemaV2.self)
     }
 
-    /// Opens with the migration plan; if a store written under an older
-    /// column set matches no declared version, retries so SwiftData can
-    /// infer a lightweight migration instead of the app showing an empty
-    /// store.
-    private static func openContainer(_ config: ModelConfiguration) throws -> ModelContainer {
+    private static func makeCloudContainer() -> ModelContainer? {
         do {
-            return try ModelContainer(
+            let config = ModelConfiguration(cloudKitDatabase: .private(cloudContainerID))
+            let container = try ModelContainer(
                 for: versionedSchema,
                 migrationPlan: PeptideAtlasMigrationPlan.self,
                 configurations: config
             )
-        } catch {
-            AppLog.swiftData.error("Open with migration plan failed, retrying without: \(error.localizedDescription, privacy: .public)")
-            // The plan has no custom stages today. Once one exists, this
-            // retry would skip it, so revisit it when adding V3.
-            return try ModelContainer(for: versionedSchema, configurations: config)
-        }
-    }
-
-    private static func makeCloudContainer() -> ModelContainer? {
-        do {
-            let config = ModelConfiguration(cloudKitDatabase: .private(cloudContainerID))
-            let container = try openContainer(config)
             AppLog.swiftData.info("Using CloudKit-backed store")
             return container
         } catch {
@@ -567,7 +552,11 @@ final class SwiftDataRepository {
     /// the account is known.
     private static func makeLocalContainer() -> ModelContainer? {
         do {
-            return try openContainer(ModelConfiguration(cloudKitDatabase: .none))
+            return try ModelContainer(
+                for: versionedSchema,
+                migrationPlan: PeptideAtlasMigrationPlan.self,
+                configurations: ModelConfiguration(cloudKitDatabase: .none)
+            )
         } catch {
             AppLog.swiftData.error("Failed to create persistent ModelContainer: \(error.localizedDescription, privacy: .public)")
             return nil
