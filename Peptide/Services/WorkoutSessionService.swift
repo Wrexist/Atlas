@@ -235,7 +235,7 @@ final class WorkoutSessionService {
                 // The routine's own note for the slot wins: it is what the
                 // user wrote into the plan. Otherwise the last workout's note.
                 entry.note = entry.note ?? previousNote(forExerciseID: entry.exerciseID)
-                return returnTrimmed(progressed(entry, routine: routine, adjustment: proposedAdjustment), routine: routine)
+                return seeded(entry, routine: routine, adjustment: proposedAdjustment)
             }
         } ?? []
 
@@ -1106,10 +1106,22 @@ final class WorkoutSessionService {
         return (ProgressionEngine.topWorkingKg(progressionBaselineSets(forExerciseID: entry.exerciseID)) ?? 0) <= 0
     }
 
+    /// `entry`, seeded from the user's last sets, as `startWorkout` opens
+    /// it: at today's suggested load, lowered for `adjustment`, with the
+    /// first week back's sets trimmed. The Watch's offline catalog seeds
+    /// through this too, so a workout started there opens at the same loads.
+    func seeded(
+        _ entry: WorkoutExerciseEntry, routine: Routine?, adjustment: ProgressionEngine.Adjustment?
+    ) -> WorkoutExerciseEntry {
+        returnTrimmed(progressed(entry, routine: routine, adjustment: adjustment), routine: routine, adjustment: adjustment)
+    }
+
     /// The first week back runs two thirds of the sets, on exercises the
     /// ramp lowers (auto-progression on, with history to seed from).
-    private func returnTrimmed(_ entry: WorkoutExerciseEntry, routine: Routine?) -> WorkoutExerciseEntry {
-        guard proposedAdjustment == .returnFirstWeek, autoProgression,
+    private func returnTrimmed(
+        _ entry: WorkoutExerciseEntry, routine: Routine?, adjustment: ProgressionEngine.Adjustment?
+    ) -> WorkoutExerciseEntry {
+        guard adjustment == .returnFirstWeek, autoProgression,
               progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: nil) != nil
         else { return entry }
         var trimmed = entry
@@ -1225,6 +1237,25 @@ final class WorkoutSessionService {
     /// days the Now card and the session builder go short, and not when
     /// "Adapt to recovery" is off.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
+        Self.adjustment(deload: deload, lighterDay: lighterDay, returnRamp: returnRamp)
+    }
+
+    /// What a workout started at `now` would lower its seed for, read the
+    /// way `startWorkout` reads it, so the Watch can start one offline at
+    /// the same loads. Nil with auto-progression off: the user lifts their
+    /// own loads.
+    func upcomingAdjustment(now: Date = Date()) -> ProgressionEngine.Adjustment? {
+        guard autoProgression else { return nil }
+        return Self.adjustment(
+            deload: dueDeload(now: now, sessionID: nil),
+            lighterDay: DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: readiness, now: now) },
+            returnRamp: dueReturnRamp(now: now, excluding: nil)
+        )
+    }
+
+    private static func adjustment(
+        deload: DeloadEngine.Reason?, lighterDay: LighterDayEngine.Reason?, returnRamp: ReturnRampEngine.Ramp?
+    ) -> ProgressionEngine.Adjustment? {
         ProgressionEngine.lightest([
             deload == nil ? nil : ProgressionEngine.Adjustment.deload,
             // Stress shortens the session but keeps the weights.
@@ -1308,6 +1339,7 @@ final class WorkoutSessionService {
         readiness = assessment
         lighterDay = lighter
         reseedUntouchedSets(from: before)
+        DataStore.current?.refreshWatchDayForm()
         // A rest or walk day quiets today's workout reminder; one that
         // starts or ends re-plans it.
         if restChanged, let store = DataStore.current {

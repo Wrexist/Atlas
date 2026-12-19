@@ -2435,6 +2435,7 @@ final class DataStore {
         // cache version on their own.
         cacheVersion &+= 1
         save()
+        pushTrainingCatalogToWatch()
         Task {
             await PauseNoticeScheduler.reconcile(pause: profile.routinePause)
             await replanPausedReminders()
@@ -2882,6 +2883,24 @@ final class DataStore {
     /// library, whose names it sends, and for the routine library, whose
     /// empty pre-load state would otherwise wipe the Watch's copy.
     func pushTrainingCatalogToWatch() {
+        pushTrainingCatalog(adjustment: WorkoutSessionService.shared.upcomingAdjustment(), republishes: true)
+    }
+
+    /// Re-sends what follows today's form to the Watch, the Recovery
+    /// page's day plan and the catalog's loads, in one push. Runs whenever
+    /// readiness is re-read, so it goes out only when the day plan or the
+    /// load adjustment differs from what the Watch was last sent.
+    func refreshWatchDayForm() {
+        let plan = WatchWorkoutSnapshotBuilder.trainingPlan(WorkoutSessionService.shared.lighterDay)
+        let adjustment = WorkoutSessionService.shared.upcomingAdjustment()
+        guard plan != watchTrainingPlan || adjustment != watchCatalogAdjustment else { return }
+        pushTrainingCatalog(adjustment: adjustment, republishes: false)
+        updateWatchData()
+    }
+
+    /// Hands the Watch's sync the catalog opened at `adjustment`; without
+    /// `republishes` it rides along with the next snapshot pushed.
+    private func pushTrainingCatalog(adjustment: ProgressionEngine.Adjustment?, republishes: Bool) {
         guard ExerciseLibrary.shared.isLoaded else { return }
         let routines = RoutineStore.shared
         guard routines.hasLoaded else {
@@ -2890,14 +2909,26 @@ final class DataStore {
         }
         let library = ExerciseLibrary.shared
         let sessions = WorkoutSessionService.shared
+        let dayForm = WatchWorkoutSnapshotBuilder.DayForm(
+            resting: InjuryEngine.restingTargets(profile.routinePause, now: Date(), calendar: .current),
+            targets: { library.lookup(id: $0).map(SessionBuilderEngine.targets(of:)) ?? [] },
+            seed: { sessions.seeded($0, routine: $1, adjustment: adjustment) }
+        )
+        watchCatalogAdjustment = adjustment
         WatchSyncService.shared.updateTrainingCatalog(WatchWorkoutSnapshotBuilder.catalog(
             routines: routines.routines,
             recent: recentWidgetWorkouts(),
             defaultRestSeconds: profile.trainingPreferences?.restTimerDefault ?? 90,
+            dayForm: dayForm,
             lastSet: { sessions.lastCompletedSet(forExerciseID: $0) },
             name: { library.displayName(for: $0) }
-        ))
+        ), republishes: republishes)
     }
+
+    /// The day plan and load adjustment the Watch was last sent, so a
+    /// readiness re-read that changes neither pushes nothing.
+    @ObservationIgnored private var watchTrainingPlan: String?
+    @ObservationIgnored private var watchCatalogAdjustment: ProgressionEngine.Adjustment?
 
     private var watchWorkout: WatchWorkoutSnapshot? {
         WatchWorkoutSnapshotBuilder.snapshot(
@@ -4205,6 +4236,8 @@ final class DataStore {
         // optional so an older phone build (without these in the JSON)
         // still decodes cleanly.
         let snap = momentum
+        let trainingPlan = WatchWorkoutSnapshotBuilder.trainingPlan(WorkoutSessionService.shared.lighterDay)
+        watchTrainingPlan = trainingPlan
         // Due as Today and the Habits tab judge it: a times-per-week habit
         // whose week is already met drops out instead of showing as open.
         let summaries = Dictionary(activeHabits.map {
@@ -4238,7 +4271,11 @@ final class DataStore {
             trainingHabitsTotal: trainingDue.count,
             measurementUnit: profile.bodyMetrics.unit.rawValue,
             healthConnected: profile.healthConnected,
-            vitals: watchVitals,
+            vitals: watchVitals.map { snapshot in
+                var vitals = snapshot
+                vitals.trainingPlan = trainingPlan
+                return vitals
+            },
             workout: watchWorkout,
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
             hapticsEnabled: profile.hapticFeedbackEnabled,

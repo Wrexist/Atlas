@@ -387,4 +387,89 @@ final class WatchTrainingCatalogBuilderTests: XCTestCase {
         XCTAssertEqual(catalog.routines.count, WatchWorkoutSnapshotBuilder.catalogRoutineLimit)
         XCTAssertEqual(catalog.routines.first?.name, "R0")
     }
+
+    // MARK: - Day form
+
+    private let legs = Routine(name: "Legs", exercises: [
+        RoutineExercise(exerciseID: "squat", index: 0, targetSets: 4, targetReps: 6),
+        RoutineExercise(exerciseID: "bench-press", index: 1, targetSets: 3, targetReps: 8),
+    ])
+
+    private func dayCatalog(_ dayForm: WatchWorkoutSnapshotBuilder.DayForm) -> WatchTrainingCatalog {
+        let last: [String: SetEntry] = ["squat": completed(100, 6), "bench-press": completed(80, 8)]
+        let session = WorkoutSession(startedAt: now, finishedAt: now.addingTimeInterval(3_600), exercises: [
+            WorkoutExerciseEntry(exerciseID: "squat", index: 0, sets: [completed(100, 6), completed(100, 6)]),
+        ])
+        return WatchWorkoutSnapshotBuilder.catalog(
+            routines: [legs], recent: [session], defaultRestSeconds: 90, dayForm: dayForm,
+            lastSet: { last[$0] }, name: { $0 }
+        )
+    }
+
+    /// A stand-in for `WorkoutSessionService.seeded`: ten kilos and a set
+    /// off in a routine, twenty kilos off a quick workout's lift, so the
+    /// tests see what the phone's seed did and which way it was asked.
+    private var lowering: WatchWorkoutSnapshotBuilder.DayForm {
+        WatchWorkoutSnapshotBuilder.DayForm(seed: { entry, routine in
+            var seeded = entry
+            seeded.sets = entry.sets.map { set in
+                var lowered = set
+                lowered.weightKg -= routine == nil ? 20 : 10
+                return lowered
+            }
+            if routine?.name == "Legs" { seeded.sets.removeLast() }
+            return seeded
+        })
+    }
+
+    func test_catalog_routineLifts_openAtThePhonesSeedForTheRoutine() {
+        let lifts = dayCatalog(lowering).routines.first?.lifts ?? []
+
+        XCTAssertEqual(lifts.map(\.weightKg), [90, 70])
+        XCTAssertEqual(lifts.map(\.sets), [3, 2])
+        XCTAssertEqual(lifts.map(\.reps), [6, 8])
+    }
+
+    func test_catalog_quickWorkoutLift_isSeededWithoutARoutine() {
+        let lift = dayCatalog(lowering).recentLifts.first
+
+        XCTAssertEqual(lift?.weightKg, 80)
+        XCTAssertEqual(lift?.sets, 2, "As many sets as last time")
+        XCTAssertEqual(lift?.reps, 6)
+    }
+
+    func test_catalog_usualDay_opensAtTheLastSets() {
+        let lifts = dayCatalog(WatchWorkoutSnapshotBuilder.DayForm()).routines.first?.lifts ?? []
+
+        XCTAssertEqual(lifts.map(\.weightKg), [100, 80])
+        XCTAssertEqual(lifts.map(\.sets), [4, 3])
+    }
+
+    func test_catalog_routineTouchingTheInjury_isLeftOutWhole() {
+        let targets: [String: Set<InjuryEngine.Target>] = ["squat": [.quads, .glutes], "bench-press": [.chest, .triceps]]
+        let push = Routine(name: "Push", exercises: [RoutineExercise(exerciseID: "bench-press", index: 0, targetSets: 3, targetReps: 8)])
+        let session = WorkoutSession(startedAt: now, finishedAt: now.addingTimeInterval(3_600), exercises: [
+            WorkoutExerciseEntry(exerciseID: "squat", index: 0, sets: [completed(100, 6)]),
+            WorkoutExerciseEntry(exerciseID: "bench-press", index: 1, sets: [completed(80, 8)]),
+        ])
+        let injured = WatchWorkoutSnapshotBuilder.DayForm(
+            resting: InjuryEngine.targets(of: .hipKnee),
+            targets: { targets[$0] ?? [] }
+        )
+
+        let catalog = WatchWorkoutSnapshotBuilder.catalog(
+            routines: [legs, push], recent: [session], defaultRestSeconds: 90, dayForm: injured,
+            lastSet: { _ in self.completed(80, 8) }, name: { $0 }
+        )
+
+        XCTAssertEqual(catalog.routines.map(\.name), ["Push"], "Legs is left out, bench and all, as on the phone")
+        XCTAssertEqual(catalog.recentLifts.map(\.exerciseID), ["bench-press"], "A quick workout leaves out the squat alone")
+    }
+
+    func test_trainingPlan_followsThePhonesDayPlan() {
+        XCTAssertNil(WatchWorkoutSnapshotBuilder.trainingPlan(nil))
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.lowRecovery), WatchVitalsSnapshot.lighterPlan)
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.illness([])), WatchVitalsSnapshot.lighterPlan)
+        XCTAssertEqual(WatchWorkoutSnapshotBuilder.trainingPlan(.illnessRest([])), WatchVitalsSnapshot.restPlan)
+    }
 }

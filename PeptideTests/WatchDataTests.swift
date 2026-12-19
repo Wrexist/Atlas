@@ -385,4 +385,22 @@ final class WatchDataTests: XCTestCase {
         let vitals = try JSONDecoder().decode(WatchVitalsSnapshot.self, from: Data(json.utf8))
         XCTAssertNil(vitals.stress)
     }
+
+    func test_vitalsFromAnOlderPhone_decodeWithoutTrainingPlan() throws {
+        let json = #"{"measuredAt":0,"recoveryScore":82}"#
+        let vitals = try JSONDecoder().decode(WatchVitalsSnapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(vitals.recoveryScore, 82)
+        XCTAssertNil(vitals.trainingPlan)
+    }
+
+    func test_vitalsTrainingPlan_roundTripsAndSurvivesDroppingTheNight() throws {
+        var vitals = WatchVitalsSnapshot(recoveryScore: 82, restingHeartRate: nil, restingHeartRateBaseline: nil,
+                                         hrv: nil, hrvBaseline: nil, sleep: nil, measuredAt: now)
+        vitals.trainingPlan = WatchVitalsSnapshot.restPlan
+
+        let decoded = try decoder.decode(WatchVitalsSnapshot.self, from: encoder.encode(vitals))
+
+        XCTAssertEqual(decoded.trainingPlan, WatchVitalsSnapshot.restPlan)
+        XCTAssertEqual(decoded.withoutSleep.trainingPlan, WatchVitalsSnapshot.restPlan)
+    }
 }

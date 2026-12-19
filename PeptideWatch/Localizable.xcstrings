@@ -397,6 +397,26 @@
         }
       }
     },
+    "Lighter day today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättare dag idag"
+          }
+        }
+      }
+    },
+    "Rest day today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag idag"
+          }
+        }
+      }
+    },
     "Winday Score %lld": {
       "localizations": {
         "sv": {
