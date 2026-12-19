@@ -107,7 +107,7 @@ final class WeeklyBehaviorEngineTests: XCTestCase {
         XCTAssertNil(facts(inputs))
     }
 
-    func test_weightChange_usesTheCheckInsWeekOnWeekChange() {
+    func test_weightChange_usesTheSmoothedTrendTheCheckInShows() {
         let weights = [
             WeightEntry(date: date(day: 15, hour: 7), kg: 80),
             WeightEntry(date: date(day: 5, hour: 7), kg: 81),
@@ -115,7 +115,18 @@ final class WeeklyBehaviorEngineTests: XCTestCase {
 
         let change = facts(.init(weights: weights))?.weightChangeKg
 
-        XCTAssertEqual(change ?? 0, -1, accuracy: 0.001)
+        let shown = WeeklyCheckInEngine.week(0, before: now, calendar: calendar).flatMap { thisWeek in
+            WeeklyCheckInEngine.week(1, before: now, calendar: calendar).flatMap { lastWeek in
+                WeightTrendEngine.weeklyChange(
+                    WeightTrendEngine.points(weights, since: date(day: 1), calendar: calendar),
+                    thisWeek: thisWeek, lastWeek: lastWeek, calendar: calendar
+                )
+            }
+        }
+        XCTAssertNotNil(change)
+        XCTAssertEqual(change ?? 0, shown ?? 1, accuracy: 0.05)
+        XCTAssertLessThan(change ?? 1, 0)
+        XCTAssertGreaterThan(change ?? -2, -1)
     }
 
     func test_weightChange_onlyThisWeek_isLeftOut() {
