@@ -458,6 +458,7 @@ extension WatchSyncService {
     }
 
     func handleWaterMessage(fluidOunces: Double, issuedAt: Date?, messageID: String?) {
+        guard (0.1...256).contains(fluidOunces) else { return }
         guard isFirstDelivery(messageID) else { return }
         awaitEcho()
         let now = Date()

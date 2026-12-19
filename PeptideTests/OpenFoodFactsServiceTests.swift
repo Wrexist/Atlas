@@ -62,6 +62,11 @@ final class OpenFoodFactsServiceTests: XCTestCase {
         XCTAssertThrowsError(try OpenFoodFactsService.normalize(barcode: "ABC12345"))
     }
 
+    func test_packageGrams_dropsAbsurdCrowdSourcedWeights() {
+        XCTAssertNil(OpenFoodFactsService.packageGrams(fromQuantity: "99999999999999999999 kg"))
+        XCTAssertEqual(OpenFoodFactsService.packageGrams(fromQuantity: "0,5 kg"), 500)
+    }
+
     // MARK: - fetch: success
 
     func test_fetch_decodesFullProductResponse() async throws {
