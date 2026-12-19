@@ -187,9 +187,9 @@ final class OpenFoodFactsService: Sendable {
         let normalized = try Self.normalize(barcode: barcode)
 
         // Entries cached before weights were bounded can hold values such
-        // as 1e30; they are refetched (and re-cached bounded) instead.
-        if let cached = await cache.read(barcode: normalized, markingUsed: true),
-           !Self.hasImplausibleWeights(cached) {
+        // as 1e30; they are served without those weights.
+        if let stored = await cache.read(barcode: normalized, markingUsed: true) {
+            let cached = Self.sanitizingWeights(stored)
             // Entries cached before the printed `quantity` was read have
             // no package weight; refresh those too so the Package tab
             // shows up on a later scan — once a day, not on every scan.
@@ -235,7 +235,7 @@ final class OpenFoodFactsService: Sendable {
     /// the scanner UI as a one-tap re-log row. Pure cache read — never
     /// hits the network.
     func recent(limit: Int = 5) async -> [ScannedProduct] {
-        await cache.recent(limit: limit)
+        await cache.recent(limit: limit).map(Self.sanitizingWeights)
     }
 
     /// Free-text search against Open Food Facts. Returns the top
@@ -418,15 +418,26 @@ final class OpenFoodFactsService: Sendable {
         product.packageGrams == nil && Date().timeIntervalSince(product.fetchedAt) > missingPackageRefreshAfter
     }
 
+    /// The product with any absurd serving or package weight dropped.
+    static func sanitizingWeights(_ product: ScannedProduct) -> ScannedProduct {
+        guard product.servingGrams?.plausiblePackGramsOrNil == nil && product.servingGrams != nil
+                || product.packageGrams?.plausiblePackGramsOrNil == nil && product.packageGrams != nil
+        else { return product }
+        return ScannedProduct(
+            barcode: product.barcode, name: product.name, brand: product.brand, imageURL: product.imageURL,
+            servingSizeText: product.servingSizeText,
+            servingGrams: product.servingGrams?.plausiblePackGramsOrNil,
+            packageGrams: product.packageGrams?.plausiblePackGramsOrNil,
+            per100g: product.per100g, nutriScore: product.nutriScore, novaGroup: product.novaGroup,
+            fetchedAt: product.fetchedAt, nutritionMissing: product.nutritionMissing,
+            readFromPackage: product.readFromPackage, isDrink: product.isDrink,
+            nameMissing: product.nameMissing, categories: product.categories
+        )
+    }
+
     /// Net weight in grams from OFF's free-text `quantity`: "130 g",
     /// "0,5 kg", "33 cl", "6 x 33 cl". Liquids count a millilitre as a
     /// gram, close enough for drinks.
-    static func hasImplausibleWeights(_ product: ScannedProduct) -> Bool {
-        [product.servingGrams, product.packageGrams].contains { value in
-            value.map { $0.plausiblePackGramsOrNil == nil } ?? false
-        }
-    }
-
     static func packageGrams(fromQuantity text: String) -> Double? {
         guard let pattern = try? NSRegularExpression(
             pattern: #"(?:(\d+)\s*[x×*]\s*)?(\d+(?:[.,]\d+)?)\s*(mg|kg|gr|g|ml|cl|dl|l)\b"#,

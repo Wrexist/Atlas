@@ -67,7 +67,7 @@ final class OpenFoodFactsServiceTests: XCTestCase {
         XCTAssertEqual(OpenFoodFactsService.packageGrams(fromQuantity: "0,5 kg"), 500)
     }
 
-    func test_hasImplausibleWeights_flagsOnlyAbsurdValues() {
+    func test_sanitizingWeights_dropsOnlyAbsurdValues() {
         func product(serving: Double?, package: Double?) -> ScannedProduct {
             ScannedProduct(
                 barcode: "5449000000996", name: "X", brand: nil, imageURL: nil,
@@ -76,8 +76,11 @@ final class OpenFoodFactsServiceTests: XCTestCase {
                 nutriScore: nil, novaGroup: nil, fetchedAt: Date(), nameMissing: false
             )
         }
-        XCTAssertTrue(OpenFoodFactsService.hasImplausibleWeights(product(serving: nil, package: 1e30)))
-        XCTAssertFalse(OpenFoodFactsService.hasImplausibleWeights(product(serving: 150, package: nil)))
+        let cleaned = OpenFoodFactsService.sanitizingWeights(product(serving: 150, package: 1e30))
+        XCTAssertEqual(cleaned.servingGrams, 150)
+        XCTAssertNil(cleaned.packageGrams)
+        XCTAssertEqual(cleaned.name, "X")
+        XCTAssertEqual(OpenFoodFactsService.sanitizingWeights(product(serving: 150, package: 330)).packageGrams, 330)
     }
 
     // MARK: - fetch: success
