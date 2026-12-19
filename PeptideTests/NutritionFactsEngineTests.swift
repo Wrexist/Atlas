@@ -177,6 +177,18 @@ final class NutritionFactsEngineTests: XCTestCase {
         XCTAssertEqual(Engine.formatted(0.996, nutrient: .salt), Engine.formatted(0.996, unit: .grams))
     }
 
+    func test_formatted_saltFromSodium_halfHundredthRoundsUpDespiteBinaryNoise() throws {
+        // 58 mg sodium is 0.145 g salt, and 0.145 × 100 is 14.4999… in binary.
+        let salt = Engine.amount(.salt, per100g: saltyFood(sodiumMg: 58), grams: 100)
+        XCTAssertEqual(Engine.formatted(try XCTUnwrap(salt), nutrient: .salt), "\(0.15.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    private func saltyFood(sodiumMg: Double) -> ScannedProduct.Nutriments {
+        var n = food(kcal: 100, protein: 5, fiber: nil)
+        n.micros = Micronutrients(sodiumMg: sodiumMg)
+        return n
+    }
+
     func test_formatted_saltHalfHundredth_roundsUp() {
         XCTAssertEqual(Engine.formatted(0.125, nutrient: .salt), "\(0.13.formatted(.number.precision(.fractionLength(2)))) g")
     }

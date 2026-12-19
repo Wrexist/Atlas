@@ -145,9 +145,10 @@ enum NutritionFactsEngine {
 
     /// Salt under a gram reads to two decimals, as EU labels print it.
     static func formatted(_ value: Double, nutrient: Nutrient) -> String {
-        // Settled at six places to drop binary noise without rounding twice.
-        let settled = (value * 1_000_000).rounded() / 1_000_000
-        let hundredths = (settled * 100).rounded(.toNearestOrAwayFromZero) / 100
+        // Scaled first, then settled at six places, so binary noise from the
+        // scaling (0.145 × 100 = 14.4999…) can't turn a half-hundredth down.
+        let scaled = (value * 100 * 1_000_000).rounded() / 1_000_000
+        let hundredths = scaled.rounded(.toNearestOrAwayFromZero) / 100
         guard nutrient == .salt, hundredths > 0, hundredths < 1 else { return formatted(value, unit: nutrient.unit) }
         let number = hundredths.formatted(.number.precision(.fractionLength(2)))
         return "\(number) \(nutrient.unit.rawValue)"
