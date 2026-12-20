@@ -115,7 +115,7 @@ struct CalisthenicsSkillsSheet: View {
             Text(statusLine(status))
                 .font(AppFont.footnote.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(status.paused ? AppColor.warning : AppColor.textPrimary)
+                .foregroundStyle(status.paused ? AppColor.textSecondary : AppColor.textPrimary)
                 .multilineTextAlignment(.center)
             SkillCurveChart(ladder: ladder, points: SkillLadderEngine.history(of: ladder, logs: logs, since: curveStart))
         }
@@ -163,7 +163,7 @@ struct CalisthenicsSkillsSheet: View {
             Text(statusLine(status))
                 .font(AppFont.footnote.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(status.paused ? AppColor.warning : AppColor.textPrimary)
+                .foregroundStyle(status.paused ? AppColor.textSecondary : AppColor.textPrimary)
                 .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, Spacing.xs)
