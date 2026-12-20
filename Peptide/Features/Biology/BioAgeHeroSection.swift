@@ -173,11 +173,11 @@ struct BioAgeHeroSection: View {
             // The glance glyph over the number, as on Today's rings.
             Image(systemName: "hourglass")
                 .font(AppFont.scaled(16, weight: .semibold, in: centreTypeSize))
-                .foregroundStyle(tint(for: estimate))
+                .foregroundStyle(AppColor.textPrimary)
                 .accessibilityHidden(true)
             Text(BioAgeFormat.age(shown))
                 .font(AppFont.scaled(56, weight: .light, relativeTo: .largeTitle, in: centreTypeSize))
-                .foregroundStyle(tint(for: estimate))
+                .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -368,7 +368,6 @@ struct BioAgeHeroSection: View {
     private func deltaBadge(for estimate: BiologicalAgeEngine.Estimate) -> some View {
         let delta = estimate.biologicalAge - Double(chronologicalAge)
         let absDelta = abs(delta) < Self.matchingTolerance ? 0 : abs(delta)
-        let badgeTint = tint(for: estimate)
         let label: String = {
             if absDelta == 0 {
                 return String(localized: "Matching your age")
@@ -386,27 +385,20 @@ struct BioAgeHeroSection: View {
             Text(label)
                 .font(AppFont.scaled(13, weight: .semibold))
         }
-        .foregroundStyle(badgeTint)
+        .foregroundStyle(AppColor.textPrimary)
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)
         // Washed like the glance pills, so the verdict reads as one chip.
         .background {
             Capsule()
-                .fill(badgeTint.opacity(0.14))
-                .overlay { Capsule().strokeBorder(badgeTint.opacity(0.32), lineWidth: 0.5) }
+                .fill(AppColor.textPrimary.opacity(0.14))
+                .overlay { Capsule().strokeBorder(AppColor.textPrimary.opacity(0.32), lineWidth: 0.5) }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// Green when younger / matching; warm orange when older.
-    private func tint(for estimate: BiologicalAgeEngine.Estimate) -> Color {
-        estimate.biologicalAge - Double(chronologicalAge) < Self.matchingTolerance
-            ? AppColor.positive
-            : AppColor.negative
-    }
-
     /// Below this many years either way the badge reads "Matching your
-    /// age", so the tint treats it as matching too.
+    /// age".
     private static let matchingTolerance = 0.05
 
     // MARK: - Reveal

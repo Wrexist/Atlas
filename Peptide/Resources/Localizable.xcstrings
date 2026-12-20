@@ -74811,6 +74811,26 @@
           }
         }
       }
+    },
+    "Above your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över ditt normala"
+          }
+        }
+      }
+    },
+    "Below your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under ditt normala"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

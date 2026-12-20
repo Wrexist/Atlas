@@ -152,7 +152,7 @@ struct BioAgeDriversCard: View {
 
     private func tint(for delta: Double) -> Color {
         if abs(delta) < 0.05 { return AppColor.textSecondary }
-        return delta < 0 ? AppColor.positive : AppColor.negative
+        return AppColor.textPrimary
     }
 }
 

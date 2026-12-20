@@ -154,11 +154,12 @@ private struct VitalRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                // Only the vital outside its normal takes a colour, so the
-                // one row that matters is the one the eye finds.
+                // Only the vital outside its normal gets a quiet frame and
+                // an outlined dot, so the row that matters is easy to find
+                // without a colour grading it.
                 Image(systemName: vital.metric.symbol)
                     .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(isOutlier ? AppColor.warning : AppColor.textSecondary)
+                    .foregroundStyle(AppColor.textSecondary)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -175,8 +176,8 @@ private struct VitalRow: View {
                 }
                 Spacer(minLength: Spacing.sm)
                 Text(VitalFormat.value(vital, unit: unit))
-                    .font(AppFont.scaled(16, weight: .semibold))
-                    .foregroundStyle(isOutlier ? AppColor.warningInk : AppColor.textPrimary)
+                    .font(AppFont.scaled(16, weight: isOutlier ? .bold : .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
             }
             VitalRangeBar(vital: vital, settled: settled || reduceMotion)
@@ -188,10 +189,10 @@ private struct VitalRow: View {
         .background {
             if isOutlier {
                 RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
-                    .fill(AppColor.warning.opacity(0.08))
+                    .fill(AppColor.textSecondary.opacity(0.12))
                     .overlay {
                         RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
-                            .strokeBorder(AppColor.warning.opacity(0.25), lineWidth: 0.5)
+                            .strokeBorder(AppColor.textSecondary.opacity(0.45), lineWidth: 1)
                     }
                     .padding(-Spacing.sm)
             }
@@ -204,6 +205,15 @@ private struct VitalRow: View {
         )
         .onAppear { settled = true }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(outlierDescription)
+    }
+
+    private var outlierDescription: Text {
+        switch vital.status {
+        case .high: Text("Above your normal")
+        case .low: Text("Below your normal")
+        case .typical, .calibrating: Text("")
+        }
     }
 
     private var rangeText: String {
@@ -234,15 +244,11 @@ private struct VitalRangeBar: View {
                     .frame(height: height * 0.5)
                 if let band = bandFraction {
                     Capsule()
-                        .fill(AppColor.success.opacity(0.7))
+                        .fill(AppColor.textSecondary.opacity(0.6))
                         .frame(width: width * (band.upperBound - band.lowerBound), height: height * 0.5)
                         .offset(x: width * band.lowerBound)
                 }
-                Circle()
-                    .fill(dotColor)
-                    // A ring in the card's colour parts the dot from the band it
-                    // sits on, now that the band is firm enough to read.
-                    .overlay(Circle().strokeBorder(AppColor.surfaceElevated, lineWidth: 2))
+                dot
                     .frame(width: height, height: height)
                     .offset(x: (width - height) * (settled ? dotFraction : 0.5))
             }
@@ -250,11 +256,26 @@ private struct VitalRangeBar: View {
         }
     }
 
+    /// Filled inside the normal range, outlined outside it: the same
+    /// filled-versus-outlined pair as the fat balance, in one grey.
+    @ViewBuilder private var dot: some View {
+        if vital.status.isOutOfRange {
+            Circle()
+                .fill(AppColor.surfaceElevated)
+                .overlay(Circle().strokeBorder(AppColor.textPrimary, lineWidth: 2))
+        } else {
+            Circle()
+                .fill(dotColor)
+                // A ring in the card's colour parts the dot from the band it
+                // sits on.
+                .overlay(Circle().strokeBorder(AppColor.surfaceElevated, lineWidth: 2))
+        }
+    }
+
     private var dotColor: Color {
         switch vital.status {
-        case .typical: AppColor.success
-        case .high, .low: AppColor.warning
         case .calibrating: AppColor.textTertiary
+        case .typical, .high, .low: AppColor.textPrimary
         }
     }
 

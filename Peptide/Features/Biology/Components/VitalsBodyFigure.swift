@@ -106,10 +106,10 @@ struct VitalsBodyFigure: View {
 
     private func color(for spot: Spot) -> Color {
         let vitals = summary.vitals.filter { spot.metrics.contains($0.metric) }
-        if vitals.contains(where: \.status.isOutOfRange) { return AppColor.warning }
-        // Green only once every vital behind the spot has a normal range.
+        if vitals.contains(where: \.status.isOutOfRange) { return AppColor.textPrimary }
+        // Calm grey once every vital behind the spot has a normal range.
         if vitals.contains(where: { if case .calibrating = $0.status { true } else { false } }) { return AppColor.textTertiary }
-        return AppColor.success
+        return AppColor.textTertiary
     }
 
     /// 1 at rest, a few percent larger at the peak of a beat or a breath.
