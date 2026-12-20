@@ -211,7 +211,7 @@ final class GoalEngineTests: XCTestCase {
     func test_load_fromTheLighterDayReason() {
         XCTAssertEqual(GoalEngine.Load(nil), .usual)
         XCTAssertEqual(GoalEngine.Load(.lateShift), .light)
-        XCTAssertEqual(GoalEngine.Load(.illnessRest), .rest)
+        XCTAssertEqual(GoalEngine.Load(.illnessRest([])), .rest)
     }
 
     func test_usualMinute_needsEnoughLogsThenIsTheMedian() {

@@ -518,7 +518,7 @@ final class NowInputEngineTests: XCTestCase {
 
     func test_goals_onARestDay_areNotOffered() {
         var input = goalSources()
-        input.lighterDay = .illnessRest
+        input.lighterDay = .illnessRest([])
 
         let result = NowInputEngine.input(input)
 
