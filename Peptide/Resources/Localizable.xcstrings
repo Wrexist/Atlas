@@ -75067,7 +75067,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obearbetat eller minimalt processat"
+            "value": "Obearbetat eller minimalt bearbetat"
           }
         }
       }
@@ -75077,7 +75077,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Processad matlagningsingrediens"
+            "value": "Bearbetad matlagningsingrediens"
           }
         }
       }
@@ -75087,7 +75087,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Processat"
+            "value": "Bearbetat"
           }
         }
       }
@@ -75107,7 +75107,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOVA-grupp %lld, utifrån ingredienserna i Open Food Facts."
+            "value": "NOVA-grupp %lld, utifrån ingredienslistan i Open Food Facts."
           }
         }
       }
