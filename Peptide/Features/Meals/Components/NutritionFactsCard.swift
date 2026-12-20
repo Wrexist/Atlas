@@ -20,10 +20,7 @@ struct NutritionFactsCard: View {
     private let novaGroup: Int?
 
     @ScaledMetric(relativeTo: .subheadline) private var iconColumn: CGFloat = 20
-    @ScaledMetric(relativeTo: .footnote) private var processingStep: CGFloat = 6
-    /// The seal and the four processing dots share one leading column so
-    /// the two subtitle lines start their text at the same x.
-    private var subtitleGlyphWidth: CGFloat { processingStep * 4 + Spacing.xxs * 3 }
+    @ScaledMetric(relativeTo: .footnote) private var subtitleGlyphWidth: CGFloat = 16
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false, novaGroup: Int? = nil) {
@@ -104,8 +101,10 @@ struct NutritionFactsCard: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 header
-                if !claims.isEmpty { claimsRow }
-                if let novaGroup { processingRow(novaGroup) }
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    if !claims.isEmpty { claimsRow }
+                    if let novaGroup { processingRow(novaGroup) }
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visibleGroups.enumerated()), id: \.offset) { index, group in
@@ -161,11 +160,7 @@ struct NutritionFactsCard: View {
     /// protein · Source of fiber"; VoiceOver hears them as a spoken list.
     private var claimsRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            Image(systemName: "checkmark.seal")
-                .font(AppFont.scaled(11, weight: .semibold, relativeTo: .footnote))
-                .foregroundStyle(AppColor.accentPrimary)
-                .frame(width: subtitleGlyphWidth, alignment: .leading)
-                .accessibilityHidden(true)
+            subtitleGlyph("checkmark.seal", tint: AppColor.accentPrimary)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(claims.map { Self.title($0) }.joined(separator: " · "))
                     .font(AppFont.footnote.weight(.semibold))
@@ -187,35 +182,38 @@ struct NutritionFactsCard: View {
             : String(localized: "Meets the EU criteria for these nutrition claims.")
     }
 
-    /// The processing level as a subtitle: four small steps filled up to the
-    /// group, then its NOVA name. Described, not graded, like the rest.
+    /// The processing level as a subtitle: its NOVA name, then the group
+    /// and source. Described, not graded: no scale or meter.
     private func processingRow(_ group: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.xxs) {
-                ForEach(1...4, id: \.self) { step in
-                    Circle()
-                        .fill(step <= group ? AppColor.textSecondary : Color.clear)
-                        .overlay(Circle().strokeBorder(AppColor.textSecondary, lineWidth: 1))
-                        .frame(width: processingStep, height: processingStep)
-                }
-            }
-            .frame(width: subtitleGlyphWidth, alignment: .leading)
-            // Shapes have no baseline; lift the dots to sit on the x-height.
-            .alignmentGuide(.firstTextBaseline) { $0[.bottom] + processingStep * 0.4 }
-            .accessibilityHidden(true)
+            subtitleGlyph("square.stack.3d.up", tint: AppColor.textSecondary)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("NOVA \(group) · \(Self.processingTitle(group))")
+                Text(Self.processingTitle(group))
                     .font(AppFont.footnote.weight(.semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Processing level from Open Food Facts, based on the ingredients.")
+                Text(processingNote(group))
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("NOVA \(group) of 4, \(Self.processingTitle(group))"))
-        .accessibilityValue(Text("Processing level from Open Food Facts, based on the ingredients."))
+        .accessibilityLabel(Text(Self.processingTitle(group)))
+        .accessibilityValue(Text(processingNote(group)))
+    }
+
+    private func processingNote(_ group: Int) -> String {
+        String(localized: "NOVA group \(group), from the ingredients on Open Food Facts.")
+    }
+
+    /// The seal and the processing symbol share one leading column so both
+    /// subtitle lines start their text at the same x.
+    private func subtitleGlyph(_ name: String, tint: Color) -> some View {
+        Image(systemName: name)
+            .font(AppFont.scaled(11, weight: .semibold, relativeTo: .footnote))
+            .foregroundStyle(tint)
+            .frame(width: subtitleGlyphWidth)
+            .accessibilityHidden(true)
     }
 
     private static func processingTitle(_ group: Int) -> String {

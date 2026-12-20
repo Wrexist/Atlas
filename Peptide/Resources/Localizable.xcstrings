@@ -75062,36 +75062,6 @@
         }
       }
     },
-    "NOVA %lld · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOVA %1$lld · %2$@"
-          }
-        }
-      }
-    },
-    "Processing level from Open Food Facts, based on the ingredients.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbetningsgrad från Open Food Facts, utifrån ingredienserna."
-          }
-        }
-      }
-    },
-    "NOVA %lld of 4, %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOVA %1$lld av 4, %2$@"
-          }
-        }
-      }
-    },
     "Unprocessed or minimally processed": {
       "localizations": {
         "sv": {
@@ -75128,6 +75098,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ultraprocessat"
+          }
+        }
+      }
+    },
+    "NOVA group %lld, from the ingredients on Open Food Facts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOVA-grupp %lld, utifrån ingredienserna i Open Food Facts."
           }
         }
       }
