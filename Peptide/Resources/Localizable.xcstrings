@@ -74757,7 +74757,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Högt proteininnehåll"
+            "value": "Hög proteinhalt"
           }
         }
       }
@@ -74777,7 +74777,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Högt fiberinnehåll"
+            "value": "Hög fiberhalt"
           }
         }
       }
@@ -74798,6 +74798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uppfyller EU:s villkor för dessa näringspåståenden."
+          }
+        }
+      }
+    },
+    "Meets the EU criteria for this nutrition claim.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppfyller EU:s villkor för detta näringspåstående."
           }
         }
       }

@@ -18,6 +18,7 @@ struct NutritionFactsCard: View {
     private let claims: [Engine.Claim]
 
     @ScaledMetric(relativeTo: .subheadline) private var iconColumn: CGFloat = 20
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false) {
         self.portionLabel = portionLabel
@@ -81,8 +82,10 @@ struct NutritionFactsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            header
-            if !claims.isEmpty { claimsRow }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                header
+                if !claims.isEmpty { claimsRow }
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visibleGroups.enumerated()), id: \.offset) { index, group in
                     // The known vitamins and minerals continue the mineral rows
@@ -133,20 +136,19 @@ struct NutritionFactsCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// The claims as one quiet line: a seal, then "High in protein · Source
-    /// of fiber"; VoiceOver hears them as a spoken list.
+    /// The claims as a subtitle under the title: a seal, then "High in
+    /// protein · Source of fiber"; VoiceOver hears them as a spoken list.
     private var claimsRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             Image(systemName: "checkmark.seal")
-                .font(AppFont.scaled(13, weight: .semibold, relativeTo: .subheadline))
+                .font(AppFont.scaled(11, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(AppColor.accentPrimary)
-                .frame(width: iconColumn)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(claims.map { Self.title($0) }.joined(separator: " · "))
-                    .font(AppFont.subheadline.weight(.semibold))
+                    .font(AppFont.footnote.weight(.semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Meets the EU criteria for these nutrition claims.")
+                Text(claimsNote)
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -154,7 +156,13 @@ struct NutritionFactsCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(claims.map { Self.title($0) }.formatted(.list(type: .and))))
-        .accessibilityValue(Text("Meets the EU criteria for these nutrition claims."))
+        .accessibilityValue(Text(claimsNote))
+    }
+
+    private var claimsNote: String {
+        claims.count == 1
+            ? String(localized: "Meets the EU criteria for this nutrition claim.")
+            : String(localized: "Meets the EU criteria for these nutrition claims.")
     }
 
     private static func title(_ claim: Engine.Claim) -> String {
@@ -184,21 +192,37 @@ struct NutritionFactsCard: View {
         let amount = amounts[nutrient]
         let emphasis: Font = style == .total ? AppFont.scaled(16, weight: .semibold, relativeTo: .subheadline) : AppFont.subheadline
         let ink = style == .part ? AppColor.textSecondary : AppColor.textPrimary
-        return HStack(alignment: .center, spacing: Spacing.sm) {
-            icon(for: nutrient)
-                .frame(width: iconColumn, alignment: .center)
-            Text(Self.title(nutrient))
-                .font(emphasis)
-                .foregroundStyle(ink)
-                .padding(.leading, style == .part ? Spacing.md : 0)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Spacing.md)
-            Text(verbatim: amount.map { (estimates.contains(nutrient) ? "≈ " : "") + Engine.formatted($0, nutrient: nutrient) } ?? "–")
-                .font(emphasis)
-                .foregroundStyle(amount == nil ? AppColor.textTertiary : ink)
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
+        let label = Text(Self.title(nutrient))
+            .font(emphasis)
+            .foregroundStyle(ink)
+            .padding(.leading, style == .part ? Spacing.md : 0)
+            .fixedSize(horizontal: false, vertical: true)
+        let value = Text(verbatim: amount.map { (estimates.contains(nutrient) ? "≈ " : "") + Engine.formatted($0, nutrient: nutrient) } ?? "–")
+            .font(emphasis)
+            .foregroundStyle(amount == nil ? AppColor.textTertiary : ink)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    HStack(alignment: .center, spacing: Spacing.sm) {
+                        icon(for: nutrient)
+                            .frame(width: iconColumn, alignment: .center)
+                        label
+                    }
+                    value
+                        .padding(.leading, iconColumn + Spacing.sm + (style == .part ? Spacing.md : 0))
+                }
+            } else {
+                HStack(alignment: .center, spacing: Spacing.sm) {
+                    icon(for: nutrient)
+                        .frame(width: iconColumn, alignment: .center)
+                    label
+                    Spacer(minLength: Spacing.md)
+                    value
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Self.title(nutrient)))

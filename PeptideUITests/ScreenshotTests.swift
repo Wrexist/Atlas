@@ -217,9 +217,10 @@ final class ScreenshotTests: XCTestCase {
             scan.tap()
             XCTAssertTrue(app.staticTexts["Kvarg naturell"].waitForExistence(timeout: 10))
             let claims = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH 'High in protein' OR label BEGINSWITH 'Högt proteininnehåll'"))
+                .matching(NSPredicate(format: "label BEGINSWITH 'High in protein' OR label BEGINSWITH 'Hög proteinhalt'"))
                 .firstMatch
             XCTAssertTrue(findByScrollingToward(claims), "No claims line on the nutrition facts")
+            nudgeIntoUpperHalf(claims)
             capture(named: "claims-\(variant.name)-01")
             let salt = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Salt'"))
@@ -3790,6 +3791,17 @@ final class ScreenshotTests: XCTestCase {
             }
         }
         return element.exists && element.isHittable
+    }
+
+    /// Hittable can still mean "under the bottom action bar"; drag in short
+    /// margin strokes until the element sits in the top half of the window.
+    private func nudgeIntoUpperHalf(_ element: XCUIElement) {
+        let window = app.windows.firstMatch
+        for _ in 0..<6 where element.frame.minY > window.frame.height * 0.4 {
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.7))
+            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
     }
 
     private func findByScrollingBack(_ element: XCUIElement) -> Bool {
