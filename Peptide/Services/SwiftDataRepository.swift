@@ -179,10 +179,10 @@ final class SwiftDataRepository {
                 event.endDate != nil
             else { return }
             if event.type == .export {
-                // A cancelled export (teardown, backgrounding) is not a
-                // failure: CloudKit retries it.
-                if (event.error as? CKError)?.code == .operationCancelled { return }
-                let succeeded = event.succeeded
+                guard let succeeded = Self.exportSucceeded(
+                    error: event.error,
+                    succeeded: event.succeeded
+                ) else { return }
                 Task { @MainActor in
                     SwiftDataRepository.shared.recordExport(succeeded: succeeded)
                 }
@@ -525,6 +525,13 @@ final class SwiftDataRepository {
     /// Whether the last finished CloudKit export failed (storage full,
     /// throttled, record too large). The next successful export clears it.
     private(set) var lastExportFailed = false
+
+    /// How a finished export counts: nil for a cancelled one (teardown,
+    /// backgrounding), which CloudKit retries and is not a failure.
+    nonisolated static func exportSucceeded(error: Error?, succeeded: Bool) -> Bool? {
+        if (error as? CKError)?.code == .operationCancelled { return nil }
+        return succeeded
+    }
 
     func recordExport(succeeded: Bool) {
         lastExportFailed = !succeeded

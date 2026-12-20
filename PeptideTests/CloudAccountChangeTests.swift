@@ -159,6 +159,12 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertFalse(repo.lastExportFailed)
     }
 
+    func test_exportSucceeded_ignoresCancelledAndKeepsRealFailures() {
+        XCTAssertNil(SwiftDataRepository.exportSucceeded(error: CKError(.operationCancelled), succeeded: false))
+        XCTAssertEqual(SwiftDataRepository.exportSucceeded(error: CKError(.quotaExceeded), succeeded: false), false)
+        XCTAssertEqual(SwiftDataRepository.exportSucceeded(error: nil, succeeded: true), true)
+    }
+
     func test_syncStateWithExportFlag_isUnavailableOnlyWhenExportFailed() {
         XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: false), .active)
         XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: true), .unavailable)
