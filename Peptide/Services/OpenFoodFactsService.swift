@@ -784,7 +784,8 @@ private extension OpenFoodFactsService {
                     categories: categoriesTags ?? [], quantity: quantity, caloriesPer100: calories
                 ),
                 nameMissing: productTitle == nil,
-                categories: categoriesTags
+                categories: categoriesTags,
+                fromFoodDatabase: true
             )
         }
     }

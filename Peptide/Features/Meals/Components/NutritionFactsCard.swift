@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The full nutrition label for one portion or one logged meal: energy,
 /// each macro with what it is made of indented under it, then
-/// cholesterol, sodium and potassium, then whichever vitamins and
-/// minerals are known.
+/// cholesterol, salt, sodium and potassium, then whichever vitamins and
+/// minerals are known. A single labelled product also shows the EU
+/// nutrition claims it meets.
 struct NutritionFactsCard: View {
     private typealias Engine = NutritionFactsEngine
 
@@ -12,13 +13,18 @@ struct NutritionFactsCard: View {
     private let amounts: [Engine.Nutrient: Double]
     /// Values worked out rather than stated, shown with "≈".
     private let estimates: Set<Engine.Nutrient>
+    /// EU nutrition claims the product meets; see `showsClaims(for:)`.
+    /// Never on a logged meal, which may be a mixed dish or an estimate.
+    private let claims: [Engine.Claim]
 
     @ScaledMetric(relativeTo: .subheadline) private var iconColumn: CGFloat = 20
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?) {
+    init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false) {
         self.portionLabel = portionLabel
         amounts = Self.collect { Engine.amount($0, per100g: per100g, grams: grams) }
         estimates = Set(Engine.Nutrient.allCases.filter { Engine.isEstimate($0, in: per100g) })
+        claims = showsClaims ? Engine.claims(per100g: per100g) : []
     }
 
     /// A product's label for the portion being logged; a drink's portion
@@ -27,7 +33,18 @@ struct NutritionFactsCard: View {
         let label = product.isDrink == true
             ? String(localized: "\(Int(grams.rounded())) mL")
             : Engine.formatted(grams, unit: .grams)
-        self.init(per100g: product.per100g, grams: grams, portionLabel: label)
+        self.init(per100g: product.per100g, grams: grams, portionLabel: label, showsClaims: Self.showsClaims(for: product))
+    }
+
+    /// Claims need values from the product's own label: an Open Food
+    /// Facts record with its macros, not a drink, and not read off the
+    /// pack by AI. Own foods, OCR reads and rebuilt meals may be estimates
+    /// or mixed dishes, even when they carry a real barcode.
+    static func showsClaims(for product: ScannedProduct) -> Bool {
+        product.fromFoodDatabase == true
+            && !product.nutritionMissing
+            && product.isDrink != true
+            && product.readFromPackage != true
     }
 
     /// A logged meal's label; a meal of drinks only reads in millilitres
@@ -44,6 +61,7 @@ struct NutritionFactsCard: View {
         estimates = Set(Engine.Nutrient.allCases.filter { nutrient in
             components.contains { Engine.isEstimate(nutrient, in: $0.per100g) }
         })
+        claims = []
     }
 
     private static func collect(_ amount: (Engine.Nutrient) -> Double?) -> [Engine.Nutrient: Double] {
@@ -64,7 +82,10 @@ struct NutritionFactsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            header
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                header
+                if !claims.isEmpty { claimsRow }
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visibleGroups.enumerated()), id: \.offset) { index, group in
                     // The known vitamins and minerals continue the mineral rows
@@ -115,6 +136,44 @@ struct NutritionFactsCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    /// The claims as a subtitle under the title: a seal, then "High in
+    /// protein · Source of fiber"; VoiceOver hears them as a spoken list.
+    private var claimsRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Image(systemName: "checkmark.seal")
+                .font(AppFont.scaled(11, weight: .semibold, relativeTo: .footnote))
+                .foregroundStyle(AppColor.accentPrimary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(claims.map { Self.title($0) }.joined(separator: " · "))
+                    .font(AppFont.footnote.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(claimsNote)
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(claims.map { Self.title($0) }.formatted(.list(type: .and))))
+        .accessibilityValue(Text(claimsNote))
+    }
+
+    private var claimsNote: String {
+        claims.count == 1
+            ? String(localized: "Meets the EU criteria for this nutrition claim.")
+            : String(localized: "Meets the EU criteria for these nutrition claims.")
+    }
+
+    private static func title(_ claim: Engine.Claim) -> String {
+        switch claim {
+        case .highProtein:     String(localized: "High in protein")
+        case .sourceOfProtein: String(localized: "Source of protein")
+        case .highFiber:       String(localized: "High in fiber")
+        case .sourceOfFiber:   String(localized: "Source of fiber")
+        }
+    }
+
     @ViewBuilder
     private func groupView(_ group: Engine.Group) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -133,21 +192,41 @@ struct NutritionFactsCard: View {
         let amount = amounts[nutrient]
         let emphasis: Font = style == .total ? AppFont.scaled(16, weight: .semibold, relativeTo: .subheadline) : AppFont.subheadline
         let ink = style == .part ? AppColor.textSecondary : AppColor.textPrimary
-        return HStack(alignment: .center, spacing: Spacing.sm) {
-            icon(for: nutrient)
-                .frame(width: iconColumn, alignment: .center)
-            Text(Self.title(nutrient))
-                .font(emphasis)
-                .foregroundStyle(ink)
-                .padding(.leading, style == .part ? Spacing.md : 0)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Spacing.md)
-            Text(verbatim: amount.map { (estimates.contains(nutrient) ? "≈ " : "") + Engine.formatted($0, unit: nutrient.unit) } ?? "–")
-                .font(emphasis)
-                .foregroundStyle(amount == nil ? AppColor.textTertiary : ink)
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let label = Text(Self.title(nutrient))
+            .font(emphasis)
+            .foregroundStyle(ink)
+            .padding(.leading, style == .part ? Spacing.md : 0)
+            .fixedSize(horizontal: false, vertical: true)
+        let value = Text(verbatim: amount.map { (estimates.contains(nutrient) ? "≈ " : "") + Engine.formatted($0, nutrient: nutrient) } ?? "–")
+            .font(emphasis)
+            .foregroundStyle(amount == nil ? AppColor.textTertiary : (stacked ? AppColor.textSecondary : ink))
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+        return Group {
+            if stacked {
+                // Stacked: the value sits close under its label in a quieter
+                // ink, and the gap below keeps it from reading as the next row's.
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: Spacing.sm) {
+                        icon(for: nutrient)
+                            .frame(width: iconColumn, alignment: .center)
+                        label
+                    }
+                    value
+                        .padding(.leading, iconColumn + Spacing.sm + (style == .part ? Spacing.md : 0))
+                }
+                .padding(.bottom, Spacing.sm)
+            } else {
+                HStack(alignment: .center, spacing: Spacing.sm) {
+                    icon(for: nutrient)
+                        .frame(width: iconColumn, alignment: .center)
+                    label
+                    Spacer(minLength: Spacing.md)
+                    value
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Self.title(nutrient)))
@@ -156,7 +235,7 @@ struct NutritionFactsCard: View {
 
     private func accessibilityValue(_ nutrient: Engine.Nutrient, amount: Double?) -> String {
         guard let amount else { return String(localized: "Not stated") }
-        let value = Engine.formatted(amount, unit: nutrient.unit)
+        let value = Engine.formatted(amount, nutrient: nutrient)
         return estimates.contains(nutrient) ? String(localized: "About \(value), estimated") : value
     }
 
@@ -186,6 +265,7 @@ struct NutritionFactsCard: View {
         case .saturatedFat: "Saturated fat"
         case .unsaturatedFat: "Unsaturated fat"
         case .cholesterol: "Cholesterol"
+        case .salt: "Salt"
         case .sodium: "Sodium"
         case .potassium: "Potassium"
         case .calcium: "Calcium"

@@ -359,6 +359,44 @@ final class SmartScanTests: XCTestCase {
         XCTAssertNil(SmartFoodLogic.record(record, namedAs: filled))
     }
 
+    func test_fillingFrom_recordWithMacros_staysADatabaseRecord() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
+        var record = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        record.fromFoodDatabase = true
+        XCTAssertEqual(SmartFoodLogic.product(record, fillingFrom: scan).fromFoodDatabase, true)
+    }
+
+    func test_fillingFrom_macrosFilledByTheScan_isNoLongerADatabaseRecord() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
+        var record = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        record.fromFoodDatabase = true
+        record.nutritionMissing = true
+        XCTAssertNil(SmartFoodLogic.product(record, fillingFrom: scan).fromFoodDatabase)
+    }
+
+    func test_recordNamedAs_keepsTheDatabaseFlag() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
+        var nameless = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        nameless.nameMissing = true
+        nameless.fromFoodDatabase = true
+        let filled = SmartFoodLogic.product(nameless, fillingFrom: scan)
+        XCTAssertEqual(try XCTUnwrap(SmartFoodLogic.record(nameless, namedAs: filled)).fromFoodDatabase, true)
+    }
+
+    func test_cachedProductWithoutTheFlag_decodesAsNotFromTheDatabase() throws {
+        var record = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        record.fromFoodDatabase = true
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(record)) as? [String: Any])
+        json.removeValue(forKey: "fromFoodDatabase")
+        let decoded = try JSONDecoder().decode(ScannedProduct.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(decoded.fromFoodDatabase)
+    }
+
+    func test_ownFoodUnderARealBarcode_isNotADatabaseRecord() {
+        let mine = CustomFood(name: "Loka", per100g: .zero, barcode: "7310070765028", updatedAt: Date(timeIntervalSince1970: 1))
+        XCTAssertNil(mine.toScannedProduct(barcode: "7310070765028").fromFoodDatabase)
+    }
+
     func test_fillingNamedProduct_keepsDatabaseName() throws {
         let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
         let filled = SmartFoodLogic.product(barcodeProduct(servingGrams: nil, packageGrams: 500), fillingFrom: scan)
@@ -493,6 +531,7 @@ final class SmartScanTests: XCTestCase {
 
         XCTAssertEqual(product.barcode, "7394376616228")
         XCTAssertEqual(product.readFromPackage, true)
+        XCTAssertNil(product.fromFoodDatabase)
         XCTAssertEqual(product.defaultPortion, .servings(1))
         XCTAssertEqual(product.loggable(for: .wholePackage)?.calories, 590)
     }
