@@ -75061,6 +75061,56 @@
           }
         }
       }
+    },
+    "Unprocessed or minimally processed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obearbetat eller minimalt bearbetat"
+          }
+        }
+      }
+    },
+    "Processed culinary ingredient": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbetad matlagningsingrediens"
+          }
+        }
+      }
+    },
+    "Processed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbetat"
+          }
+        }
+      }
+    },
+    "Ultra-processed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultraprocessat"
+          }
+        }
+      }
+    },
+    "NOVA group %lld, from the ingredients on Open Food Facts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOVA-grupp %lld, utifrån ingredienslistan i Open Food Facts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

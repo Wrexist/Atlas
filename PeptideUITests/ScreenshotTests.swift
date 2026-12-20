@@ -222,6 +222,12 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(findByScrollingToward(claims), "No claims line on the nutrition facts")
             nudgeIntoUpperHalf(claims)
             capture(named: "claims-\(variant.name)-01")
+            let nova = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Unprocessed' OR label BEGINSWITH 'Obearbetat'"))
+                .firstMatch
+            XCTAssertTrue(findByScrollingToward(nova), "No processing line on the nutrition facts")
+            nudgeIntoUpperHalf(nova)
+            capture(named: "claims-\(variant.name)-01b-nova")
             let salt = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Salt'"))
                 .firstMatch
@@ -3784,6 +3790,12 @@ final class ScreenshotTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         for _ in 0..<12 {
             if element.exists && element.isHittable { return true }
+            // A full swipe can overshoot a nearby row at AX sizes and bounce
+            // back and forth; once it's on the page, settle it with short drags.
+            if element.exists && abs(element.frame.midY - window.midY) < window.height {
+                nudgeIntoUpperHalf(element)
+                if element.isHittable { return true }
+            }
             if element.exists && element.frame.maxY < window.midY {
                 app.swipeDown()
             } else {
@@ -3802,7 +3814,8 @@ final class ScreenshotTests: XCTestCase {
         func drag(from: CGFloat, to: CGFloat) {
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: from))
             let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: to))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            // Hold at the end so the scroll view doesn't coast past the target.
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         for _ in 0..<8 {
             let top = element.frame.minY
