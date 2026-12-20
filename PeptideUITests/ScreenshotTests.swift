@@ -3784,6 +3784,12 @@ final class ScreenshotTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         for _ in 0..<12 {
             if element.exists && element.isHittable { return true }
+            // A full swipe can overshoot a nearby row at AX sizes and bounce
+            // back and forth; once it's on the page, settle it with short drags.
+            if element.exists && abs(element.frame.midY - window.midY) < window.height {
+                nudgeIntoUpperHalf(element)
+                if element.isHittable { return true }
+            }
             if element.exists && element.frame.maxY < window.midY {
                 app.swipeDown()
             } else {
