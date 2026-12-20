@@ -222,6 +222,12 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(findByScrollingToward(claims), "No claims line on the nutrition facts")
             nudgeIntoUpperHalf(claims)
             capture(named: "claims-\(variant.name)-01")
+            let nova = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Unprocessed' OR label BEGINSWITH 'Obearbetat'"))
+                .firstMatch
+            XCTAssertTrue(findByScrollingToward(nova), "No processing line on the nutrition facts")
+            nudgeIntoUpperHalf(nova)
+            capture(named: "claims-\(variant.name)-01b-nova")
             let salt = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Salt'"))
                 .firstMatch
