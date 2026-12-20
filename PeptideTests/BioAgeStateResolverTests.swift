@@ -59,25 +59,28 @@ final class BioAgeStateResolverTests: XCTestCase {
         XCTAssertEqual(resolved.chronologicalAge, BioAgeStateResolver.chronologicalAgeFallback)
     }
 
-    func test_readsHealth_onlyWhileConnectedOrInScreenshotMode() {
-        XCTAssertTrue(BioAgeStateResolver.readsHealth(healthConnected: true, isScreenshotMode: false))
-        XCTAssertFalse(BioAgeStateResolver.readsHealth(healthConnected: false, isScreenshotMode: false))
-        XCTAssertTrue(BioAgeStateResolver.readsHealth(healthConnected: false, isScreenshotMode: true))
-    }
-
-    /// Health switched off in the app: no Health reads, so a Pro user
-    /// with an age but no weigh-ins or labs is still building, never
-    /// unlocked from Health data.
-    func test_resolve_healthDisconnected_readsNothingFromHealth() async {
-        let resolved = await BioAgeStateResolver.resolve(
-            chronologicalAge: 40,
-            healthConnected: false,
-            isPro: true
+    func test_healthSeries_readsHealthOnlyWhileConnectedOrInScreenshotMode() async {
+        let weigh = WeightEntry(date: Date(timeIntervalSince1970: 1_700_000_000), kg: 80)
+        let fromHealth = BiologicalAgeEngine.DailySeries(
+            hrv: [.init(date: Date(timeIntervalSince1970: 1_700_000_000), value: 50)]
         )
-        guard case .building(let days, _) = resolved.state else {
-            return XCTFail("expected .building, got \(resolved.state)")
-        }
-        XCTAssertEqual(days, 0)
+        var reads = 0
+        let read: () async -> BiologicalAgeEngine.DailySeries = { reads += 1; return fromHealth }
+
+        let connected = await BioAgeStateResolver.healthSeries(
+            healthConnected: true, isScreenshotMode: false, weightHistory: [weigh], read: read)
+        XCTAssertEqual(connected, fromHealth)
+        XCTAssertEqual(reads, 1)
+
+        let off = await BioAgeStateResolver.healthSeries(
+            healthConnected: false, isScreenshotMode: false, weightHistory: [weigh], read: read)
+        XCTAssertEqual(reads, 1, "Health must not be read while disconnected")
+        XCTAssertTrue(off.hrv.isEmpty)
+        XCTAssertEqual(off.weightKg.map(\.value), [80])
+
+        _ = await BioAgeStateResolver.healthSeries(
+            healthConnected: false, isScreenshotMode: true, weightHistory: [], read: read)
+        XCTAssertEqual(reads, 2)
     }
 
     /// A Pro user who skipped their age must not get an estimate built
