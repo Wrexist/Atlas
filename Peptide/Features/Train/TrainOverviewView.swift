@@ -112,6 +112,15 @@ struct TrainOverviewView: View {
         return sessions.contains { $0.startedAt >= cutoff }
     }
 
+    /// Calisthenics and group classes, apart from `body` so it type-checks.
+    @ViewBuilder
+    private var trainingTypeCards: some View {
+        CalisthenicsTrainSection(history: allSessions)
+            .sectionAppear(index: 1)
+        GroupClassSection(onChange: refreshFreshMuscles)
+            .sectionAppear(index: 1)
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
@@ -129,10 +138,7 @@ struct TrainOverviewView: View {
                     }
                     .sectionAppear(index: 1)
                 }
-                CalisthenicsTrainSection(history: allSessions)
-                    .sectionAppear(index: 1)
-                GroupClassSection()
-                    .sectionAppear(index: 1)
+                trainingTypeCards
                 recentWorkoutsCard
                     .sectionAppear(index: 2)
                 // An unlit body map is a full screen of nothing; it shows
@@ -211,7 +217,6 @@ struct TrainOverviewView: View {
         .onChange(of: sessionService.lighterDay) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.profile.routinePause) { _, _ in refreshFreshMuscles() }
-        .onChange(of: dataStore.profile.trainingPreferences?.groupClasses) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
         .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }

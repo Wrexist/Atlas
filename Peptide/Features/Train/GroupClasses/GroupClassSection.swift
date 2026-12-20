@@ -4,6 +4,9 @@ import SwiftUI
 /// what to eat around it, and the way to add, edit or skip one. Hidden
 /// while a workout runs, like the start buttons above it.
 struct GroupClassSection: View {
+    /// Called after a class is saved or removed, so "Fresh today" re-reads recovery.
+    let onChange: () -> Void
+
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var sessionService = WorkoutSessionService.shared
@@ -179,6 +182,7 @@ struct GroupClassSection: View {
         }
         prefs.groupClasses = list
         dataStore.updateTrainingPreferences(prefs)
+        onChange()
     }
 
     private func remove(_ groupClass: GroupClass) {
@@ -186,5 +190,6 @@ struct GroupClassSection: View {
         let list = (prefs.groupClasses ?? []).filter { $0.id != groupClass.id }
         prefs.groupClasses = list.isEmpty ? nil : list
         dataStore.updateTrainingPreferences(prefs)
+        onChange()
     }
 }
