@@ -179,6 +179,9 @@ final class SwiftDataRepository {
                 event.endDate != nil
             else { return }
             if event.type == .export {
+                // A cancelled export (teardown, backgrounding) is not a
+                // failure: CloudKit retries it.
+                if (event.error as? CKError)?.code == .operationCancelled { return }
                 let succeeded = event.succeeded
                 Task { @MainActor in
                     SwiftDataRepository.shared.recordExport(succeeded: succeeded)
