@@ -187,14 +187,16 @@ struct NutritionFactsCard: View {
     /// group, then its NOVA name. Described, not graded, like the rest.
     private func processingRow(_ group: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            HStack(spacing: 2) {
+            HStack(spacing: Spacing.xxs) {
                 ForEach(1...4, id: \.self) { step in
-                    Capsule()
-                        .strokeBorder(AppColor.textSecondary, lineWidth: 1)
-                        .background(Capsule().fill(step <= group ? AppColor.textSecondary : Color.clear))
+                    Circle()
+                        .fill(step <= group ? AppColor.textSecondary : Color.clear)
+                        .overlay(Circle().strokeBorder(AppColor.textSecondary, lineWidth: 1))
                         .frame(width: processingStep, height: processingStep)
                 }
             }
+            // Shapes have no baseline; lift the dots to sit on the x-height.
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] + processingStep * 0.4 }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text("NOVA \(group) · \(Self.processingTitle(group))")
@@ -207,7 +209,7 @@ struct NutritionFactsCard: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Processing level: NOVA \(group) of 4, \(Self.processingTitle(group))"))
+        .accessibilityLabel(Text("NOVA \(group) of 4, \(Self.processingTitle(group))"))
         .accessibilityValue(Text("Processing level from Open Food Facts, based on the ingredients."))
     }
 
@@ -215,8 +217,8 @@ struct NutritionFactsCard: View {
         switch group {
         case 1:  String(localized: "Unprocessed or minimally processed")
         case 2:  String(localized: "Processed culinary ingredient")
-        case 3:  String(localized: "Processed food")
-        default: String(localized: "Ultra-processed food")
+        case 3:  String(localized: "Processed")
+        default: String(localized: "Ultra-processed")
         }
     }
 

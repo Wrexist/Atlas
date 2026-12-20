@@ -75082,12 +75082,12 @@
         }
       }
     },
-    "Processing level: NOVA %lld of 4, %@": {
+    "NOVA %lld of 4, %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbetningsgrad: NOVA %1$lld av 4, %2$@"
+            "value": "NOVA %1$lld av 4, %2$@"
           }
         }
       }
@@ -75097,7 +75097,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obearbetat eller minimalt bearbetat"
+            "value": "Obearbetat eller minimalt processat"
           }
         }
       }
@@ -75107,27 +75107,27 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbetad matlagningsingrediens"
+            "value": "Processad matlagningsingrediens"
           }
         }
       }
     },
-    "Processed food": {
+    "Processed": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbetat livsmedel"
+            "value": "Processat"
           }
         }
       }
     },
-    "Ultra-processed food": {
+    "Ultra-processed": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ultraprocessat livsmedel"
+            "value": "Ultraprocessat"
           }
         }
       }
