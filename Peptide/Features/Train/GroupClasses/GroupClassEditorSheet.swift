@@ -60,7 +60,7 @@ struct GroupClassEditorSheet: View {
                         }
                 }
 
-                EditorSection(footer: Text("Atlas spares the muscles this class tires, plans your sessions around it and reminds you what to eat.")) {
+                EditorSection(footer: Text("Winday spares the muscles this class tires and plans your sessions around it.")) {
                     EditorLabeledRow("Class type") {
                         Picker("Class type", selection: $kind) {
                             ForEach(GroupClass.Kind.allCases) { kind in

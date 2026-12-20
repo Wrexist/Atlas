@@ -211,6 +211,7 @@ struct TrainOverviewView: View {
         .onChange(of: sessionService.lighterDay) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.profile.routinePause) { _, _ in refreshFreshMuscles() }
+        .onChange(of: dataStore.profile.trainingPreferences?.groupClasses) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
         .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }

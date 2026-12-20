@@ -104,6 +104,11 @@ final class GroupClassEngineTests: XCTestCase {
         XCTAssertEqual(days, [sunday, hours(24 * 7, after: sunday), hours(24 * 14, after: sunday)])
     }
 
+    func test_calendarDays_keepASkippedDay() {
+        let days = GroupClassEngine.days(of: [bodyPump(skipped: [sunday])], from: sunday, through: sunday, calendar: calendar)
+        XCTAssertEqual(days, [sunday])
+    }
+
     func test_fingerprint_changesWhenAClassIsSkipped() {
         XCTAssertNotEqual(GroupClassEngine.fingerprint([bodyPump()]), GroupClassEngine.fingerprint([bodyPump(skipped: [sunday])]))
         XCTAssertEqual(GroupClassEngine.fingerprint([]), "-")

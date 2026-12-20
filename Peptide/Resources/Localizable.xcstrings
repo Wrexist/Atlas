@@ -616,12 +616,12 @@
         }
       }
     },
-    "Add a class you go to every week, like BodyPump. Atlas spares the muscles it tires and plans around it.": {
+    "Add a class you go to every week, like BodyPump. Winday spares the muscles it tires and plans around it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägg till ett pass du går på varje vecka, som BodyPump. Atlas skonar musklerna det tröttar och planerar runt det."
+            "value": "Lägg till ett pass du går på varje vecka, som BodyPump. Winday skonar musklerna det tröttar och planerar runt det."
           }
         }
       }
@@ -728,26 +728,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga om ansträngning"
-          }
-        }
-      }
-    },
-    "Atlas keeps the muscles it tires out of your plan.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas håller musklerna det tröttar borta från din plan."
-          }
-        }
-      }
-    },
-    "Atlas spares the muscles this class tires, plans your sessions around it and reminds you what to eat.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas skonar musklerna passet tröttar, planerar dina pass runt det och påminner om vad du ska äta."
           }
         }
       }
@@ -1023,12 +1003,12 @@
         }
       }
     },
-    "Eat a carb-rich meal 2 to 3 hours before.": {
+    "Eat a meal with carbs before class.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ät en kolhydratrik måltid 2 till 3 timmar innan."
+            "value": "Ät en måltid med kolhydrater före passet."
           }
         }
       }
@@ -1049,16 +1029,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Front lever"
-          }
-        }
-      }
-    },
-    "Get 25 to 40 g of protein in the next few hours.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Få i dig 25 till 40 g protein de närmaste timmarna."
           }
         }
       }
@@ -1363,6 +1333,16 @@
         }
       }
     },
+    "Protein and carbs help you recover after class.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein och kolhydrater hjälper dig att återhämta dig efter passet."
+          }
+        }
+      }
+    },
     "Pull-up": {
       "localizations": {
         "sv": {
@@ -1463,12 +1443,12 @@
         }
       }
     },
-    "Skipped. Atlas won't plan around it.": {
+    "Skipped. Winday won't plan around it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Överhoppat. Atlas planerar inte runt det."
+            "value": "Överhoppat. Winday planerar inte runt det."
           }
         }
       }
@@ -1633,12 +1613,32 @@
         }
       }
     },
+    "Winday keeps the muscles it tires out of your plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday håller musklerna det tröttar borta från din plan."
+          }
+        }
+      }
+    },
     "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, this week's day results, habits, plan, weight change and most-trained lift, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, veckans dagsresultat, vanor, plan, viktförändring och mest tränade lyft, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+          }
+        }
+      }
+    },
+    "Winday spares the muscles this class tires and plans your sessions around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday skonar musklerna passet tröttar och planerar dina pass runt det."
           }
         }
       }

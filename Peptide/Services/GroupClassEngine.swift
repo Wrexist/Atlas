@@ -15,7 +15,7 @@ enum GroupClassEngine {
         var isSkipped = false
     }
 
-    /// Hours of fatigue left on the slowest muscles, rounded up to days.
+    /// Longer than the slowest recovery window (72 h, stretched to 90 h at low readiness).
     private static let lookBackDays = 4
 
     /// What a class asks of each head, in hard sets per hour. A heuristic
@@ -67,7 +67,7 @@ enum GroupClassEngine {
             defer { day = calendar.date(byAdding: .day, value: 1, to: day) ?? last.addingTimeInterval(1) }
             guard calendar.component(.weekday, from: day) == groupClass.weekday.calendarWeekdayValue,
                   includeSkipped || !skipped.contains(day),
-                  let start = calendar.date(byAdding: .minute, value: groupClass.startMinute, to: day),
+                  let start = calendar.date(bySettingHour: groupClass.startMinute / 60, minute: groupClass.startMinute % 60, second: 0, of: day),
                   let end = calendar.date(byAdding: .minute, value: groupClass.durationMinutes, to: start)
             else { continue }
             result.append(Occurrence(
@@ -90,7 +90,7 @@ enum GroupClassEngine {
 
     /// Days with a class, for the calendar. Skipped days leave their mark.
     static func days(of classes: [GroupClass], from: Date, through: Date, calendar: Calendar) -> Set<Date> {
-        Set(classes.flatMap { occurrences(of: $0, from: from, through: through, calendar: calendar) }
+        Set(classes.flatMap { occurrences(of: $0, from: from, through: through, includeSkipped: true, calendar: calendar) }
             .map { calendar.startOfDay(for: $0.start) })
     }
 
@@ -157,7 +157,7 @@ enum GroupClassEngine {
 
     /// What to eat around a class, by how near it is.
     enum Fuel: Equatable, Sendable {
-        /// A class starts within five hours: a carbohydrate meal 2 to 3 hours before.
+        /// A class starts within five hours: a meal with carbohydrates.
         case eatBefore
         /// A class that ended within three hours: protein to recover.
         case proteinAfter

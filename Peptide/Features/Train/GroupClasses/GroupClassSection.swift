@@ -5,6 +5,7 @@ import SwiftUI
 /// while a workout runs, like the start buttons above it.
 struct GroupClassSection: View {
     @Environment(DataStore.self) private var dataStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var sessionService = WorkoutSessionService.shared
     @State private var editing: GroupClass?
     @State private var showsNew = false
@@ -48,7 +49,7 @@ struct GroupClassSection: View {
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                Text("Add a class you go to every week, like BodyPump. Atlas spares the muscles it tires and plans around it.")
+                Text("Add a class you go to every week, like BodyPump. Winday spares the muscles it tires and plans around it.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -112,11 +113,11 @@ struct GroupClassSection: View {
     }
 
     private func note(for next: GroupClassEngine.Occurrence, now: Date) -> LocalizedStringKey {
-        if next.isSkipped { return "Skipped. Atlas won't plan around it." }
+        if next.isSkipped { return "Skipped. Winday won't plan around it." }
         return switch GroupClassEngine.fuel(for: next, now: now) {
-        case .eatBefore: "Eat a carb-rich meal 2 to 3 hours before."
-        case .proteinAfter: "Get 25 to 40 g of protein in the next few hours."
-        case nil: "Atlas keeps the muscles it tires out of your plan."
+        case .eatBefore: "Eat a meal with carbs before class."
+        case .proteinAfter: "Protein and carbs help you recover after class."
+        case nil: "Winday keeps the muscles it tires out of your plan."
         }
     }
 
@@ -126,7 +127,7 @@ struct GroupClassSection: View {
             Haptics.selection()
             editing = groupClass
         } label: {
-            HStack(spacing: Spacing.md) {
+            rowLayout {
                 Image(systemName: groupClass.kind.symbol)
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(width: Spacing.minimumHitTarget / 2)
@@ -151,6 +152,13 @@ struct GroupClassSection: View {
         }
         .buttonStyle(ScalePressStyle())
         .accessibilityIdentifier("group-class-row")
+    }
+
+    /// Beside each other, stacked at accessibility sizes so the name keeps the width.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
     }
 
     private func schedule(_ groupClass: GroupClass) -> String {
