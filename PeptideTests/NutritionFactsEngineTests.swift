@@ -111,4 +111,137 @@ final class NutritionFactsEngineTests: XCTestCase {
         XCTAssertEqual(decoded.micros?.sodiumMg, 40)
         XCTAssertNil(decoded.micros?.saturatedFatG)
     }
+
+    // MARK: Salt and claims
+
+    private func food(kcal: Double, protein: Double, fiber: Double?) -> ScannedProduct.Nutriments {
+        ScannedProduct.Nutriments(calories: kcal, proteinG: protein, carbsG: 10, fatG: 2, fiberG: fiber, sugarsG: nil, micros: nil)
+    }
+
+    func test_salt_isSodiumTimesTwoAndAHalfInGrams() throws {
+        XCTAssertEqual(try XCTUnwrap(Engine.per100g(.salt, in: yoghurt)), 0.13, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(Engine.amount(.salt, per100g: yoghurt, grams: 200)), 0.26, accuracy: 0.0001)
+    }
+
+    func test_salt_isUnknownWithoutSodium() {
+        XCTAssertNil(Engine.per100g(.salt, in: food(kcal: 100, protein: 5, fiber: nil)))
+    }
+
+    func test_claims_proteinByShareOfEnergy() {
+        // 10 g × 4 / 200 kcal = 20 % → high; 7 g → 14 % → source; 5 g → 10 % → none.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 10, fiber: nil)), [.highProtein])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 7, fiber: nil)), [.sourceOfProtein])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 5, fiber: nil)), [])
+    }
+
+    func test_claims_fiberByGramsOrPer100Kcal() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: 6)), [.highFiber])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: 3)), [.sourceOfFiber])
+        // 2 g in 50 kcal is 4 g per 100 kcal: high by the energy rule.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 50, protein: 0, fiber: 2)), [.highFiber])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: 1)), [])
+    }
+
+    func test_claims_nearEmptyFoodsMeetNoEnergyBasedClaim() {
+        // Black coffee: 2 kcal, 0.3 g protein would be 60 % of energy.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 2, protein: 0.3, fiber: nil)), [])
+        // 0.15 g fibre in 5 kcal is 3 g per 100 kcal, but the food is nearly empty.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 5, protein: 0, fiber: 0.15)), [])
+    }
+
+    func test_claims_proteinWithMoreEnergyThanTheFoodIsBadData() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 100, protein: 40, fiber: nil)), [])
+    }
+
+    func test_claims_boundariesAreInclusive() {
+        // 6 g × 4 / 200 kcal is exactly 12 %; 40 kcal is the floor itself.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 6, fiber: nil)), [.sourceOfProtein])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 40, protein: 2, fiber: nil)), [.highProtein])
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 39, protein: 2, fiber: nil)), [])
+    }
+
+    func test_claims_fiberPer100KcalAlone_isASource() {
+        // 1.5 g in 100 kcal meets the per-100 kcal rule though it is under 3 g/100 g.
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 100, protein: 0, fiber: 1.5)), [.sourceOfFiber])
+    }
+
+    func test_claims_belowTheEnergyFloor_fiberPer100gStillCounts() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 30, protein: 0, fiber: 3.5)), [.sourceOfFiber])
+    }
+
+    func test_claims_listProteinBeforeFiber() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 200, protein: 10, fiber: 6)), [.highProtein, .highFiber])
+    }
+
+    func test_formatted_saltUnderAGramReadsToTwoDecimals() {
+        XCTAssertEqual(Engine.formatted(0.13, nutrient: .salt), "\(0.13.formatted(.number.precision(.fractionLength(2)))) g")
+        XCTAssertEqual(Engine.formatted(1.5, nutrient: .salt), Engine.formatted(1.5, unit: .grams))
+    }
+
+    func test_formatted_saltKeepsTrailingZeroLikeALabel() {
+        XCTAssertEqual(Engine.formatted(0.1, nutrient: .salt), "\(0.1.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    func test_formatted_saltThatRoundsToAGram_usesGramRounding() {
+        XCTAssertEqual(Engine.formatted(0.996, nutrient: .salt), Engine.formatted(0.996, unit: .grams))
+    }
+
+    func test_formatted_saltFromSodium_halfHundredthRoundsUpDespiteBinaryNoise() throws {
+        // 58 mg sodium is 0.145 g salt, and 0.145 × 100 is 14.4999… in binary.
+        let salt = Engine.amount(.salt, per100g: saltyFood(sodiumMg: 58), grams: 100)
+        XCTAssertEqual(Engine.formatted(try XCTUnwrap(salt), nutrient: .salt), "\(0.15.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    private func saltyFood(sodiumMg: Double) -> ScannedProduct.Nutriments {
+        var n = food(kcal: 100, protein: 5, fiber: nil)
+        n.micros = Micronutrients(sodiumMg: sodiumMg)
+        return n
+    }
+
+    func test_formatted_saltHalfHundredth_roundsUp() {
+        XCTAssertEqual(Engine.formatted(0.125, nutrient: .salt), "\(0.13.formatted(.number.precision(.fractionLength(2)))) g")
+    }
+
+    private func product(
+        fromFoodDatabase: Bool? = true, isDrink: Bool? = nil, readFromPackage: Bool? = nil, nutritionMissing: Bool = false
+    ) -> ScannedProduct {
+        var product = ScannedProduct(
+            barcode: "7310865004703", name: "Kvarg", brand: nil, imageURL: nil,
+            servingSizeText: nil, servingGrams: nil, packageGrams: nil,
+            per100g: food(kcal: 60, protein: 11, fiber: nil),
+            nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0)
+        )
+        product.fromFoodDatabase = fromFoodDatabase
+        product.isDrink = isDrink
+        product.readFromPackage = readFromPackage
+        product.nutritionMissing = nutritionMissing
+        return product
+    }
+
+    @MainActor
+    func test_showsClaims_databaseRecord_shows() {
+        XCTAssertTrue(NutritionFactsCard.showsClaims(for: product()))
+    }
+
+    @MainActor
+    func test_showsClaims_ownFoodOrOCRUnderARealBarcode_hides() {
+        // Own foods and OCR reads keep the scanned EAN but are not database records.
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(fromFoodDatabase: nil)))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(fromFoodDatabase: false)))
+    }
+
+    @MainActor
+    func test_showsClaims_aiReadOrMissingMacros_hides() {
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(readFromPackage: true)))
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(nutritionMissing: true)))
+    }
+
+    @MainActor
+    func test_showsClaims_drink_hides() {
+        XCTAssertFalse(NutritionFactsCard.showsClaims(for: product(isDrink: true)))
+    }
+
+    func test_claims_unknownFiberNeverMeetsAClaim() {
+        XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: nil)), [])
+    }
 }

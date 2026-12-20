@@ -74741,6 +74741,76 @@
           }
         }
       }
+    },
+    "Salt": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt"
+          }
+        }
+      }
+    },
+    "High in protein": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hög proteinhalt"
+          }
+        }
+      }
+    },
+    "Source of protein": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteinkälla"
+          }
+        }
+      }
+    },
+    "High in fiber": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hög fiberhalt"
+          }
+        }
+      }
+    },
+    "Source of fiber": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiberkälla"
+          }
+        }
+      }
+    },
+    "Meets the EU criteria for these nutrition claims.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppfyller EU:s villkor för dessa näringspåståenden."
+          }
+        }
+      }
+    },
+    "Meets the EU criteria for this nutrition claim.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppfyller EU:s villkor för detta näringspåstående."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

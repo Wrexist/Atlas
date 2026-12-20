@@ -99,6 +99,7 @@ final class OpenFoodFactsServiceTests: XCTestCase {
         XCTAssertEqual(product.per100g.carbsG, 10.6, accuracy: 0.01)
         XCTAssertEqual(product.nutriScore, "e")
         XCTAssertEqual(product.novaGroup, 4)
+        XCTAssertEqual(product.fromFoodDatabase, true)
     }
 
     func test_fetch_fillsNameFromBrand_whenProductNameMissing() async throws {

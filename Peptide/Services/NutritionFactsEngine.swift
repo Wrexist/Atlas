@@ -11,7 +11,7 @@ enum NutritionFactsEngine {
         case protein
         case carbs, fiber, sugars
         case fat, saturatedFat, unsaturatedFat
-        case cholesterol, sodium, potassium
+        case cholesterol, salt, sodium, potassium
         case calcium, iron, vitaminD, vitaminB12
 
         var id: Self { self }
@@ -19,7 +19,7 @@ enum NutritionFactsEngine {
         var unit: Unit {
             switch self {
             case .energy: .kilocalories
-            case .carbs, .fiber, .sugars, .protein, .fat, .saturatedFat, .unsaturatedFat: .grams
+            case .carbs, .fiber, .sugars, .protein, .fat, .saturatedFat, .unsaturatedFat, .salt: .grams
             case .cholesterol, .sodium, .potassium, .calcium, .iron: .milligrams
             case .vitaminD, .vitaminB12: .micrograms
             }
@@ -43,6 +43,48 @@ enum NutritionFactsEngine {
         let hidesUnknown: Bool
     }
 
+    /// Grams of salt per gram of sodium, the factor EU labels use
+    /// (Regulation 1169/2011, Annex I). Swedish labels print salt.
+    static let saltPerSodium = 2.5
+
+    /// A nutrition claim a food meets under the EU's criteria
+    /// (Regulation 1924/2006, Annex), judged per 100 g of a single food.
+    enum Claim: Sendable {
+        case highProtein, sourceOfProtein, highFiber, sourceOfFiber
+    }
+
+    /// Below this energy per 100 g a food is mostly water (coffee, tea,
+    /// broth): a share of energy or grams per 100 kcal says nothing there,
+    /// so only the per-100 g fibre rule applies. This floor is the app's
+    /// own guard against noisy labels, not part of the regulation.
+    static let claimMinKcal = 40.0
+
+    /// The claims a food meets. Protein counts by its share of energy
+    /// (source 12 %, high 20 %); fibre by grams per 100 g (source 3 g,
+    /// high 6 g) or per 100 kcal (1.5 g, 3 g). A value the label leaves
+    /// out never meets a claim, and nor does a near-empty food (see
+    /// `claimMinKcal`) or one whose protein carries more energy than the
+    /// food states.
+    static func claims(per100g n: ScannedProduct.Nutriments) -> [Claim] {
+        var result: [Claim] = []
+        let hasEnergy = n.calories.isFinite && n.calories >= claimMinKcal
+        if hasEnergy, n.proteinG.isFinite, n.proteinG >= 0, n.proteinG * 4 <= n.calories * 1.05 {
+            // Cross-multiplied like fibre so a value on the line never misses it.
+            let proteinKcal = n.proteinG * 4 * 100
+            if proteinKcal >= 20 * n.calories {
+                result.append(.highProtein)
+            } else if proteinKcal >= 12 * n.calories {
+                result.append(.sourceOfProtein)
+            }
+        }
+        if let fiber = n.fiberG, fiber.isFinite, fiber >= 0 {
+            let high = fiber >= 6 || (hasEnergy && fiber * 100 >= 3 * n.calories)
+            let source = fiber >= 3 || (hasEnergy && fiber * 100 >= 1.5 * n.calories)
+            if high { result.append(.highFiber) } else if source { result.append(.sourceOfFiber) }
+        }
+        return result
+    }
+
     /// Macros in the totals card's order (protein, carbs, fat), so the
     /// two cards on one screen read the same way.
     static let groups: [Group] = [
@@ -50,7 +92,7 @@ enum NutritionFactsEngine {
         Group(total: .protein, parts: [], hidesUnknown: false),
         Group(total: .carbs, parts: [.fiber, .sugars], hidesUnknown: false),
         Group(total: .fat, parts: [.saturatedFat, .unsaturatedFat], hidesUnknown: false),
-        Group(total: nil, parts: [.cholesterol, .sodium, .potassium], hidesUnknown: false),
+        Group(total: nil, parts: [.cholesterol, .salt, .sodium, .potassium], hidesUnknown: false),
         Group(total: nil, parts: [.calcium, .iron, .vitaminD, .vitaminB12], hidesUnknown: true),
     ]
 
@@ -69,6 +111,7 @@ enum NutritionFactsEngine {
         case .saturatedFat: saturatedFat(in: n)
         case .unsaturatedFat: unsaturatedFat(in: n)
         case .cholesterol: n.micros?.cholesterolMg
+        case .salt: n.micros?.sodiumMg.map { $0 * saltPerSodium / 1000 }
         case .sodium: n.micros?.sodiumMg
         case .potassium: n.micros?.potassiumMg
         case .calcium: n.micros?.calciumMg
@@ -98,6 +141,17 @@ enum NutritionFactsEngine {
     /// states it, since a missing food would make the total read low.
     static func amount(_ nutrient: Nutrient, in components: [MealFoodComponent]) -> Double? {
         MealFoodComponent.completeTotal(components.map { amount(nutrient, per100g: $0.per100g, grams: $0.grams) })
+    }
+
+    /// Salt under a gram reads to two decimals, as EU labels print it.
+    static func formatted(_ value: Double, nutrient: Nutrient) -> String {
+        // Scaled first, then settled at six places, so binary noise from the
+        // scaling (0.145 × 100 = 14.4999…) can't turn a half-hundredth down.
+        let scaled = (value * 100 * 1_000_000).rounded() / 1_000_000
+        let hundredths = scaled.rounded(.toNearestOrAwayFromZero) / 100
+        guard nutrient == .salt, hundredths > 0, hundredths < 1 else { return formatted(value, unit: nutrient.unit) }
+        let number = hundredths.formatted(.number.precision(.fractionLength(2)))
+        return "\(number) \(nutrient.unit.rawValue)"
     }
 
     /// Label rounding: whole numbers from 10 up, one decimal below, so
