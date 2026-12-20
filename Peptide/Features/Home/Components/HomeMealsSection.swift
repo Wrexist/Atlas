@@ -95,6 +95,11 @@ struct HomeMealsSection: View {
         dataStore.profile.nutritionTargets ?? .zero
     }
 
+    /// The selected day's targets: the saved ones plus a group class's share.
+    private var dayTargets: NutritionTargets {
+        dataStore.nutritionTargets(on: selectedDay) ?? .zero
+    }
+
     var body: some View {
         // The Meals tab's one gap between cards: the shelf, fasting and
         // tools under this section already sit `Spacing.lg` apart.
@@ -139,7 +144,7 @@ struct HomeMealsSection: View {
             let carryOver = self.carryOver
             let dailyConsumption = carryOver == nil ? dataStore.consumption(for: selectedDay) : dataStore.liveConsumption(now: now)
             MacroSummaryRow(
-                targets: targets,
+                targets: dayTargets,
                 consumed: dailyConsumption,
                 unit: dataStore.profile.bodyMetrics.unit,
                 waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
@@ -159,6 +164,18 @@ struct HomeMealsSection: View {
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("meals-night-shift-day")
+            }
+
+            if let boost = dataStore.groupClassBoost(on: selectedDay) {
+                Label(
+                    "Class day: +\(boost.kcal) kcal and +\(boost.carbsG) g carbs on your targets",
+                    systemImage: "figure.strengthtraining.traditional"
+                )
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("meals-class-day")
             }
 
             if dayOffset == 0, let balance = weekBalance {

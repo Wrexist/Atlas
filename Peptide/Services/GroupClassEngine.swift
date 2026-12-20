@@ -170,4 +170,133 @@ enum GroupClassEngine {
         if sinceEnd >= 0 && sinceEnd <= 3 { return .proteinAfter }
         return nil
     }
+
+    // MARK: - Learning from Health
+
+    /// What Health's workouts say a class is like in practice.
+    struct Learned: Equatable, Sendable {
+        /// Occurrences with a Health workout started near the class.
+        var sessions: Int
+        /// Typical length, once two sessions agree: the median, to 5 minutes.
+        var minutes: Int?
+        /// Typical active energy, once two sessions have it: the median, to 10.
+        var activeKcal: Int?
+    }
+
+    /// Workouts that aren't a class: movement or a cool-down, and dives.
+    private static let notAClass: Set<CardioActivity> = [.walking, .cooldown, .diving]
+
+    /// How far a workout's start may be from the class's, in minutes.
+    private static let matchWindowMinutes = 75.0
+    /// Shorter than this is a warm-up or a stray start, not the class.
+    private static let minimumMatchSeconds: TimeInterval = 20 * 60
+
+    /// The Health workouts that are the user's classes of the last six
+    /// weeks (one per class day, near its start), and what they add up to.
+    /// `matched` lets a spinning class recorded as a ride leave the leg
+    /// load of runs and rides, since the class already tires those muscles.
+    static func learn(
+        _ classes: [GroupClass],
+        workouts: [ImportedCardioWorkout],
+        now: Date,
+        calendar: Calendar
+    ) -> (learned: [UUID: Learned], matched: Set<UUID>) {
+        guard !classes.isEmpty, !workouts.isEmpty,
+              let from = calendar.date(byAdding: .day, value: -RunPlanEngine.windowDays, to: now)
+        else { return ([:], []) }
+        let candidates = workouts.filter { !notAClass.contains($0.activity) && $0.duration >= minimumMatchSeconds }
+        var learned: [UUID: Learned] = [:]
+        var matched: Set<UUID> = []
+        for groupClass in classes {
+            var found: [ImportedCardioWorkout] = []
+            for occurrence in occurrences(of: groupClass, from: from, through: now, calendar: calendar) where occurrence.start <= now {
+                let near = candidates.first {
+                    abs($0.start.timeIntervalSince(occurrence.start)) <= matchWindowMinutes * 60 && !matched.contains($0.id)
+                }
+                if let near {
+                    matched.insert(near.id)
+                    found.append(near)
+                }
+            }
+            guard !found.isEmpty else { continue }
+            let minutes = found.map { $0.duration / 60 }
+            let kcal = found.compactMap(\.activeKilocalories)
+            learned[groupClass.id] = Learned(
+                sessions: found.count,
+                minutes: found.count >= 2 ? median(minutes).map { roundedTo(5, $0, within: 20...120) } : nil,
+                activeKcal: kcal.count >= 2 ? median(kcal).map { roundedTo(10, $0, within: 50...1500) } : nil
+            )
+        }
+        return (learned, matched)
+    }
+
+    private static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+
+    private static func roundedTo(_ step: Double, _ value: Double, within range: ClosedRange<Int>) -> Int {
+        min(max(Int((value / step).rounded() * step), range.lowerBound), range.upperBound)
+    }
+
+    // MARK: - Targets on a class day
+
+    /// What a class day adds to the day's targets.
+    struct Boost: Equatable, Sendable {
+        var kcal: Int
+        var carbsG: Int
+    }
+
+    /// Share of a class's active energy added back to the day's calories.
+    /// Under 1 on purpose: a watch's and a formula's estimate run high, and
+    /// the goal's deficit shouldn't vanish on a class day.
+    static let eatBackShare = 0.6
+    /// The most a class day adds, so one odd reading can't set a huge target.
+    static let maxBoostKcal = 600
+    /// Share of the added calories that goes to carbohydrate.
+    private static let carbShare = 0.75
+
+    /// Active energy of an hour of this kind, as MET minus the 1 MET of
+    /// rest, from the Compendium of Physical Activities: group strength with
+    /// weights about 5, indoor cycling classes about 8.5, circuit or
+    /// interval classes about 8.
+    private static func met(_ kind: GroupClass.Kind) -> Double {
+        switch kind {
+        case .barbell: 5
+        case .cycling: 8.5
+        case .circuit: 8
+        case .other: 4
+        }
+    }
+
+    /// Calories and carbohydrate to add on `day`: the day's classes that
+    /// weren't skipped, each at its learned active energy or, without one,
+    /// the formula with `weightKg` (75 when unknown). Nil when the day has
+    /// none or the amount rounds to nothing.
+    static func targetBoost(
+        _ classes: [GroupClass],
+        learned: [UUID: Learned],
+        on day: Date,
+        weightKg: Double?,
+        calendar: Calendar
+    ) -> Boost? {
+        let start = calendar.startOfDay(for: day)
+        let weight = weightKg ?? 75
+        var active = 0.0
+        for groupClass in classes {
+            guard !occurrences(of: groupClass, from: start, through: start, calendar: calendar).isEmpty else { continue }
+            let known = learned[groupClass.id]
+            if let kcal = known?.activeKcal {
+                active += Double(kcal)
+            } else {
+                let hours = Double(known?.minutes ?? groupClass.durationMinutes) / 60
+                active += (met(groupClass.kind) - 1) * weight * hours
+            }
+        }
+        let kcal = min(Int((active * eatBackShare / 10).rounded()) * 10, maxBoostKcal)
+        guard kcal >= 50 else { return nil }
+        return Boost(kcal: kcal, carbsG: Int((Double(kcal) * carbShare / 4 / 5).rounded()) * 5)
+    }
 }
