@@ -338,7 +338,7 @@ struct PackageScanSheet: View {
         return HStack(alignment: stacks ? .top : .center, spacing: Spacing.md) {
             Image(systemName: fromPackage ? "checkmark.circle.fill" : "circle.dashed")
                 .font(AppFont.scaled(20))
-                .foregroundStyle(fromPackage ? AppColor.success : AppColor.textTertiary)
+                .foregroundStyle(fromPackage ? AppColor.textPrimary : AppColor.textTertiary)
                 .contentTransition(.symbolEffect(.replace))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -348,7 +348,7 @@ struct PackageScanSheet: View {
                     .lineLimit(stacks ? nil : 2)
                 plateCaption(item)
                     .font(AppFont.caption2)
-                    .foregroundStyle(fromPackage ? AppColor.success : AppColor.textTertiary)
+                    .foregroundStyle(fromPackage ? AppColor.textSecondary : AppColor.textTertiary)
                 if stacks { kcal }
             }
             if !stacks {

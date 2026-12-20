@@ -214,7 +214,7 @@ struct MealPlanSheet: View {
             )
             Label(statusText(plan), systemImage: isOnTarget(plan) ? "checkmark.seal.fill" : "exclamationmark.circle")
                 .font(AppFont.subheadline)
-                .foregroundStyle(isOnTarget(plan) ? AppColor.positive : AppColor.warning)
+                .foregroundStyle(AppColor.textSecondary)
             if dataStore.profile.nutritionTargets == nil {
                 Text("Using default targets. Set your own with Edit targets on the Meals tab.")
                     .font(AppFont.caption2)
