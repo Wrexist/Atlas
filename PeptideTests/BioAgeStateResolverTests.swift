@@ -59,6 +59,30 @@ final class BioAgeStateResolverTests: XCTestCase {
         XCTAssertEqual(resolved.chronologicalAge, BioAgeStateResolver.chronologicalAgeFallback)
     }
 
+    func test_healthSeries_readsHealthOnlyWhileConnectedOrInScreenshotMode() async {
+        let weigh = WeightEntry(date: Date(timeIntervalSince1970: 1_700_000_000), kg: 80)
+        let fromHealth = BiologicalAgeEngine.DailySeries(
+            hrv: [.init(date: Date(timeIntervalSince1970: 1_700_000_000), value: 50)]
+        )
+        var reads = 0
+        let read: () async -> BiologicalAgeEngine.DailySeries = { reads += 1; return fromHealth }
+
+        let connected = await BioAgeStateResolver.healthSeries(
+            healthConnected: true, isScreenshotMode: false, weightHistory: [weigh], read: read)
+        XCTAssertEqual(connected, fromHealth)
+        XCTAssertEqual(reads, 1)
+
+        let off = await BioAgeStateResolver.healthSeries(
+            healthConnected: false, isScreenshotMode: false, weightHistory: [weigh], read: read)
+        XCTAssertEqual(reads, 1, "Health must not be read while disconnected")
+        XCTAssertTrue(off.hrv.isEmpty)
+        XCTAssertEqual(off.weightKg.map(\.value), [80])
+
+        _ = await BioAgeStateResolver.healthSeries(
+            healthConnected: false, isScreenshotMode: true, weightHistory: [], read: read)
+        XCTAssertEqual(reads, 2)
+    }
+
     /// A Pro user who skipped their age must not get an estimate built
     /// against the fallback age.
     func test_resolve_proNilAge_needsAgeNotEstimate() async {

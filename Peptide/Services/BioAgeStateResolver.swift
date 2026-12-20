@@ -37,6 +37,9 @@ enum BioAgeStateResolver {
     /// - Parameter weightHistory: The in-app weight log.
     /// - Parameter labHistory: Every lab result; HbA1c, LDL and hs-CRP
     ///   feed the estimate.
+    /// - Parameter healthConnected: When false the user turned Apple
+    ///   Health off in the app, so nothing is read from it; only the
+    ///   weight log and labs feed the estimate.
     /// - Parameter isPro: When false the resolver short-circuits to
     ///   `.locked` without touching HealthKit.
     static func resolve(
@@ -45,6 +48,7 @@ enum BioAgeStateResolver {
         bodyMassIndex: Double? = nil,
         weightHistory: [WeightEntry] = [],
         labHistory: [LabValue] = [],
+        healthConnected: Bool = true,
         isPro: Bool
     ) async -> Resolved {
         let scaleAge = chronologicalAge ?? chronologicalAgeFallback
@@ -55,7 +59,12 @@ enum BioAgeStateResolver {
             return Resolved(state: .needsAge, chronologicalAge: scaleAge)
         }
 
-        var series = await readSeries(weightHistory: weightHistory)
+        var series = await healthSeries(
+            healthConnected: healthConnected,
+            isScreenshotMode: ScreenshotMode.shared.isEnabled,
+            weightHistory: weightHistory,
+            read: { await readSeries(weightHistory: weightHistory) }
+        )
         series.hba1c = labDraws(labHistory, panel: .hba1c)
         series.ldl = labDraws(labHistory, panel: .ldl)
         series.crp = labDraws(labHistory, panel: .crp)
@@ -77,6 +86,19 @@ enum BioAgeStateResolver {
         }
 
         return Resolved(state: buildingState(for: inputs), chronologicalAge: age, inputs: inputs)
+    }
+
+    /// Health is read only while the user keeps it connected in the app
+    /// (the screenshot simulator keeps its demo series either way);
+    /// otherwise only the weight log feeds the series.
+    static func healthSeries(
+        healthConnected: Bool,
+        isScreenshotMode: Bool,
+        weightHistory: [WeightEntry],
+        read: () async -> BiologicalAgeEngine.DailySeries
+    ) async -> BiologicalAgeEngine.DailySeries {
+        if healthConnected || isScreenshotMode { return await read() }
+        return BiologicalAgeEngine.DailySeries(weightKg: weightHistory.map { .init(date: $0.date, value: $0.kg) })
     }
 
     /// Pro user without enough data yet. The day target comes from the
