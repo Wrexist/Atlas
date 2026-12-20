@@ -616,6 +616,26 @@
         }
       }
     },
+    "Add a class you go to every week, like BodyPump. Winday spares the muscles it tires and plans around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ett pass du går på varje vecka, som BodyPump. Winday skonar musklerna det tröttar och planerar runt det."
+          }
+        }
+      }
+    },
+    "Add class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till pass"
+          }
+        }
+      }
+    },
     "Add food": {
       "localizations": {
         "sv": {
@@ -762,6 +782,16 @@
         }
       }
     },
+    "Barbell class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skivstångspass"
+          }
+        }
+      }
+    },
     "Batch-cooked dishes, one shopping list, boxes for the week": {
       "localizations": {
         "sv": {
@@ -883,6 +913,46 @@
         }
       }
     },
+    "Circuit or HIIT": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirkel eller HIIT"
+          }
+        }
+      }
+    },
+    "Class day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckodag"
+          }
+        }
+      }
+    },
+    "Class name, e.g. BodyPump Heavy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passets namn, t.ex. BodyPump Heavy"
+          }
+        }
+      }
+    },
+    "Class type": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ av pass"
+          }
+        }
+      }
+    },
     "Counting calories and macros from yesterday until %@": {
       "localizations": {
         "sv": {
@@ -899,6 +969,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Räknar ner %lld sekunder, sedan sekunderna du håller"
+          }
+        }
+      }
+    },
+    "Cycling class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spinningpass"
           }
         }
       }
@@ -923,6 +1003,26 @@
         }
       }
     },
+    "Eat a meal with carbs before class.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät en måltid med kolhydrater före passet."
+          }
+        }
+      }
+    },
+    "Edit class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera pass"
+          }
+        }
+      }
+    },
     "Front lever": {
       "localizations": {
         "sv": {
@@ -939,6 +1039,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör dig redo"
+          }
+        }
+      }
+    },
+    "Group class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppträning"
           }
         }
       }
@@ -1019,6 +1129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medicin"
+          }
+        }
+      }
+    },
+    "New class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt pass"
           }
         }
       }
@@ -1213,6 +1333,16 @@
         }
       }
     },
+    "Protein and carbs help you recover after class.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein och kolhydrater hjälper dig att återhämta dig efter passet."
+          }
+        }
+      }
+    },
     "Pull-up": {
       "localizations": {
         "sv": {
@@ -1239,6 +1369,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity."
+          }
+        }
+      }
+    },
+    "Remove class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort pass"
           }
         }
       }
@@ -1289,6 +1429,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sekunder för uppvärmningsset"
+          }
+        }
+      }
+    },
+    "Skip this one": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppa över den här"
+          }
+        }
+      }
+    },
+    "Skipped. Winday won't plan around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överhoppat. Winday planerar inte runt det."
           }
         }
       }
@@ -1353,12 +1513,32 @@
         }
       }
     },
+    "Trained, group class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tränat, gruppträning"
+          }
+        }
+      }
+    },
     "Turn off calisthenics": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Stäng av calisthenics"
+          }
+        }
+      }
+    },
+    "Undo skip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ångra överhoppning"
           }
         }
       }
@@ -1379,6 +1559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Värm upp handlederna i tre minuter först."
+          }
+        }
+      }
+    },
+    "Went to %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick på %1$lld av %2$lld"
           }
         }
       }
@@ -1423,12 +1613,32 @@
         }
       }
     },
+    "Winday keeps the muscles it tires out of your plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday håller musklerna det tröttar borta från din plan."
+          }
+        }
+      }
+    },
     "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, this week's day results, habits, plan, weight change and most-trained lift, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, veckans dagsresultat, vanor, plan, viktförändring och mest tränade lyft, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+          }
+        }
+      }
+    },
+    "Winday spares the muscles this class tires and plans your sessions around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday skonar musklerna passet tröttar och planerar dina pass runt det."
           }
         }
       }
