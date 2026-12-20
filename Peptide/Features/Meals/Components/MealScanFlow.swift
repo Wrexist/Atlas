@@ -1395,7 +1395,7 @@ struct MealScanFlow: View {
                 productName: loggedTitle,
                 deltaCalories: loggedCalories,
                 totalCalories: dataStore.liveConsumption(on: logDate).caloriesKcal,
-                targetCalories: dataStore.profile.nutritionTargets?.calories ?? 0,
+                targetCalories: dataStore.nutritionTargets(on: logDate)?.calories ?? 0,
                 date: logDate
             )
             if dataStore.isEphemeral {

@@ -139,7 +139,7 @@ extension TodayOverviewSnapshot {
         let consumption = Calendar.current.isDateInToday(now)
             ? dataStore.liveConsumption(now: now)
             : dataStore.consumption(for: now)
-        let targets = dataStore.profile.nutritionTargets
+        let targets = dataStore.nutritionTargets(on: now)
 
         let lab = latestLab(in: dataStore, now: now)
         let mealStreak = Calendar.current.isDateInToday(now)

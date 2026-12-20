@@ -702,6 +702,16 @@
         }
       }
     },
+    "Apple Health says it usually takes about %lld min.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Hälsa säger att det brukar ta cirka %lld min."
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -929,6 +939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Veckodag"
+          }
+        }
+      }
+    },
+    "Class day: +%lld kcal and +%lld g carbs on your targets": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passdag: +%1$lld kcal och +%2$lld g kolhydrater på dina mål"
           }
         }
       }

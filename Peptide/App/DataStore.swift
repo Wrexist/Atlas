@@ -68,6 +68,12 @@ final class DataStore {
     private(set) var recentRunsAndRides: [ImportedCardioWorkout]? {
         didSet { revision &+= 1 }
     }
+    /// What Health's workouts say the user's group classes are like, by
+    /// class: how many it found, the usual length and active energy. In
+    /// memory only; empty without Health or classes.
+    private(set) var groupClassLearning: [UUID: GroupClassEngine.Learned] = [:] {
+        didSet { revision &+= 1 }
+    }
     /// Dives from Apple Health over the same window, kept apart from the
     /// runs: a dive isn't leg work, but one that ended today keeps heavy
     /// lifting off today's plan. In memory only; empty without Health.
@@ -4214,7 +4220,7 @@ final class DataStore {
             today: todayEntries,
             hasActiveProtocol: !activeProtocols.isEmpty,
             consumption: LifestyleDataLogic.consumption(in: profile, for: Date()),
-            targets: profile.nutritionTargets,
+            targets: nutritionTargets(on: Date()),
             breakdown: LifestyleDataLogic.mealsByCategory(in: profile, for: Date()),
             workouts: recentWidgetWorkouts(),
             activeWorkout: WorkoutSessionService.shared.activeSession,
@@ -4339,7 +4345,7 @@ final class DataStore {
         let consumption = LifestyleDataLogic.consumption(in: profile, for: Date())
         let streak = LifestyleDataLogic.mealLoggingStreak(in: profile)
         let entryCount = LifestyleDataLogic.mealEntries(in: profile, for: Date()).count
-        let targets = profile.nutritionTargets
+        let targets = nutritionTargets(on: Date())
 
         // Suppress the page only when there's truly nothing to read.
         // A user who logged a zero-calorie entry (rare, but possible
@@ -4589,10 +4595,39 @@ final class DataStore {
         recentRunsTask = Task { await refreshRecentRuns() }
     }
 
+    /// A class was added, moved or removed: read Health's workouts again so
+    /// the learned length and energy follow.
+    func groupClassesDidChange() {
+        scheduleRecentRunsRefresh()
+    }
+
+    /// The day's targets: the saved ones plus what a group class that day
+    /// adds (`GroupClassEngine.targetBoost`). The saved targets themselves
+    /// stay as they are, so adaptive targets and the weekly summary read
+    /// the same figures as before.
+    func nutritionTargets(on day: Date, calendar: Calendar = .current) -> NutritionTargets? {
+        guard var targets = profile.nutritionTargets, let boost = groupClassBoost(on: day, calendar: calendar) else {
+            return profile.nutritionTargets
+        }
+        targets.calories += boost.kcal
+        targets.carbsG += boost.carbsG
+        return targets
+    }
+
+    /// What a class on `day` adds to the targets, nil with none.
+    func groupClassBoost(on day: Date, calendar: Calendar = .current) -> GroupClassEngine.Boost? {
+        guard let classes = profile.trainingPreferences?.groupClasses, !classes.isEmpty else { return nil }
+        return GroupClassEngine.targetBoost(
+            classes, learned: groupClassLearning, on: day, weightKg: profile.bodyMetrics.weightKg, calendar: calendar
+        )
+    }
+
     private func refreshRecentRuns() async {
         let workouts: [ImportedCardioWorkout]
+        var healthRead = true
         if profile.healthConnected {
             let read = await HealthKitService.shared.externalWorkoutsIfRead(days: RunPlanEngine.windowDays)
+            healthRead = read != nil
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
@@ -4603,7 +4638,15 @@ final class DataStore {
             if externalWorkoutRead != nil { externalWorkoutRead = nil }
             workouts = []
         }
-        let runs = workouts.filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
+        // A class recorded as a ride is the class's load, not leg work twice.
+        let classRead = GroupClassEngine.learn(
+            profile.trainingPreferences?.groupClasses ?? [], workouts: workouts, now: Date(), calendar: .current
+        )
+        // A read that failed keeps what was learned.
+        if healthRead, classRead.learned != groupClassLearning { groupClassLearning = classRead.learned }
+        let runs = workouts.filter {
+            MuscleRecoveryEngine.legLoadActivities.contains($0.activity) && !classRead.matched.contains($0.id)
+        }
         let dives = workouts.filter { $0.activity == .diving }
         guard runs != recentRunsAndRides || dives != recentDives else { return }
         if runs != recentRunsAndRides { recentRunsAndRides = runs }

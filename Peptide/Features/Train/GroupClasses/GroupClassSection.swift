@@ -105,6 +105,18 @@ struct GroupClassSection: View {
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let boost = dataStore.groupClassBoost(on: next.start) {
+                Text("Class day: +\(boost.kcal) kcal and +\(boost.carbsG) g carbs on your targets")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let learned = dataStore.groupClassLearning[next.classID], let minutes = learned.minutes {
+                Text("Apple Health says it usually takes about \(minutes) min.")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let source {
                 GlassButton(title: next.isSkipped ? "Undo skip" : "Skip this one", icon: next.isSkipped ? "arrow.uturn.backward" : "forward.end", style: .ghost) {
                     Haptics.selection()
@@ -182,6 +194,7 @@ struct GroupClassSection: View {
         }
         prefs.groupClasses = list
         dataStore.updateTrainingPreferences(prefs)
+        dataStore.groupClassesDidChange()
         onChange()
     }
 
@@ -190,6 +203,7 @@ struct GroupClassSection: View {
         let list = (prefs.groupClasses ?? []).filter { $0.id != groupClass.id }
         prefs.groupClasses = list.isEmpty ? nil : list
         dataStore.updateTrainingPreferences(prefs)
+        dataStore.groupClassesDidChange()
         onChange()
     }
 }
