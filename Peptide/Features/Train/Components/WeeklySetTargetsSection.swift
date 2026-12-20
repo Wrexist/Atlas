@@ -99,9 +99,8 @@ private struct WeeklySetTargetRow: View {
 
     private var fill: Color {
         switch row.status {
-        case .under, .held: AppColor.textSecondary
+        case .under, .held, .over: AppColor.textSecondary
         case .inBand: AppColor.accentPrimary
-        case .over: AppColor.warning.opacity(0.7)
         }
     }
 
