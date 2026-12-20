@@ -1,0 +1,403 @@
+Application, 0x1034640f0, pid: 24304, label: 'Winday' <App element pid: 24304>
+  Window (Main), 0x1034665c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4321324128.4>
+    Other, 0x103465800, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4321387696.5>
+      Other, 0x103464930, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4321390112.6>
+        Other, 0x103466e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4318423872.7>
+          Other, 0x103464f70, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4959862384.8>
+            Other, 0x103475eb0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4321408272.9>
+              Other, 0x103475fd0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4318507456.12>
+                Other, 0x1034760f0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4318600192.18>
+                  Other, 0x103476210, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4318517008.21>
+                    Other, 0x103476330, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4741484240.24>
+                      Other, 0x103476450, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4740915920.27>
+                        Other, 0x103476570, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4522852128.33>
+                          NavigationBar, 0x103476690, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 24304, elementOrHash.elementID: 4321907968.42>
+                            Other, 0x1034767b0, {{142.3, 73.7}, {117.0, 20.7}} <AX element pid: 24304, elementOrHash.elementID: 4329515008.53>
+                              Other, 0x1034768d0, {{142.3, 73.7}, {117.0, 20.7}} <AX element pid: 24304, elementOrHash.elementID: 4962271632.59>
+                                StaticText, 0x1034769f0, {{142.3, 80.0}, {117.0, 20.3}}, label: 'God kväll, Alex' <AX element pid: 24304, elementOrHash.elementID: 4523144736.64>
+                            Other, 0x103476b10, {{338.0, 66.0}, {44.0, 36.0}}, identifier: 'open-profile', label: 'Öppna profil' <AX element pid: 24304, elementOrHash.elementID: 4332032512.54>
+                              Other, 0x103476c30, {{338.0, 66.0}, {44.0, 36.0}} <AX element pid: 24304, elementOrHash.elementID: 4522601760.60>
+                                Button, 0x103476d50, {{338.0, 62.0}, {44.0, 44.0}}, identifier: 'open-profile', label: 'Öppna profil' <AX element pid: 24304, elementOrHash.elementID: 4523037088.65>
+                          Other, 0x103476e70, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4522854464.43>
+                            Other, 0x103476f90, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4320044128.55>
+                              Other, 0x1034770b0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4321901456.61>
+                                Other, 0x1034771d0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4940623632.66>
+                                  Other, 0x1034772f0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4741201312.68>
+                                  ScrollView, 0x103a69d70, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4331505152.69>
+                                    Other, 0x103a69a00, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4320056320.70>
+                                      Other, 0x103a6a440, {{0.0, 0.0}, {402.3, 116.0}} <AX element pid: 24304, elementOrHash.elementID: 4740882816.74>
+                                      Other, 0x103a62f40, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741043472.75>
+                                    Other, 0x103a696b0, {{0.0, 0.0}, {402.3, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4319790416.71>
+                                      Other, 0x103a6a7a0, {{0.0, 0.0}, {402.3, 116.0}} <AX element pid: 24304, elementOrHash.elementID: 4741024608.76>
+                                        Other, 0x103a6a0e0, {{0.0, 0.0}, {402.3, 106.0}} <AX element pid: 24304, elementOrHash.elementID: 4322098672.128>
+                                        Other, 0x103a6b570, {{0.0, 0.0}, {402.3, 116.0}} <AX element pid: 24304, elementOrHash.elementID: 4741029360.129>
+                                        Other, 0x103a6ab10, {{0.0, 0.0}, {402.3, 116.0}} <AX element pid: 24304, elementOrHash.elementID: 4741030352.130>
+                                          Other, 0x103a6ae60, {{0.0, 0.0}, {402.3, 116.0}} <AX element pid: 24304, elementOrHash.elementID: 4741031040.289>
+                                      Other, 0x103a6b1d0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741042912.77>
+                                        Image, 0x103a6b8d0, {{-120.0, 731.0}, {642.3, 286.0}}, identifier: 'AdditionalDimmingOverlay' <AX element pid: 24304, elementOrHash.elementID: 4321514320.131>
+                                        Other, 0x103a6bfe0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741043920.132>
+                                          Other, 0x103a6bc50, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741044576.290>
+                                        Other, 0x103a6c380, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741045472.133>
+                                          Other, 0x103a6c700, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4741046112.291>
+                                          Other, 0x103a6caa0, {{0.0, 726.2}, {402.3, 147.8}} <AX element pid: 24304, elementOrHash.elementID: 4322116464.292>
+                                    Other, 0x103a6ce00, {{0.0, 116.0}, {402.2, 4240.3}} <AX element pid: 24304, elementOrHash.elementID: 4522542112.72>
+                                      StaticText, 0x103a6d180, {{16.2, 121.2}, {184.3, 33.7}}, label: 'God kväll, Alex' <AX element pid: 24304, elementOrHash.elementID: 4318866928.78>
+                                      Button, 0x103a6d870, {{294.5, 116.0}, {92.0, 44.0}}, label: 'Logga' <AX element pid: 24304, elementOrHash.elementID: 4741648896.79>
+                                        Image, 0x103ae0860, {{308.5, 131.3}, {13.3, 13.3}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4741156096.134>
+                                        StaticText, 0x103a6df90, {{327.8, 128.3}, {46.7, 19.3}}, label: 'Logga' <AX element pid: 24304, elementOrHash.elementID: 4741648464.135>
+                                      Button, 0x103a6d500, {{16.2, 164.0}, {370.3, 44.0}}, identifier: 'program-day-row', label: 'Välj din startdag' <AX element pid: 24304, elementOrHash.elementID: 4741218224.80>
+                                        Image, 0x103a6dc10, {{18.2, 179.7}, {11.7, 13.0}}, identifier: 'flag.fill', label: 'Flagga' <AX element pid: 24304, elementOrHash.elementID: 4740876688.136>
+                                        StaticText, 0x103a6e640, {{16.2, 164.0}, {370.3, 44.0}}, label: 'Välj din startdag' <AX element pid: 24304, elementOrHash.elementID: 4741526672.137>
+                                        Image, 0x103a6e2f0, {{380.2, 181.3}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4741217120.138>
+                                      StaticText, 0x103a6f4a0, {{16.0, 225.0}, {146.3, 18.0}}, label: 'söndag 20 december' <AX element pid: 24304, elementOrHash.elementID: 4741219120.81>
+                                      Button, 0x103a6f150, {{294.5, 212.0}, {44.0, 44.0}}, identifier: 'chevron.left', label: 'Föregående dag' <AX element pid: 24304, elementOrHash.elementID: 4741219552.82>
+                                      Button, 0x103a6f810, {{342.5, 212.0}, {44.0, 44.0}}, identifier: 'chevron.right', label: 'Nästa dag', Disabled <AX element pid: 24304, elementOrHash.elementID: 4741481600.83>
+                                      Other, 0x103a6fb50, {{16.2, 256.0}, {370.3, 180.0}}, identifier: 'today-now-card' <AX element pid: 24304, elementOrHash.elementID: 4940296944.84>
+                                        Button, 0x103a70210, {{32.2, 268.0}, {338.3, 67.3}}, identifier: 'today-now-primary', label: 'Nu, Planera dagens pass, Byggt efter tiden du har' <AX element pid: 24304, elementOrHash.elementID: 4940327280.139>
+                                          Image, 0x103a6fea0, {{31.7, 279.2}, {45.0, 45.0}}, identifier: 'dumbbell.fill', label: 'dumbbell.fill' <AX element pid: 24304, elementOrHash.elementID: 4741232896.293>
+                                          StaticText, 0x103a70580, {{88.2, 272.0}, {18.7, 13.3}}, label: 'NU' <AX element pid: 24304, elementOrHash.elementID: 4939860784.294>
+                                          StaticText, 0x103a708d0, {{88.2, 287.3}, {189.3, 24.0}}, label: 'Planera dagens pass' <AX element pid: 24304, elementOrHash.elementID: 4939861216.295>
+                                          StaticText, 0x103a70c30, {{88.2, 313.3}, {163.0, 18.0}}, label: 'Byggt efter tiden du har' <AX element pid: 24304, elementOrHash.elementID: 4939861648.296>
+                                          Image, 0x103a70f90, {{363.2, 296.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4939862432.297>
+                                        Button, 0x103a712f0, {{32.2, 335.7}, {338.3, 44.0}}, label: 'Ta Selank' <AX element pid: 24304, elementOrHash.elementID: 4940422080.140>
+                                          Image, 0x103a71650, {{44.5, 349.3}, {19.3, 16.7}}, identifier: 'pills.fill', label: 'Medicin' <AX element pid: 24304, elementOrHash.elementID: 4940331520.298>
+                                          StaticText, 0x103a719b0, {{32.2, 335.7}, {338.3, 44.0}}, label: 'Ta Selank' <AX element pid: 24304, elementOrHash.elementID: 4940421648.299>
+                                        Button, 0x103a71d50, {{32.2, 380.0}, {338.3, 44.0}}, label: 'Logga middag' <AX element pid: 24304, elementOrHash.elementID: 4940276672.141>
+                                          Image, 0x103a720f0, {{47.5, 393.7}, {16.3, 17.0}}, identifier: 'moon.stars.fill', label: 'Stjärnklar Natt' <AX element pid: 24304, elementOrHash.elementID: 4940275136.300>
+                                          StaticText, 0x103a72470, {{32.2, 380.0}, {338.3, 44.0}}, label: 'Logga middag' <AX element pid: 24304, elementOrHash.elementID: 4940276240.301>
+                                      Other, 0x103a727f0, {{16.2, 460.0}, {370.3, 157.3}}, identifier: 'today-hero', label: 'Dagens mål', value: 58 %, Kalorier 68 ... <AX element pid: 24304, elementOrHash.elementID: 4940262784.85>
+                                        StaticText, 0x103a72b60, {{32.2, 476.0}, {81.7, 13.3}}, label: 'DAGENS MÅL' <AX element pid: 24304, elementOrHash.elementID: 4940298048.142>
+                                        Other, 0x103a72f00, {{52.7, 500.3}, {80.5, 106.0}} <AX element pid: 24304, elementOrHash.elementID: 4940298480.143>
+                                        Other, 0x103a73270, {{27.2, 500.3}, {106.0, 106.0}} <AX element pid: 24304, elementOrHash.elementID: 4940298912.144>
+                                        Image, 0x103a735d0, {{72.2, 528.0}, {16.3, 16.3}}, identifier: 'target', label: 'target' <AX element pid: 24304, elementOrHash.elementID: 4940299344.145>
+                                        StaticText, 0x103a73930, {{62.0, 547.7}, {36.7, 17.3}}, label: '58 %' <AX element pid: 24304, elementOrHash.elementID: 4940300448.146>
+                                        StaticText, 0x103a73ca0, {{64.7, 567.0}, {31.3, 13.3}}, label: 'Totalt' <AX element pid: 24304, elementOrHash.elementID: 4940300880.147>
+                                        Image, 0x103a74020, {{149.2, 522.3}, {11.0, 14.3}}, identifier: 'flame.fill', label: 'Flamma' <AX element pid: 24304, elementOrHash.elementID: 4940301664.148>
+                                        StaticText, 0x103a743b0, {{165.2, 521.7}, {49.3, 15.7}}, label: 'Kalorier' <AX element pid: 24304, elementOrHash.elementID: 4940303120.149>
+                                        StaticText, 0x103a74730, {{337.2, 521.7}, {33.3, 15.7}}, label: '68 %' <AX element pid: 24304, elementOrHash.elementID: 4940348672.150>
+                                        Image, 0x103a74aa0, {{149.2, 561.0}, {9.3, 13.3}}, identifier: 'drop.fill', label: 'Vattendroppe' <AX element pid: 24304, elementOrHash.elementID: 4940349456.151>
+                                        StaticText, 0x103a74e20, {{163.5, 559.7}, {41.3, 15.7}}, label: 'Vatten' <AX element pid: 24304, elementOrHash.elementID: 4940260784.152>
+                                        StaticText, 0x103a751a0, {{337.2, 559.7}, {33.3, 15.7}}, label: '48 %' <AX element pid: 24304, elementOrHash.elementID: 4940261216.153>
+                                        Other, 0x103a75510, {{16.2, 460.0}, {370.3, 157.3}} <AX element pid: 24304, elementOrHash.elementID: 4940262000.154>
+                                      StaticText, 0x103a75890, {{16.2, 645.4}, {95.2, 26.3}}, label: 'I korthet' <AX element pid: 24304, elementOrHash.elementID: 4940265456.86>
+                                        StaticText, 0x103a75c30, {{28.0, 645.4}, {83.3, 26.3}}, label: 'I korthet' <AX element pid: 24304, elementOrHash.elementID: 4940264240.155>
+                                        Other, 0x103a75f80, {{16.2, 647.3}, {4.0, 22.3}} <AX element pid: 24304, elementOrHash.elementID: 4940264672.156>
+                                      Other, 0x103a762e0, {{16.2, 679.7}, {370.3, 199.7}}, identifier: 'hero-trio', label: 'Dagens mätvärden' <AX element pid: 24304, elementOrHash.elementID: 4940311840.87>
+                                        Button, 0x103a76660, {{32.2, 695.7}, {104.7, 131.0}}, label: 'Träningsdagar den här veckan, 0 av 3' <AX element pid: 24304, elementOrHash.elementID: 4940271360.157>
+                                          Other, 0x103a769d0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24304, elementOrHash.elementID: 4940266912.302>
+                                          Image, 0x103a76d30, {{73.8, 724.3}, {21.7, 12.3}}, identifier: 'dumbbell.fill', label: 'dumbbell.fill' <AX element pid: 24304, elementOrHash.elementID: 4940267344.303>
+                                          StaticText, 0x103a77090, {{69.0, 740.2}, {31.0, 24.0}}, label: '0/3' <AX element pid: 24304, elementOrHash.elementID: 4940268800.304>
+                                          StaticText, 0x103a773e0, {{40.3, 805.7}, {88.3, 15.0}}, label: 'Träningsdagar' <AX element pid: 24304, elementOrHash.elementID: 4940269232.305>
+                                        Button, 0x103a77760, {{148.8, 695.7}, {104.7, 131.7}}, identifier: 'hero-ring-recovery', label: 'Energi, 45 procent' <AX element pid: 24304, elementOrHash.elementID: 4940033632.158>
+                                          Other, 0x103a77ac0, {{196.7, 691.2}, {57.0, 102.7}} <AX element pid: 24304, elementOrHash.elementID: 4940271792.306>
+                                          Other, 0x103a77e20, {{148.5, 691.3}, {105.3, 105.0}} <AX element pid: 24304, elementOrHash.elementID: 4940029184.307>
+                                          Image, 0x103a78180, {{193.2, 723.3}, {16.0, 15.0}}, identifier: 'bolt.heart.fill', label: 'bolt.heart.fill' <AX element pid: 24304, elementOrHash.elementID: 4940029616.308>
+                                          StaticText, 0x103a784d0, {{179.2, 741.5}, {44.0, 24.0}}, label: '45%' <AX element pid: 24304, elementOrHash.elementID: 4940031072.309>
+                                          StaticText, 0x103a78fd0, {{181.0, 805.7}, {40.3, 15.7}}, label: 'Energi' <AX element pid: 24304, elementOrHash.elementID: 4940031504.310>
+                                        Button, 0x103a79350, {{265.5, 695.7}, {105.0, 131.7}}, identifier: 'hero-ring-sleep', label: 'Sömn, 86 procent' <AX element pid: 24304, elementOrHash.elementID: 4940414000.159>
+                                          Other, 0x103a796a0, {{265.7, 691.2}, {105.0, 105.0}} <AX element pid: 24304, elementOrHash.elementID: 4940034528.311>
+                                          Other, 0x103a79a00, {{265.5, 691.3}, {105.0, 105.0}} <AX element pid: 24304, elementOrHash.elementID: 4940353360.312>
+                                          Image, 0x103a79d70, {{310.2, 722.7}, {16.3, 16.3}}, identifier: 'moon.fill', label: 'Stör Ej' <AX element pid: 24304, elementOrHash.elementID: 4940162192.313>
+                                          StaticText, 0x103a7a0e0, {{296.0, 742.2}, {44.0, 24.0}}, label: '86%' <AX element pid: 24304, elementOrHash.elementID: 4940416240.314>
+                                          StaticText, 0x103a7a440, {{300.0, 805.7}, {36.0, 15.7}}, label: 'Sömn' <AX element pid: 24304, elementOrHash.elementID: 4940416672.315>
+                                        Button, 0x103a7a7a0, {{32.2, 827.3}, {338.3, 44.0}}, identifier: 'hero-stress', label: 'Stress: 45 min Hög idag' <AX element pid: 24304, elementOrHash.elementID: 4940310512.160>
+                                          Image, 0x103a7b2b0, {{37.2, 843.7}, {11.0, 11.7}}, identifier: 'waveform.path.ecg', label: 'waveform.path.ecg' <AX element pid: 24304, elementOrHash.elementID: 4940392704.316>
+                                          StaticText, 0x103a7b630, {{32.2, 842.7}, {338.3, 13.7}}, label: 'Stress: 45 min Hög idag' <AX element pid: 24304, elementOrHash.elementID: 4940393808.317>
+                                          Image, 0x103a7b9a0, {{360.2, 844.7}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4940097792.318>
+                                        Other, 0x103a7bd10, {{16.2, 679.7}, {370.3, 199.7}} <AX element pid: 24304, elementOrHash.elementID: 4940311408.161>
+                                      StaticText, 0x103a7c090, {{16.2, 903.3}, {370.3, 190.7}}, identifier: 'coaching-card', label: 'COACHNING, Återhämtningen är hög, Du sov 6 h 55 min, 1 h 5 min under ditt mål. Djupsömnen och REM-sömnen var bra. Andningsfrekvensen låg över din normala nivå i natt. Håll koll om den ligger kvar. Träna som planerat, men dra ner om det känns tyngre än vanligt.' <AX element pid: 24304, elementOrHash.elementID: 4940317360.88>
+                                        Image, 0x103a7c430, {{31.7, 918.8}, {39.0, 39.0}}, identifier: 'bolt.heart.fill', label: 'bolt.heart.fill' <AX element pid: 24304, elementOrHash.elementID: 4940312944.162>
+                                        StaticText, 0x103a7c7d0, {{82.2, 919.3}, {78.3, 13.3}}, label: 'COACHNING' <AX element pid: 24304, elementOrHash.elementID: 4940315360.163>
+                                        StaticText, 0x103a7cb50, {{82.2, 936.7}, {174.0, 19.3}}, label: 'Återhämtningen är hög' <AX element pid: 24304, elementOrHash.elementID: 4940315792.164>
+                                        StaticText, 0x103a7cea0, {{82.2, 960.0}, {288.3, 118.0}}, label: 'Du sov 6 h 55 min, 1 h 5 min under ditt mål. Djupsömnen och REM-sömnen var bra. Andningsfrekvensen låg över din normala nivå i natt. Håll koll om den ligger kvar. Träna som planerat, men dra ner om det känns tyngre än vanligt.' <AX element pid: 24304, elementOrHash.elementID: 4940316576.165>
+                                      StaticText, 0x103a7d210, {{19.9, 1135.8}, {93.8, 25.8}}, label: 'Översikt' <AX element pid: 24304, elementOrHash.elementID: 4940319360.89>
+                                        StaticText, 0x103a7d590, {{31.6, 1135.8}, {82.0, 25.8}}, label: 'Översikt' <AX element pid: 24304, elementOrHash.elementID: 4940317792.166>
+                                        Other, 0x103a7d910, {{19.9, 1137.8}, {3.9, 21.9}} <AX element pid: 24304, elementOrHash.elementID: 4940318576.167>
+                                      Other, 0x103a7dc60, {{19.9, 1169.5}, {362.9, 149.6}} <AX element pid: 24304, elementOrHash.elementID: 4940451328.90>
+                                        Button, 0x103a7dfc0, {{35.6, 1185.2}, {331.6, 51.6}}, label: 'Minimidag, 5 av 5 dagar den här veckan. Klar idag' <AX element pid: 24304, elementOrHash.elementID: 4940017680.168>
+                                          Image, 0x103a7e350, {{45.8, 1195.8}, {30.4, 30.4}}, identifier: 'checkmark.circle', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940319792.319>
+                                          StaticText, 0x103a7e6c0, {{82.6, 1199.2}, {30.1, 23.5}}, label: '5/5' <AX element pid: 24304, elementOrHash.elementID: 4940320224.320>
+                                          StaticText, 0x103a7ea20, {{124.4, 1196.9}, {65.3, 13.1}}, label: 'MINIMIDAG' <AX element pid: 24304, elementOrHash.elementID: 4940086288.321>
+                                          StaticText, 0x103a7ed60, {{124.4, 1211.9}, {167.6, 13.1}}, label: 'Klar idag · 5 av 5 den här veckan' <AX element pid: 24304, elementOrHash.elementID: 4940016896.322>
+                                        Button, 0x103a7f0d0, {{35.6, 1252.5}, {331.6, 51.0}}, label: 'Totalt T — 782 ng/dL. Loggad för 10 dagar sedan' <AX element pid: 24304, elementOrHash.elementID: 4940166768.169>
+                                          Image, 0x103a7f420, {{56.5, 1269.4}, {17.3, 17.0}}, identifier: 'testtube.2', label: 'testtube.2' <AX element pid: 24304, elementOrHash.elementID: 4940165904.323>
+                                          StaticText, 0x103a7f770, {{94.4, 1261.6}, {143.7, 17.6}}, label: 'Totalt T — 782 ng/dL' <AX element pid: 24304, elementOrHash.elementID: 4940166336.324>
+                                          StaticText, 0x103a7fac0, {{94.4, 1281.2}, {137.5, 13.1}}, label: 'Loggad för 10 dagar sedan' <AX element pid: 24304, elementOrHash.elementID: 4940447392.325>
+                                      Button, 0x103a7fe20, {{19.9, 1345.6}, {362.9, 62.7}}, label: 'Dagens träning, I planen idag – tryck för att starta' <AX element pid: 24304, elementOrHash.elementID: 4940094096.91>
+                                        Image, 0x103a80180, {{31.1, 1356.9}, {40.2, 40.2}}, identifier: 'dumbbell.fill', label: 'dumbbell.fill' <AX element pid: 24304, elementOrHash.elementID: 4940090992.170>
+                                        StaticText, 0x103a80500, {{82.6, 1359.5}, {118.6, 19.9}}, label: 'Dagens träning' <AX element pid: 24304, elementOrHash.elementID: 4940091424.171>
+                                        StaticText, 0x103a80890, {{82.6, 1381.4}, {171.8, 13.1}}, label: 'I planen idag – tryck för att starta' <AX element pid: 24304, elementOrHash.elementID: 4940091856.172>
+                                        Image, 0x103a80bf0, {{364.5, 1372.1}, {5.9, 9.8}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4940092640.173>
+                                      StaticText, 0x103a80f90, {{16.2, 1425.0}, {182.2, 26.3}}, label: 'Daglig checklista' <AX element pid: 24304, elementOrHash.elementID: 4940378400.92>
+                                        StaticText, 0x103a812e0, {{28.0, 1425.0}, {170.3, 26.3}}, label: 'Daglig checklista' <AX element pid: 24304, elementOrHash.elementID: 4940112144.174>
+                                        Other, 0x103a81670, {{16.2, 1427.0}, {4.0, 22.3}} <AX element pid: 24304, elementOrHash.elementID: 4940112576.175>
+                                      StaticText, 0x103a819f0, {{361.0, 1430.7}, {25.3, 19.3}}, label: '2 av 7 klara' <AX element pid: 24304, elementOrHash.elementID: 4940378832.93>
+                                      Button, 0x103a81d40, {{32.2, 1479.3}, {338.3, 60.0}}, label: 'Vägning, 172,7 lb', value: Klar <AX element pid: 24304, elementOrHash.elementID: 4940423952.94>
+                                        Image, 0x103a820e0, {{32.2, 1487.3}, {44.0, 44.0}}, identifier: 'checkmark', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940153616.176>
+                                        StaticText, 0x103a82460, {{88.2, 1492.7}, {58.3, 18.0}}, label: 'Vägning' <AX element pid: 24304, elementOrHash.elementID: 4940037424.177>
+                                        StaticText, 0x103a827b0, {{88.2, 1512.7}, {40.3, 13.3}}, label: '172,7 lb' <AX element pid: 24304, elementOrHash.elementID: 4940037856.178>
+                                      Button, 0x103a82b10, {{32.2, 1539.7}, {338.3, 60.0}}, label: 'Måltider, 2 av 3 loggade · Middag härnäst', value: Inte klar <AX element pid: 24304, elementOrHash.elementID: 4741633104.95>
+                                        Image, 0x103a82e90, {{32.2, 1547.7}, {44.2, 44.2}}, identifier: 'fork.knife', label: 'Mat' <AX element pid: 24304, elementOrHash.elementID: 4940342192.179>
+                                        StaticText, 0x103a831f0, {{88.2, 1553.0}, {59.3, 18.0}}, label: 'Måltider' <AX element pid: 24304, elementOrHash.elementID: 4940343296.180>
+                                        StaticText, 0x103a83540, {{88.2, 1573.0}, {168.7, 13.3}}, label: '2 av 3 loggade · Middag härnäst' <AX element pid: 24304, elementOrHash.elementID: 4940343728.181>
+                                        Image, 0x103a838a0, {{364.2, 1565.0}, {5.7, 9.7}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4940344160.182>
+                                      Button, 0x103a83c20, {{32.2, 1600.0}, {338.3, 60.0}}, label: 'Vatten, 48 oz av 100 oz, +8 oz', value: Inte klar <AX element pid: 24304, elementOrHash.elementID: 4740924240.96>
+                                        Image, 0x103a83fa0, {{32.2, 1608.0}, {44.2, 44.0}}, identifier: 'drop.fill', label: 'Vattendroppe' <AX element pid: 24304, elementOrHash.elementID: 4940134960.183>
+                                        StaticText, 0x103a84310, {{88.2, 1613.3}, {47.0, 18.0}}, label: 'Vatten' <AX element pid: 24304, elementOrHash.elementID: 4940136064.184>
+                                        StaticText, 0x103a84680, {{88.2, 1633.3}, {83.0, 13.3}}, label: '48 oz av 100 oz' <AX element pid: 24304, elementOrHash.elementID: 4940136496.185>
+                                        StaticText, 0x103a849e0, {{326.8, 1622.3}, {35.7, 15.7}}, label: '+8 oz' <AX element pid: 24304, elementOrHash.elementID: 4940136928.186>
+                                      StaticText, 0x103a84d40, {{32.0, 1683.7}, {68.3, 13.3}}, label: 'TILLSKOTT' <AX element pid: 24304, elementOrHash.elementID: 4940257120.97>
+                                      Button, 0x103a850a0, {{313.2, 1668.3}, {57.3, 44.0}}, label: 'Hantera' <AX element pid: 24304, elementOrHash.elementID: 4940257552.98>
+                                      Button, 0x103a85420, {{32.2, 1712.3}, {338.3, 60.0}}, label: 'Kreatin, 5 g · 8:30 till frukost', value: Tagen <AX element pid: 24304, elementOrHash.elementID: 4940495488.99>
+                                        Image, 0x103a857a0, {{32.2, 1720.3}, {44.0, 44.0}}, identifier: 'checkmark', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4741637024.187>
+                                        StaticText, 0x103a85b30, {{88.2, 1725.7}, {51.7, 18.0}}, label: 'Kreatin' <AX element pid: 24304, elementOrHash.elementID: 4940040448.188>
+                                        StaticText, 0x103a85e80, {{88.2, 1745.7}, {106.7, 13.3}}, label: '5 g · 8:30 till frukost' <AX element pid: 24304, elementOrHash.elementID: 4940040880.189>
+                                      Button, 0x103a86210, {{32.2, 1772.7}, {338.3, 60.0}}, label: 'D-vitamin, 25 µg (1 000 IE) · 12:30 till lunch', value: Inte tagen <AX element pid: 24304, elementOrHash.elementID: 4940220208.100>
+                                        Image, 0x103a86580, {{32.2, 1780.7}, {44.0, 44.0}}, identifier: 'sun.max.fill', label: 'Högre Ljusstyrka' <AX element pid: 24304, elementOrHash.elementID: 4940496384.190>
+                                        StaticText, 0x103a868f0, {{88.2, 1786.0}, {70.3, 18.0}}, label: 'D-vitamin' <AX element pid: 24304, elementOrHash.elementID: 4940497488.191>
+                                        StaticText, 0x103a86c30, {{88.2, 1806.0}, {170.3, 13.3}}, label: '25 µg (1 000 IE) · 12:30 till lunch' <AX element pid: 24304, elementOrHash.elementID: 4940355104.192>
+                                      Button, 0x103a86fa0, {{32.2, 1833.0}, {338.3, 60.0}}, label: 'Omega-3, 1 g · 12:30 till lunch', value: Inte tagen <AX element pid: 24304, elementOrHash.elementID: 4939990576.101>
+                                        Image, 0x103a87310, {{32.2, 1841.0}, {44.0, 44.0}}, identifier: 'fish.fill', label: 'fish.fill' <AX element pid: 24304, elementOrHash.elementID: 4940221104.193>
+                                        StaticText, 0x103a87680, {{88.2, 1846.3}, {68.0, 18.0}}, label: 'Omega-3' <AX element pid: 24304, elementOrHash.elementID: 4940445536.194>
+                                        StaticText, 0x103a879e0, {{88.2, 1866.3}, {101.3, 13.3}}, label: '1 g · 12:30 till lunch' <AX element pid: 24304, elementOrHash.elementID: 4940445968.195>
+                                      Button, 0x103a87d30, {{32.2, 1893.3}, {338.3, 60.0}}, label: 'Magnesium, 300 mg', value: Inte tagen <AX element pid: 24304, elementOrHash.elementID: 4940460000.102>
+                                        Image, 0x103a88090, {{32.2, 1901.3}, {44.0, 44.0}}, identifier: 'moon.zzz.fill', label: 'Snooze' <AX element pid: 24304, elementOrHash.elementID: 4940108592.196>
+                                        StaticText, 0x103a883f0, {{88.2, 1906.7}, {82.7, 18.0}}, label: 'Magnesium' <AX element pid: 24304, elementOrHash.elementID: 4940351104.197>
+                                        StaticText, 0x103a88780, {{88.2, 1926.7}, {40.7, 13.3}}, label: '300 mg' <AX element pid: 24304, elementOrHash.elementID: 4940351536.198>
+                                      Button, 0x103a88ad0, {{32.2, 2009.3}, {338.3, 48.7}}, label: 'Starta en daglig vana, Små vinster, varje dag. Se din svit – och din Winday-poäng – klättra.', Selected <AX element pid: 24304, elementOrHash.elementID: 4318487728.103>
+                                        Image, 0x103a88e50, {{42.8, 2024.3}, {18.7, 18.7}}, identifier: 'checkmark.seal.fill', label: 'Verifierad', Selected <AX element pid: 24304, elementOrHash.elementID: 4940460896.199>
+                                        StaticText, 0x103a891d0, {{84.2, 2009.3}, {167.3, 20.3}}, label: 'Starta en daglig vana' <AX element pid: 24304, elementOrHash.elementID: 4940461328.200>
+                                        StaticText, 0x103a89530, {{84.2, 2031.7}, {212.0, 26.3}}, label: 'Små vinster, varje dag. Se din svit – och din Winday-poäng – klättra.' <AX element pid: 24304, elementOrHash.elementID: 4940461760.201>
+                                        Image, 0x103a89880, {{344.5, 2021.7}, {24.0, 24.0}}, identifier: 'plus.circle.fill', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940462192.202>
+                                      StaticText, 0x103a89c00, {{32.2, 2070.0}, {87.3, 13.3}}, label: 'SNABBSTART' <AX element pid: 24304, elementOrHash.elementID: 4940466240.104>
+                                      ScrollView, 0x103a8a2a0, {{16.0, 2087.3}, {370.3, 44.0}} <AX element pid: 24304, elementOrHash.elementID: 4339372032.105>
+                                        Other, 0x103a8a610, {{32.0, 2087.3}, {746.7, 44.0}} <AX element pid: 24304, elementOrHash.elementID: 4740673712.203>
+                                          Button, 0x103a8a960, {{32.2, 2087.3}, {128.7, 44.0}}, label: 'Lägg till vana: Drick vatten' <AX element pid: 24304, elementOrHash.elementID: 4940159248.326>
+                                            Image, 0x103a8ace0, {{45.2, 2103.7}, {7.7, 11.3}}, identifier: 'drop.fill', label: 'Vattendroppe' <AX element pid: 24304, elementOrHash.elementID: 4940466672.386>
+                                            StaticText, 0x103a8b070, {{32.2, 2087.3}, {128.7, 44.0}}, label: 'Drick vatten' <AX element pid: 24304, elementOrHash.elementID: 4940467776.387>
+                                            Image, 0x103a8b3e0, {{138.5, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940468208.388>
+                                          Button, 0x103a8b780, {{168.8, 2087.3}, {163.7, 44.0}}, label: 'Lägg till vana: 10 min promenad' <AX element pid: 24304, elementOrHash.elementID: 4741021408.327>
+                                            Image, 0x103a8bad0, {{182.2, 2103.0}, {10.7, 13.0}}, identifier: 'shoeprints.fill', label: 'shoeprints.fill' <AX element pid: 24304, elementOrHash.elementID: 4940470912.389>
+                                            StaticText, 0x103a8be20, {{168.8, 2087.3}, {163.7, 44.0}}, label: '10 min promenad' <AX element pid: 24304, elementOrHash.elementID: 4940472016.390>
+                                            Image, 0x103a8c190, {{310.2, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940472448.391>
+                                          Button, 0x103a8c520, {{340.5, 2087.3}, {80.7, 44.0}}, label: 'Lägg till vana: Läs' <AX element pid: 24304, elementOrHash.elementID: 4939910992.328>
+                                            Image, 0x103a8c8c0, {{353.8, 2104.3}, {12.7, 10.0}}, identifier: 'book.fill', label: 'Bokmärke' <AX element pid: 24304, elementOrHash.elementID: 4940475152.392>
+                                            StaticText, 0x103a8cc20, {{340.5, 2087.3}, {80.7, 44.0}}, label: 'Läs' <AX element pid: 24304, elementOrHash.elementID: 4940476256.393>
+                                            Image, 0x103a8cfa0, {{398.8, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940476688.394>
+                                          Button, 0x103a8d320, {{429.2, 2087.3}, {101.7, 44.0}}, label: 'Lägg till vana: Stretch' <AX element pid: 24304, elementOrHash.elementID: 4741551728.329>
+                                            Image, 0x103a8d680, {{442.5, 2102.7}, {9.7, 13.3}}, identifier: 'figure.cooldown', label: 'figure.cooldown' <AX element pid: 24304, elementOrHash.elementID: 4940479392.395>
+                                            StaticText, 0x103a8d9f0, {{429.2, 2087.3}, {101.7, 44.0}}, label: 'Stretch' <AX element pid: 24304, elementOrHash.elementID: 4940480496.396>
+                                            Image, 0x103a8dd50, {{508.5, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940480928.397>
+                                          Button, 0x103a8e0c0, {{538.8, 2087.3}, {113.0, 44.0}}, label: 'Lägg till vana: Meditera' <AX element pid: 24304, elementOrHash.elementID: 4741307184.330>
+                                            Image, 0x103a8e460, {{551.8, 2104.3}, {12.0, 10.3}}, identifier: 'leaf.fill', label: 'Löv' <AX element pid: 24304, elementOrHash.elementID: 4940483632.398>
+                                            StaticText, 0x103a8e7c0, {{538.8, 2087.3}, {113.0, 44.0}}, label: 'Meditera' <AX element pid: 24304, elementOrHash.elementID: 4940484736.399>
+                                            Image, 0x103a8f2a0, {{629.5, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940485168.400>
+                                          Button, 0x103a8f620, {{659.8, 2087.3}, {119.0, 44.0}}, label: 'Lägg till vana: Vitaminer' <AX element pid: 24304, elementOrHash.elementID: 4740874640.331>
+                                            Image, 0x103a8f970, {{672.8, 2103.7}, {13.3, 11.3}}, identifier: 'pills.fill', label: 'Medicin' <AX element pid: 24304, elementOrHash.elementID: 4940487872.401>
+                                            StaticText, 0x103a8fcf0, {{659.8, 2087.3}, {119.0, 44.0}}, label: 'Vitaminer' <AX element pid: 24304, elementOrHash.elementID: 4940488976.402>
+                                            Image, 0x103a90040, {{756.5, 2105.0}, {9.0, 9.0}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940489408.403>
+                                      Button, 0x103a903a0, {{19.9, 2183.8}, {362.9, 43.1}}, label: 'Incheckning klar. Visa.', value: Energi 5, humör 5 <AX element pid: 24304, elementOrHash.elementID: 4940279200.106>
+                                        Button, 0x103a90720, {{19.9, 2183.8}, {362.9, 43.1}}, label: 'Incheckning klar, Energi 5, humör 5', Selected <AX element pid: 24304, elementOrHash.elementID: 4318624480.204>
+                                          Image, 0x103a90a80, {{32.9, 2197.5}, {16.0, 16.0}}, identifier: 'checkmark.circle.fill', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940493296.332>
+                                          StaticText, 0x103a90dd0, {{58.1, 2196.5}, {115.6, 17.6}}, label: 'Incheckning klar' <AX element pid: 24304, elementOrHash.elementID: 4740777408.333>
+                                          StaticText, 0x103a91130, {{181.6, 2196.5}, {119.6, 17.6}}, label: 'Energi 5, humör 5' <AX element pid: 24304, elementOrHash.elementID: 4740777840.334>
+                                          Image, 0x103a914a0, {{358.0, 2202.1}, {11.4, 6.5}}, identifier: 'chevron.down', label: 'Gå Nedåt' <AX element pid: 24304, elementOrHash.elementID: 4939962288.335>
+                                      Button, 0x103a91820, {{16.2, 2239.3}, {370.3, 314.0}}, label: 'Veckosammanfattning, Veckan från 14 dec.' <AX element pid: 24304, elementOrHash.elementID: 4940293840.107>
+                                        StaticText, 0x103a91b80, {{32.2, 2255.3}, {169.0, 13.3}}, label: 'VECKOSAMMANFATTNING' <AX element pid: 24304, elementOrHash.elementID: 4940280304.205>
+                                        Image, 0x103a91ef0, {{47.5, 2294.0}, {13.7, 17.3}}, identifier: 'chart.bar.doc.horizontal.fill', label: 'chart.bar.doc.horizontal.fill' <AX element pid: 24304, elementOrHash.elementID: 4940280736.206>
+                                        StaticText, 0x103a92240, {{88.2, 2283.0}, {179.7, 24.0}}, label: 'Veckan från 14 dec.' <AX element pid: 24304, elementOrHash.elementID: 4940196816.207>
+                                        Image, 0x103a925b0, {{88.8, 2311.0}, {7.7, 9.3}}, identifier: 'sparkles', label: 'Glitter' <AX element pid: 24304, elementOrHash.elementID: 4940197248.208>
+                                        StaticText, 0x103a92910, {{101.2, 2309.0}, {83.7, 13.3}}, label: 'Anpassad av AI' <AX element pid: 24304, elementOrHash.elementID: 4940197680.209>
+                                        StaticText, 0x103a92c80, {{32.2, 2340.7}, {338.3, 80.7}}, label: 'Strong week — your daily check-ins climbed to a 4.4 of 5 composite, with sleep quality leading the rebound at 4.6, recovery at 4.4, and focus settling at 4.0 after a midweek dip. …' <AX element pid: 24304, elementOrHash.elementID: 4940198112.210>
+                                        Other, 0x103a93380, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24304, elementOrHash.elementID: 4940198544.211>
+                                        StaticText, 0x103a936f0, {{32.2, 2519.3}, {197.0, 18.0}}, label: 'Läs hela sammanfattningen' <AX element pid: 24304, elementOrHash.elementID: 4940198976.212>
+                                        Image, 0x103a93a70, {{235.5, 2522.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4940287008.213>
+                                      StaticText, 0x103a93de0, {{32.2, 2593.3}, {226.7, 44.0}}, label: 'Veckoavstämning, Senaste 7 dagarna' <AX element pid: 24304, elementOrHash.elementID: 4940499264.108>
+                                        Image, 0x103a94150, {{32.2, 2593.3}, {44.0, 44.0}}, identifier: 'list.bullet.clipboard.fill', label: 'list.bullet.clipboard.fill' <AX element pid: 24304, elementOrHash.elementID: 4940630160.214>
+                                        StaticText, 0x103a944d0, {{88.2, 2595.7}, {131.3, 13.3}}, label: 'VECKOAVSTÄMNING' <AX element pid: 24304, elementOrHash.elementID: 4940498400.215>
+                                        StaticText, 0x103a94840, {{88.2, 2611.0}, {170.7, 24.0}}, label: 'Senaste 7 dagarna' <AX element pid: 24304, elementOrHash.elementID: 4940498832.216>
+                                      Other, 0x103a94bb0, {{32.2, 2653.3}, {343.3, 81.0}}, label: 'Vikttrend, 173,8 pund, −1,8 lb per vecka' <AX element pid: 24304, elementOrHash.elementID: 4940502960.109>
+                                        StaticText, 0x103a94f10, {{32.2, 2653.3}, {59.0, 15.7}}, label: 'Vikttrend' <AX element pid: 24304, elementOrHash.elementID: 4940500368.217>
+                                        StaticText, 0x103a95280, {{32.2, 2673.0}, {67.0, 33.7}}, label: '173,8' <AX element pid: 24304, elementOrHash.elementID: 4940500800.218>
+                                        StaticText, 0x103a955f0, {{103.2, 2684.3}, {14.3, 19.3}}, label: 'lb' <AX element pid: 24304, elementOrHash.elementID: 4940501232.219>
+                                        Image, 0x103a95950, {{41.5, 2718.3}, {8.3, 8.3}}, identifier: 'arrow.down.right', label: 'arrow.down.right' <AX element pid: 24304, elementOrHash.elementID: 4940501664.220>
+                                        StaticText, 0x103a95ca0, {{55.2, 2714.7}, {106.7, 15.7}}, label: '−1,8 lb per vecka' <AX element pid: 24304, elementOrHash.elementID: 4940502096.221>
+                                        Other, 0x103a96020, {{249.7, 2669.2}, {125.8, 53.8}} <AX element pid: 24304, elementOrHash.elementID: 4940502528.222>
+                                      StaticText, 0x103a96380, {{37.5, 2766.7}, {333.0, 46.7}}, label: 'Kalorier, 2 381 kcal per dag, I mål 100 % av loggade dagar' <AX element pid: 24304, elementOrHash.elementID: 4940507632.110>
+                                        Image, 0x103a96720, {{37.5, 2770.0}, {13.7, 17.3}}, identifier: 'flame.fill', label: 'Flamma' <AX element pid: 24304, elementOrHash.elementID: 4940504064.223>
+                                        StaticText, 0x103a96ab0, {{68.2, 2769.7}, {49.3, 15.7}}, label: 'Kalorier' <AX element pid: 24304, elementOrHash.elementID: 4940504496.224>
+                                        StaticText, 0x103a96e20, {{232.2, 2766.7}, {138.3, 19.3}}, label: '2 381 kcal per dag' <AX element pid: 24304, elementOrHash.elementID: 4940505280.225>
+                                        Other, 0x103a97190, {{68.2, 2790.0}, {302.3, 6.0}} <AX element pid: 24304, elementOrHash.elementID: 4940506064.226>
+                                        StaticText, 0x103a974e0, {{68.2, 2800.0}, {158.0, 13.3}}, label: 'I mål 100 % av loggade dagar' <AX element pid: 24304, elementOrHash.elementID: 4940506848.227>
+                                      StaticText, 0x103a97860, {{38.5, 2825.3}, {332.0, 46.7}}, label: 'Protein, 180 g per dag, I mål 100 % av loggade dagar' <AX element pid: 24304, elementOrHash.elementID: 4940512800.111>
+                                        Image, 0x103a97ba0, {{38.5, 2828.7}, {11.7, 19.0}}, identifier: 'fork.knife', label: 'Mat' <AX element pid: 24304, elementOrHash.elementID: 4940508880.228>
+                                        StaticText, 0x103a97f10, {{68.2, 2828.3}, {45.7, 15.7}}, label: 'Protein' <AX element pid: 24304, elementOrHash.elementID: 4940509664.229>
+                                        StaticText, 0x103a98260, {{266.5, 2825.3}, {104.0, 19.3}}, label: '180 g per dag' <AX element pid: 24304, elementOrHash.elementID: 4940510448.230>
+                                        Other, 0x103a985c0, {{68.2, 2848.7}, {302.3, 6.0}} <AX element pid: 24304, elementOrHash.elementID: 4940511232.231>
+                                        StaticText, 0x103a98950, {{68.2, 2858.7}, {158.0, 13.3}}, label: 'I mål 100 % av loggade dagar' <AX element pid: 24304, elementOrHash.elementID: 4940512016.232>
+                                      StaticText, 0x103a98ca0, {{32.2, 2888.0}, {338.3, 58.7}}, label: 'Nästa vecka, Bra tempo, behåll det' <AX element pid: 24304, elementOrHash.elementID: 4940516720.112>
+                                        Image, 0x103a99020, {{47.8, 2901.3}, {16.7, 17.0}}, identifier: 'hand.thumbsup.fill', label: 'Gilla' <AX element pid: 24304, elementOrHash.elementID: 4940514048.233>
+                                        StaticText, 0x103a99370, {{80.2, 2900.0}, {88.0, 13.3}}, label: 'NÄSTA VECKA' <AX element pid: 24304, elementOrHash.elementID: 4940515504.234>
+                                        StaticText, 0x103a996d0, {{80.2, 2915.3}, {161.7, 19.3}}, label: 'Bra tempo, behåll det' <AX element pid: 24304, elementOrHash.elementID: 4940515936.235>
+                                      Other, 0x103a99a20, {{32.2, 2979.0}, {230.3, 114.7}}, identifier: 'weekly-plan-step' <AX element pid: 24304, elementOrHash.elementID: 4940523536.113>
+                                        StaticText, 0x103a99d60, {{32.2, 2979.0}, {113.3, 13.3}}, label: 'PLANERA VECKAN' <AX element pid: 24304, elementOrHash.elementID: 4940517504.236>
+                                        StaticText, 0x103a9a0d0, {{32.2, 3004.3}, {150.7, 18.0}}, label: 'Välj ett mål för veckan' <AX element pid: 24304, elementOrHash.elementID: 4940518960.237>
+                                        Other, 0x103a9a440, {{32.2, 3030.3}, {230.3, 63.3}}, identifier: 'weekly-plan-wishes' <AX element pid: 24304, elementOrHash.elementID: 4940522080.238>
+                                          Button, 0x103a9a790, {{32.2, 3030.3}, {65.7, 27.7}}, label: '3 pass' <AX element pid: 24304, elementOrHash.elementID: 4940519392.336>
+                                          Button, 0x103a9aaf0, {{105.8, 3030.3}, {156.7, 27.7}}, label: 'Proteinmålet 5 dagar' <AX element pid: 24304, elementOrHash.elementID: 4940520288.337>
+                                          Button, 0x103a9ae40, {{32.2, 3066.0}, {175.7, 27.7}}, label: '5 dagar med 8 000 steg' <AX element pid: 24304, elementOrHash.elementID: 4940521184.338>
+                                      StaticText, 0x103a9b1a0, {{19.9, 3151.3}, {158.4, 25.8}}, label: 'Dagens vinster' <AX element pid: 24304, elementOrHash.elementID: 4940526400.114>
+                                        StaticText, 0x103a9b4f0, {{31.6, 3151.3}, {146.7, 25.8}}, label: 'Dagens vinster' <AX element pid: 24304, elementOrHash.elementID: 4940525184.239>
+                                        Other, 0x103a9b870, {{19.9, 3153.3}, {3.9, 21.9}} <AX element pid: 24304, elementOrHash.elementID: 4940525616.240>
+                                      Other, 0x103a9bbd0, {{19.9, 3185.0}, {362.9, 134.3}}, identifier: 'wins-card' <AX element pid: 24304, elementOrHash.elementID: 4940537056.115>
+                                        StaticText, 0x103a9bf40, {{40.1, 3201.6}, {224.7, 17.6}}, label: 'Loggade dagens första måltid' <AX element pid: 24304, elementOrHash.elementID: 4940530064.241>
+                                          Image, 0x103a9c2a0, {{40.1, 3201.6}, {15.4, 15.4}}, identifier: 'square.and.pencil', label: 'Skapa' <AX element pid: 24304, elementOrHash.elementID: 4940527856.339>
+                                          StaticText, 0x103a9c610, {{40.1, 3201.6}, {224.7, 17.6}}, label: 'Loggade dagens första måltid' <AX element pid: 24304, elementOrHash.elementID: 4940528960.340>
+                                        Button, 0x103a9c970, {{35.6, 3231.0}, {122.8, 17.6}}, identifier: 'wins-add', label: 'Lägg till vinst' <AX element pid: 24304, elementOrHash.elementID: 4940532384.242>
+                                          Image, 0x103a9cd00, {{40.1, 3233.7}, {12.4, 12.4}}, identifier: 'plus', label: 'Lägg Till' <AX element pid: 24304, elementOrHash.elementID: 4940530496.341>
+                                          StaticText, 0x103a9d090, {{35.6, 3231.0}, {122.8, 17.6}}, label: 'Lägg till vinst' <AX element pid: 24304, elementOrHash.elementID: 4940531952.342>
+                                        Button, 0x103a9d400, {{35.6, 3260.4}, {331.6, 43.1}}, identifier: 'wins-close-day', label: 'Avsluta dagen' <AX element pid: 24304, elementOrHash.elementID: 4940535488.243>
+                                          Image, 0x103a9d750, {{141.7, 3273.8}, {15.0, 16.0}}, identifier: 'moon.stars', label: 'Stjärnklar Natt' <AX element pid: 24304, elementOrHash.elementID: 4940533952.343>
+                                          StaticText, 0x103a9daf0, {{35.6, 3260.4}, {331.6, 43.1}}, label: 'Avsluta dagen' <AX element pid: 24304, elementOrHash.elementID: 4940535056.344>
+                                      Button, 0x103a9de50, {{19.9, 3346.1}, {362.9, 105.8}}, identifier: 'atlas-score', label: 'Winday-poäng: nivå 11, klass Silver, 1 240 poäng. 33 till nästa nivå.' <AX element pid: 24304, elementOrHash.elementID: 4940546752.116>
+                                        Other, 0x103a9e1d0, {{31.6, 3357.8}, {82.3, 82.3}} <AX element pid: 24304, elementOrHash.elementID: 4940538160.244>
+                                        Other, 0x103a9e540, {{31.6, 3357.8}, {82.3, 82.3}} <AX element pid: 24304, elementOrHash.elementID: 4940538592.245>
+                                        Image, 0x103a9e8a0, {{67.6, 3377.4}, {10.8, 12.7}}, identifier: 'shield.lefthalf.filled', label: 'shield.lefthalf.filled' <AX element pid: 24304, elementOrHash.elementID: 4940539376.246>
+                                        StaticText, 0x103a9ec20, {{65.1, 3393.1}, {15.7, 14.0}}, label: '11' <AX element pid: 24304, elementOrHash.elementID: 4940540832.247>
+                                        StaticText, 0x103a9ef70, {{61.4, 3409.1}, {23.2, 12.7}}, label: 'Nivå' <AX element pid: 24304, elementOrHash.elementID: 4940541264.248>
+                                        StaticText, 0x103a9f2d0, {{125.7, 3372.9}, {114.7, 19.9}}, label: 'Winday-poäng' <AX element pid: 24304, elementOrHash.elementID: 4940542048.249>
+                                        StaticText, 0x103a9f630, {{256.1, 3375.2}, {35.0, 15.4}}, label: 'Silver' <AX element pid: 24304, elementOrHash.elementID: 4940542832.250>
+                                        StaticText, 0x103a9f9a0, {{125.7, 3398.3}, {48.0, 15.4}}, label: '1 240 p' <AX element pid: 24304, elementOrHash.elementID: 4940543616.251>
+                                        StaticText, 0x103a9fd10, {{125.7, 3415.7}, {122.8, 13.1}}, label: '+45 idag · 33 till nivå 12' <AX element pid: 24304, elementOrHash.elementID: 4940544400.252>
+                                        Image, 0x103aa0070, {{360.9, 3394.4}, {5.6, 9.5}}, identifier: 'chevron.right', label: 'Framåt' <AX element pid: 24304, elementOrHash.elementID: 4940545184.253>
+                                        Other, 0x103aa03e0, {{19.9, 3346.1}, {362.9, 105.8}} <AX element pid: 24304, elementOrHash.elementID: 4940545968.254>
+                                      StaticText, 0x103aa0770, {{19.9, 3483.1}, {86.6, 25.8}}, label: 'Din dag' <AX element pid: 24304, elementOrHash.elementID: 4940548752.117>
+                                        StaticText, 0x103aa0af0, {{31.6, 3483.1}, {74.8, 25.8}}, label: 'Din dag' <AX element pid: 24304, elementOrHash.elementID: 4940547184.255>
+                                        Other, 0x103aa0e60, {{19.9, 3485.1}, {3.9, 21.9}} <AX element pid: 24304, elementOrHash.elementID: 4940547968.256>
+                                      Button, 0x103aa11c0, {{35.6, 3524.6}, {331.6, 41.2}}, label: '7:00, Oats + whey + berries, 540 kcal · 42 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940552992.118>
+                                        Image, 0x103aa1550, {{41.4, 3532.8}, {13.7, 9.1}}, identifier: 'sun.horizon.fill', label: 'sun.horizon.fill' <AX element pid: 24304, elementOrHash.elementID: 4940550208.257>
+                                        StaticText, 0x103aa18a0, {{68.9, 3532.5}, {32.3, 13.1}}, label: '07:00' <AX element pid: 24304, elementOrHash.elementID: 4940550640.258>
+                                        StaticText, 0x103aa1c10, {{105.1, 3528.5}, {153.2, 17.6}}, label: 'Oats + whey + berries' <AX element pid: 24304, elementOrHash.elementID: 4940551424.259>
+                                        StaticText, 0x103aa1f80, {{68.9, 3548.1}, {116.6, 13.1}}, label: '540 kcal · 42 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940552208.260>
+                                      Button, 0x1039685f0, {{35.6, 3565.8}, {331.6, 41.2}}, label: '13:00, Chicken rice bowl, 720 kcal · 52 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940556560.119>
+                                        Image, 0x1039681d0, {{42.1, 3572.3}, {12.4, 12.4}}, identifier: 'sun.max.fill', label: 'Högre Ljusstyrka' <AX element pid: 24304, elementOrHash.elementID: 4940553424.261>
+                                        StaticText, 0x103967bb0, {{68.9, 3573.6}, {32.3, 13.1}}, label: '13:00' <AX element pid: 24304, elementOrHash.elementID: 4940554208.262>
+                                        StaticText, 0x103967cd0, {{105.1, 3569.7}, {123.5, 17.6}}, label: 'Chicken rice bowl' <AX element pid: 24304, elementOrHash.elementID: 4940554992.263>
+                                        StaticText, 0x103967df0, {{68.9, 3589.3}, {115.3, 13.1}}, label: '720 kcal · 52 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940555776.264>
+                                      Button, 0x103968a10, {{35.6, 3606.9}, {331.6, 41.2}}, label: '16:00, Greek yogurt + honey, 360 kcal · 30 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940560128.120>
+                                        Image, 0x103968b30, {{42.4, 3614.5}, {12.1, 10.5}}, identifier: 'leaf.fill', label: 'Löv' <AX element pid: 24304, elementOrHash.elementID: 4940556992.265>
+                                        StaticText, 0x103968c50, {{68.9, 3614.8}, {32.3, 13.1}}, label: '16:00' <AX element pid: 24304, elementOrHash.elementID: 4940557776.266>
+                                        StaticText, 0x103968d70, {{105.1, 3610.9}, {151.2, 17.6}}, label: 'Greek yogurt + honey' <AX element pid: 24304, elementOrHash.elementID: 4940558560.267>
+                                        StaticText, 0x103968e90, {{68.9, 3630.5}, {116.6, 13.1}}, label: '360 kcal · 30 g protein' <AX element pid: 24304, elementOrHash.elementID: 4940559344.268>
+                                      Button, 0x1039691d0, {{35.6, 3648.1}, {331.6, 40.5}}, label: '20:58, Daglig incheckning, 4,8 / 5 för energi, sömn, återhämtning, humör, fokus' <AX element pid: 24304, elementOrHash.elementID: 4940563696.121>
+                                        Image, 0x1039692f0, {{43.4, 3655.9}, {10.1, 10.1}}, identifier: 'heart.text.square.fill', label: 'heart.text.square.fill' <AX element pid: 24304, elementOrHash.elementID: 4940560560.269>
+                                        StaticText, 0x103969410, {{68.9, 3655.9}, {32.3, 13.1}}, label: '20:58' <AX element pid: 24304, elementOrHash.elementID: 4940561344.270>
+                                        StaticText, 0x103969530, {{105.1, 3652.0}, {133.3, 17.6}}, label: 'Daglig incheckning' <AX element pid: 24304, elementOrHash.elementID: 4940562128.271>
+                                        StaticText, 0x103969650, {{68.9, 3671.6}, {267.5, 13.1}}, label: '4,8 / 5 för energi, sömn, återhämtning, humör, fokus' <AX element pid: 24304, elementOrHash.elementID: 4940562912.272>
+                                      Other, 0x103969770, {{19.9, 3728.8}, {362.9, 214.0}}, identifier: 'health-monitor' <AX element pid: 24304, elementOrHash.elementID: 4940596640.122>
+                                        StaticText, 0x103969890, {{19.9, 3728.8}, {143.4, 25.8}}, label: 'Hälsomonitor' <AX element pid: 24304, elementOrHash.elementID: 4940565696.273>
+                                          StaticText, 0x1039699b0, {{31.6, 3728.8}, {131.6, 25.8}}, label: 'Hälsomonitor' <AX element pid: 24304, elementOrHash.elementID: 4940564128.345>
+                                          Other, 0x103969ad0, {{19.9, 3730.8}, {3.9, 21.9}} <AX element pid: 24304, elementOrHash.elementID: 4940564912.346>
+                                        StaticText, 0x103969bf0, {{19.9, 3762.5}, {177.7, 86.2}}, label: 'HRV, 61, millisekunder, Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940572928.274>
+                                          Image, 0x103969d10, {{32.6, 3775.2}, {10.8, 11.4}}, identifier: 'waveform.path.ecg', label: 'waveform.path.ecg' <AX element pid: 24304, elementOrHash.elementID: 4940567152.347>
+                                          StaticText, 0x103969e30, {{48.3, 3774.4}, {23.2, 13.1}}, label: 'HRV' <AX element pid: 24304, elementOrHash.elementID: 4940567584.348>
+                                          StaticText, 0x103969f50, {{31.6, 3791.5}, {24.5, 23.5}}, label: '61' <AX element pid: 24304, elementOrHash.elementID: 4940568368.349>
+                                          StaticText, 0x10396a070, {{58.1, 3800.0}, {16.0, 13.1}}, label: 'millisekunder' <AX element pid: 24304, elementOrHash.elementID: 4940569152.350>
+                                          Image, 0x10396a190, {{32.6, 3819.9}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940570608.351>
+                                          StaticText, 0x10396a2b0, {{48.6, 3819.0}, {38.9, 13.1}}, label: 'Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940571712.352>
+                                          Other, 0x10396a3d0, {{173.7, 3774.2}, {9.8, 62.7}} <AX element pid: 24304, elementOrHash.elementID: 4940572144.353>
+                                        StaticText, 0x10396a4f0, {{205.4, 3762.5}, {177.4, 86.2}}, label: 'Vilopuls, 52, slag per minut, Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940580640.275>
+                                          Image, 0x10396a610, {{218.5, 3775.8}, {10.8, 10.1}}, identifier: 'heart.fill', label: 'Kärlek' <AX element pid: 24304, elementOrHash.elementID: 4940574176.354>
+                                          StaticText, 0x10396a730, {{234.3, 3774.2}, {43.1, 13.1}}, label: 'Vilopuls' <AX element pid: 24304, elementOrHash.elementID: 4940574960.355>
+                                          StaticText, 0x10396a850, {{217.0, 3791.2}, {24.5, 23.5}}, label: '52' <AX element pid: 24304, elementOrHash.elementID: 4940007360.356>
+                                          StaticText, 0x10396a970, {{243.5, 3799.7}, {45.4, 13.1}}, label: 'slag per minut' <AX element pid: 24304, elementOrHash.elementID: 4940008144.357>
+                                          Image, 0x10396aa90, {{218.2, 3819.6}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940008576.358>
+                                          StaticText, 0x10396abb0, {{234.0, 3818.6}, {38.9, 13.1}}, label: 'Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940579424.359>
+                                          Other, 0x10396acd0, {{359.3, 3774.2}, {9.8, 62.7}} <AX element pid: 24304, elementOrHash.elementID: 4940579856.360>
+                                        StaticText, 0x10396adf0, {{19.9, 3856.5}, {177.7, 86.2}}, label: 'Sömn, 7,4, timmar, Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940588016.276>
+                                          Image, 0x10396af10, {{32.9, 3869.9}, {13.7, 9.5}}, identifier: 'bed.double.fill', label: 'Läggdags' <AX element pid: 24304, elementOrHash.elementID: 4940581888.361>
+                                          StaticText, 0x10396b030, {{51.9, 3868.3}, {30.4, 13.1}}, label: 'Sömn' <AX element pid: 24304, elementOrHash.elementID: 4940582672.362>
+                                          StaticText, 0x10396b150, {{31.6, 3885.3}, {29.7, 23.5}}, label: '7,4' <AX element pid: 24304, elementOrHash.elementID: 4940583456.363>
+                                          StaticText, 0x10396b270, {{63.3, 3893.8}, {6.9, 13.1}}, label: 'timmar' <AX element pid: 24304, elementOrHash.elementID: 4940584240.364>
+                                          Image, 0x10396b390, {{32.6, 3913.7}, {11.1, 11.1}}, identifier: 'checkmark.circle.fill', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940585696.365>
+                                          StaticText, 0x10396b4b0, {{48.6, 3912.7}, {38.9, 13.1}}, label: 'Inom ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940586800.366>
+                                          Other, 0x10396b5d0, {{173.7, 3868.3}, {9.8, 62.7}} <AX element pid: 24304, elementOrHash.elementID: 4940587232.367>
+                                        StaticText, 0x10396b6f0, {{205.4, 3856.5}, {177.4, 86.2}}, label: 'Andningsfrekvens, 15,9, andetag per minut, Över ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940595392.277>
+                                          Image, 0x10396b810, {{218.2, 3869.6}, {15.4, 10.5}}, identifier: 'lungs.fill', label: 'lungs.fill' <AX element pid: 24304, elementOrHash.elementID: 4940589264.368>
+                                          StaticText, 0x10396b930, {{238.2, 3868.3}, {97.0, 13.1}}, label: 'Andningsfrekvens' <AX element pid: 24304, elementOrHash.elementID: 4940590048.369>
+                                          StaticText, 0x10396ba50, {{217.0, 3885.3}, {41.8, 23.5}}, label: '15,9' <AX element pid: 24304, elementOrHash.elementID: 4940590832.370>
+                                          StaticText, 0x10396bb70, {{260.8, 3893.8}, {67.0, 13.1}}, label: 'andetag per minut' <AX element pid: 24304, elementOrHash.elementID: 4940591616.371>
+                                          Image, 0x10396bc90, {{218.2, 3913.7}, {11.1, 11.1}}, identifier: 'arrow.up.circle.fill', label: 'Pil Upp I Cirkel' <AX element pid: 24304, elementOrHash.elementID: 4940593072.372>
+                                          StaticText, 0x10396bdb0, {{234.0, 3912.7}, {33.0, 13.1}}, label: 'Över ditt vanliga intervall' <AX element pid: 24304, elementOrHash.elementID: 4940594176.373>
+                                          Other, 0x10396bed0, {{359.3, 3868.3}, {9.8, 62.7}} <AX element pid: 24304, elementOrHash.elementID: 4940594608.374>
+                                      StaticText, 0x10396bff0, {{16.2, 3967.3}, {150.2, 26.3}}, label: 'Dagens doser' <AX element pid: 24304, elementOrHash.elementID: 4940599312.123>
+                                        StaticText, 0x10396c110, {{28.0, 3967.3}, {138.3, 26.3}}, label: 'Dagens doser' <AX element pid: 24304, elementOrHash.elementID: 4940598096.278>
+                                        Other, 0x10396c230, {{16.2, 3969.3}, {4.0, 22.3}} <AX element pid: 24304, elementOrHash.elementID: 4940598528.279>
+                                      Button, 0x10396c350, {{329.2, 3961.0}, {57.3, 44.0}}, label: 'Hantera protokoll' <AX element pid: 24304, elementOrHash.elementID: 4940600768.124>
+                                      Other, 0x10396c470, {{16.2, 4013.0}, {370.3, 235.3}}, identifier: 'daily-plan' <AX element pid: 24304, elementOrHash.elementID: 4940619664.125>
+                                        StaticText, 0x10396c590, {{32.0, 4029.0}, {276.0, 20.3}}, label: 'Selank från 18:00 är inte loggad än' <AX element pid: 24304, elementOrHash.elementID: 4940601664.280>
+                                        StaticText, 0x10396c6b0, {{32.0, 4053.3}, {179.0, 13.3}}, label: '4 doser fördelade på 2 tidsfönster' <AX element pid: 24304, elementOrHash.elementID: 4940602096.281>
+                                        Other, 0x10396c7d0, {{32.2, 4072.6}, {338.2, 13.3}}, label: '3 av 4 doser tagna' <AX element pid: 24304, elementOrHash.elementID: 4940603664.282>
+                                          StaticText, 0x10396c8f0, {{318.0, 4072.6}, {52.3, 13.3}}, label: '3/4 tagna' <AX element pid: 24304, elementOrHash.elementID: 4940602880.375>
+                                        Button, 0x10396ca10, {{32.2, 4102.0}, {338.3, 44.0}}, label: 'Morgon · fastande, 3 tagna' <AX element pid: 24304, elementOrHash.elementID: 4940610240.283>
+                                          Image, 0x10396cb30, {{33.2, 4118.3}, {11.3, 11.3}}, identifier: 'checkmark.circle.fill', label: 'Markerat', Selected <AX element pid: 24304, elementOrHash.elementID: 4940605120.376>
+                                          StaticText, 0x10396cc50, {{49.5, 4117.3}, {99.3, 13.3}}, label: 'Morgon · fastande' <AX element pid: 24304, elementOrHash.elementID: 4940606224.377>
+                                          StaticText, 0x10396cd70, {{152.8, 4117.3}, {40.0, 13.3}}, label: '3 tagna' <AX element pid: 24304, elementOrHash.elementID: 4940606656.378>
+                                          Image, 0x10396ce90, {{359.5, 4121.3}, {9.7, 5.7}}, identifier: 'chevron.down', label: 'Gå Nedåt' <AX element pid: 24304, elementOrHash.elementID: 4940607440.379>
+                                        StaticText, 0x10396cfb0, {{32.8, 4162.5}, {45.8, 13.3}}, label: 'Kväll' <AX element pid: 24304, elementOrHash.elementID: 4940612672.284>
+                                          Image, 0x10396d0d0, {{32.8, 4163.0}, {15.3, 12.3}}, identifier: 'sunset.fill', label: 'Solnedgång' <AX element pid: 24304, elementOrHash.elementID: 4940611136.380>
+                                          StaticText, 0x10396d1f0, {{52.7, 4162.5}, {26.0, 13.3}}, label: 'Kväll' <AX element pid: 24304, elementOrHash.elementID: 4940612240.381>
+                                        Button, 0x10396d310, {{32.2, 4184.3}, {44.0, 44.0}}, identifier: 'circle', label: 'Markera Selank som tagen' <AX element pid: 24304, elementOrHash.elementID: 4940613776.285>
+                                        Button, 0x10396d430, {{84.2, 4184.3}, {286.3, 43.3}}, label: 'Selank, 18:00, Intranasalt. Kvällsanvändning ger ångestdämpande effekt inför sömnen', value: Väntande <AX element pid: 24304, elementOrHash.elementID: 4940618768.286>
+                                          Image, 0x10396d550, {{83.7, 4183.8}, {27.0, 27.0}}, identifier: 'wind', label: 'Bris' <AX element pid: 24304, elementOrHash.elementID: 4940614672.382>
+                                          StaticText, 0x10396d670, {{118.2, 4188.3}, {48.3, 18.0}}, label: 'Selank' <AX element pid: 24304, elementOrHash.elementID: 4940615104.383>
+                                          StaticText, 0x10396d790, {{338.8, 4190.7}, {31.7, 13.3}}, label: '18:00' <AX element pid: 24304, elementOrHash.elementID: 4940615536.384>
+                                          StaticText, 0x10396d8b0, {{84.2, 4214.3}, {285.0, 13.3}}, label: 'Intranasalt. Kvällsanvändning ger ångestdämpande effekt inför sömnen' <AX element pid: 24304, elementOrHash.elementID: 4940615968.385>
+                                      Button, 0x10396d9d0, {{129.2, 4272.3}, {144.0, 44.0}}, label: 'Redigera idag' <AX element pid: 24304, elementOrHash.elementID: 4940622304.126>
+                                        Image, 0x10396daf0, {{146.8, 4288.0}, {13.3, 11.7}}, identifier: 'slider.horizontal.3', label: 'Redigera' <AX element pid: 24304, elementOrHash.elementID: 4940620768.287>
+                                        StaticText, 0x10396dc10, {{129.2, 4272.3}, {144.0, 44.0}}, label: 'Redigera idag' <AX element pid: 24304, elementOrHash.elementID: 4940621872.288>
+                                    Other, 0x10396dd30, {{369.3, 116.0}, {30.0, 675.0}}, label: 'Vertikal rullningslist, 7 sidor', value: 0 % <AX element pid: 24304, elementOrHash.elementID: 4522945408.73>
+                                      Other, 0x10396de50, {{396.3, 119.0}, {3.0, 430.7}} <AX element pid: 24304, elementOrHash.elementID: 4321978288.127>
+                                    Other, 0x10396df70, {{369.3, 116.0}, {30.0, 675.0}}, label: 'Vertikal rullningslist, 7 sidor', value: 0 % <AX element pid: 24304, elementOrHash.elementID: 4522945408.73>
+                                      Other, 0x10396e090, {{396.3, 119.0}, {3.0, 430.7}} <AX element pid: 24304, elementOrHash.elementID: 4321978288.127>
+                          Other, 0x10396e1b0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4740689120.44>
+                            Other, 0x10396e2d0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4320036592.56>
+              Other, 0x10396e3f0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4318430528.13>
+                Other, 0x10396e510, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 24304, elementOrHash.elementID: 4318512496.19>
+                  TabBar, 0x10396e630, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Flikfält' <AX element pid: 24304, elementOrHash.elementID: 4318491408.22>
+                    Other, 0x10396e750, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 24304, elementOrHash.elementID: 4319859728.25>
+                      Other, 0x10396e870, {{21.0, 791.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4319934528.28>
+                      Other, 0x10396e990, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 24304, elementOrHash.elementID: 4319860448.29>
+                        Button, 0x10396eab0, {{25.0, 795.0}, {77.0, 54.0}}, label: 'Idag', Selected <AX element pid: 24304, elementOrHash.elementID: 4338264576.34>
+                          Image, 0x10396ebd0, {{47.0, 801.0}, {33.3, 28.0}}, identifier: 'house', label: 'hem' <AX element pid: 24304, elementOrHash.elementID: 4318427520.45>
+                        Button, 0x10396ecf0, {{93.8, 795.0}, {77.0, 54.0}}, label: 'Träning' <AX element pid: 24304, elementOrHash.elementID: 4330062848.35>
+                          Image, 0x10396ee10, {{114.8, 804.3}, {34.7, 21.0}}, identifier: 'dumbbell', label: 'dumbbell' <AX element pid: 24304, elementOrHash.elementID: 4319976128.46>
+                        Button, 0x10396ef30, {{162.5, 795.0}, {77.0, 54.0}}, label: 'Måltider' <AX element pid: 24304, elementOrHash.elementID: 4330064384.36>
+                          Image, 0x10396f050, {{190.5, 798.7}, {21.7, 30.7}}, identifier: 'fork.knife', label: 'Mat' <AX element pid: 24304, elementOrHash.elementID: 4319993120.47>
+                        Button, 0x10396f170, {{231.2, 795.0}, {77.0, 54.0}}, label: 'Biologi' <AX element pid: 24304, elementOrHash.elementID: 4338277376.37>
+                          Image, 0x10396f290, {{255.2, 802.7}, {28.7, 25.0}}, identifier: 'heart', label: 'kärlek' <AX element pid: 24304, elementOrHash.elementID: 4318566848.48>
+                        Button, 0x10396f3b0, {{300.0, 795.0}, {77.0, 54.0}}, label: 'Vanor' <AX element pid: 24304, elementOrHash.elementID: 4345422336.38>
+                          Image, 0x10396f4d0, {{323.0, 801.3}, {32.0, 27.3}}, identifier: 'checklist', label: 'checklist' <AX element pid: 24304, elementOrHash.elementID: 4321482736.49>
+                      Other, 0x10396f5f0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318502224.30>
+                        Other, 0x10396f710, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318434592.39>
+                          Other, 0x10396f830, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4319861888.50>
+                          Other, 0x10396f950, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318503312.51>
+                            Other, 0x10396fa70, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318506112.57>
+                              Other, 0x10396fb90, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318507040.62>
+                                Other, 0x10396fcb0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318508480.67>
+                              Other, 0x10396fdd0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318503776.63>
+                            Other, 0x10396fef0, {{25.0, 795.0}, {77.0, 54.0}} <AX element pid: 24304, elementOrHash.elementID: 4318505696.58>
+                Other, 0x103970010, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4318489408.20>
+                  Other, 0x103970130, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4320004800.23>
+                    Other, 0x103970250, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321531520.26>
+                      Other, 0x103970370, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321533072.31>
+                        Other, 0x103970490, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321534928.40>
+                          Other, 0x1039705b0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321534304.52>
+                      Other, 0x1039706d0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321538912.32>
+                        Other, 0x1039707f0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 24304, elementOrHash.elementID: 4321546736.41>
+            Button, 0x103970910, {{28.0, 781.0}, {294.0, 42.0}}, label: 'Skärmdumpsläge, Tryck för att avsluta · dina riktiga data är i säkerhet, Avsluta' <AX element pid: 24304, elementOrHash.elementID: 4960301024.10>
+              Image, 0x103970a30, {{35.7, 796.7}, {11.0, 11.0}}, identifier: 'camera.viewfinder', label: 'Skärmavbild' <AX element pid: 24304, elementOrHash.elementID: 4322002912.14>
+              StaticText, 0x103970b50, {{62.0, 781.0}, {110.3, 15.7}}, label: 'Skärmdumpsläge' <AX element pid: 24304, elementOrHash.elementID: 4321788256.15>
+              StaticText, 0x103970c70, {{62.0, 796.7}, {139.3, 26.3}}, label: 'Tryck för att avsluta · dina riktiga data är i säkerhet' <AX element pid: 24304, elementOrHash.elementID: 4321333264.16>
+              StaticText, 0x103970d90, {{255.3, 795.3}, {54.7, 13.3}}, label: 'AVSLUTA' <AX element pid: 24304, elementOrHash.elementID: 4960366304.17>
+            Button, 0x103970eb0, {{330.0, 780.0}, {44.0, 44.0}}, identifier: 'screenshot-mode-reminder-hide', label: 'Dölj påminnelse om skärmdumpsläge' <AX element pid: 24304, elementOrHash.elementID: 4960015136.11>
