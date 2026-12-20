@@ -289,9 +289,7 @@ struct WeeklySummaryHeroCard: View {
                 StatTile(
                     label: "HRV change",
                     value: "\(prefix)\(delta) ms",
-                    tint: delta >= 0
-                        ? AppColor.positive
-                        : AppColor.negative,
+                    tint: AppColor.textPrimary,
                     accessibilityLabel: WeeklySummary.hrvChangeAccessibilityLabel(delta)
                 )
             }

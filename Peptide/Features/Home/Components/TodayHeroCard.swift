@@ -251,7 +251,7 @@ private struct TodayHeroBar: View {
     private static let barHeight: CGFloat = 6
 
     private var fill: Color {
-        part.isOverTarget ? AppColor.warning : part.tint
+        part.tint
     }
 
     var body: some View {
@@ -268,7 +268,7 @@ private struct TodayHeroBar: View {
                 if part.isOverTarget {
                     Image(systemName: "exclamationmark.circle.fill")
                         .font(AppFont.chipText)
-                        .foregroundStyle(AppColor.warning)
+                        .foregroundStyle(AppColor.textSecondary)
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: part.value)
