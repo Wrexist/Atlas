@@ -348,6 +348,7 @@ targets:
       - path: PeptideTests/ExerciseAnatomyEngineTests.swift
       - path: PeptideTests/MuscleRecoveryEngineTests.swift
       - path: PeptideTests/SessionBuilderEngineTests.swift
+      - path: PeptideTests/GroupClassEngineTests.swift
     dependencies:
       - target: Peptide
     settings:

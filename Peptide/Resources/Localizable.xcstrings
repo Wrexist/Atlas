@@ -616,6 +616,26 @@
         }
       }
     },
+    "Add a class you go to every week, like BodyPump. Atlas spares the muscles it tires and plans around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ett pass du går på varje vecka, som BodyPump. Atlas skonar musklerna det tröttar och planerar runt det."
+          }
+        }
+      }
+    },
+    "Add class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till pass"
+          }
+        }
+      }
+    },
     "Add food": {
       "localizations": {
         "sv": {
@@ -712,6 +732,26 @@
         }
       }
     },
+    "Atlas keeps the muscles it tires out of your plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas håller musklerna det tröttar borta från din plan."
+          }
+        }
+      }
+    },
+    "Atlas spares the muscles this class tires, plans your sessions around it and reminds you what to eat.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas skonar musklerna passet tröttar, planerar dina pass runt det och påminner om vad du ska äta."
+          }
+        }
+      }
+    },
     "Back after a break: a little lighter this week.": {
       "localizations": {
         "sv": {
@@ -758,6 +798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tillbaka efter ett uppehåll: förslagen sänkta 5%"
+          }
+        }
+      }
+    },
+    "Barbell class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skivstångspass"
           }
         }
       }
@@ -883,6 +933,46 @@
         }
       }
     },
+    "Circuit or HIIT": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirkel eller HIIT"
+          }
+        }
+      }
+    },
+    "Class day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckodag"
+          }
+        }
+      }
+    },
+    "Class name, e.g. BodyPump Heavy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passets namn, t.ex. BodyPump Heavy"
+          }
+        }
+      }
+    },
+    "Class type": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ av pass"
+          }
+        }
+      }
+    },
     "Counting calories and macros from yesterday until %@": {
       "localizations": {
         "sv": {
@@ -899,6 +989,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Räknar ner %lld sekunder, sedan sekunderna du håller"
+          }
+        }
+      }
+    },
+    "Cycling class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spinningpass"
           }
         }
       }
@@ -923,6 +1023,26 @@
         }
       }
     },
+    "Eat a carb-rich meal 2 to 3 hours before.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät en kolhydratrik måltid 2 till 3 timmar innan."
+          }
+        }
+      }
+    },
+    "Edit class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera pass"
+          }
+        }
+      }
+    },
     "Front lever": {
       "localizations": {
         "sv": {
@@ -933,12 +1053,32 @@
         }
       }
     },
+    "Get 25 to 40 g of protein in the next few hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Få i dig 25 till 40 g protein de närmaste timmarna."
+          }
+        }
+      }
+    },
     "Get ready": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Gör dig redo"
+          }
+        }
+      }
+    },
+    "Group class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppträning"
           }
         }
       }
@@ -1019,6 +1159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medicin"
+          }
+        }
+      }
+    },
+    "New class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt pass"
           }
         }
       }
@@ -1243,6 +1393,16 @@
         }
       }
     },
+    "Remove class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort pass"
+          }
+        }
+      }
+    },
     "Resting a sore joint": {
       "localizations": {
         "sv": {
@@ -1289,6 +1449,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sekunder för uppvärmningsset"
+          }
+        }
+      }
+    },
+    "Skip this one": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppa över den här"
+          }
+        }
+      }
+    },
+    "Skipped. Atlas won't plan around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överhoppat. Atlas planerar inte runt det."
           }
         }
       }
@@ -1353,12 +1533,32 @@
         }
       }
     },
+    "Trained, group class": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tränat, gruppträning"
+          }
+        }
+      }
+    },
     "Turn off calisthenics": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Stäng av calisthenics"
+          }
+        }
+      }
+    },
+    "Undo skip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ångra överhoppning"
           }
         }
       }
@@ -1379,6 +1579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Värm upp handlederna i tre minuter först."
+          }
+        }
+      }
+    },
+    "Went to %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick på %1$lld av %2$lld"
           }
         }
       }

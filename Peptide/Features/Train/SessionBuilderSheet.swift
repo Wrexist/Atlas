@@ -947,7 +947,8 @@ struct SessionBuilderSheet: View {
             InjuryEngine.restingTargets(dataStore.profile.routinePause, now: Date(), calendar: .current),
             to: MuscleRecoveryEngine.recovery(from: history, library: library,
                                               readiness: adapts ? sessionService.readiness.level : nil,
-                                              cardio: dataStore.recentRunsAndRides ?? [])
+                                              cardio: dataStore.recentRunsAndRides ?? [],
+                                              groupClasses: dataStore.profile.trainingPreferences?.groupClasses ?? [])
         )
         states = SessionBuilderEngine.states(
             recovery: recovery,

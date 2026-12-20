@@ -131,6 +131,8 @@ struct TrainOverviewView: View {
                 }
                 CalisthenicsTrainSection(history: allSessions)
                     .sectionAppear(index: 1)
+                GroupClassSection()
+                    .sectionAppear(index: 1)
                 recentWorkoutsCard
                     .sectionAppear(index: 2)
                 // An unlit body map is a full screen of nothing; it shows
@@ -485,7 +487,8 @@ struct TrainOverviewView: View {
             from: allSessions,
             library: library,
             readiness: adapts ? sessionService.readiness.level : nil,
-            cardio: dataStore.recentRunsAndRides ?? []
+            cardio: dataStore.recentRunsAndRides ?? [],
+            groupClasses: dataStore.profile.trainingPreferences?.groupClasses ?? []
         )
         let resting = InjuryEngine.restingTargets(dataStore.profile.routinePause, now: .now, calendar: .current)
         let states = SessionBuilderEngine.states(
@@ -893,7 +896,7 @@ struct TrainOverviewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer()
                 }
-                TrainingCalendarGrid(sessions: sessions)
+                TrainingCalendarGrid(sessions: sessions, groupClasses: dataStore.profile.trainingPreferences?.groupClasses ?? [])
             }
         }
     }
@@ -914,6 +917,8 @@ struct TrainOverviewView: View {
 /// siblings.
 struct TrainingCalendarGrid: View {
     let sessions: [WorkoutSession]
+    /// Weekly classes, marked with a dot under the day.
+    var groupClasses: [GroupClass] = []
     /// Scales with Dynamic Type so the day numbers don't clip.
     @ScaledMetric private var cellHeight: CGFloat = 28
 
@@ -932,6 +937,8 @@ struct TrainingCalendarGrid: View {
         // ClosedRange trap can't fire under any locale / time zone.
         let daysInMonth = cal.range(of: .day, in: .month, for: now)?.count ?? 30
         guard daysInMonth > 0 else { return AnyView(EmptyView()) }
+        let monthEnd = cal.date(byAdding: .day, value: daysInMonth - 1, to: monthInterval.start) ?? monthInterval.end
+        let classDays = GroupClassEngine.days(of: groupClasses, from: monthInterval.start, through: monthEnd, calendar: cal)
         // Honor the user's calendar (`firstWeekday`): US starts on Sunday,
         // UK / Germany on Monday, Saudi on Saturday. Previously a Monday
         // pivot was hardcoded which left a leading-blank shift on
@@ -947,7 +954,7 @@ struct TrainingCalendarGrid: View {
                         Color.clear.frame(height: cellHeight)
                     }
                     ForEach(1...daysInMonth, id: \.self) { day in
-                        dayCell(for: day, monthStart: monthInterval.start, calendar: cal, trainedDays: trainedDays)
+                        dayCell(for: day, monthStart: monthInterval.start, calendar: cal, trainedDays: trainedDays, classDays: classDays)
                     }
                 }
             }
@@ -968,11 +975,12 @@ struct TrainingCalendarGrid: View {
         }
     }
 
-    private func dayCell(for day: Int, monthStart: Date, calendar: Calendar, trainedDays: Set<Date>) -> some View {
+    private func dayCell(for day: Int, monthStart: Date, calendar: Calendar, trainedDays: Set<Date>, classDays: Set<Date>) -> some View {
         let date = calendar.date(byAdding: .day, value: day - 1, to: monthStart) ?? monthStart
         let trained = trainedDays.contains(calendar.startOfDay(for: date))
         let isToday = calendar.isDateInToday(date)
         let isFuture = date > Date()
+        let hasClass = classDays.contains(calendar.startOfDay(for: date))
 
         return Text("\(day)")
             .font(AppFont.caption2)
@@ -988,9 +996,26 @@ struct TrainingCalendarGrid: View {
                 RoundedRectangle(cornerRadius: Spacing.iconCornerRadius, style: .continuous)
                     .stroke(isToday ? AppColor.accentPrimary : Color.clear, lineWidth: 1)
             )
+            .overlay(alignment: .bottom) {
+                if hasClass {
+                    Circle()
+                        .fill(trained ? AppColor.onAccent : AppColor.accentPrimary)
+                        .frame(width: 4, height: 4)
+                        .padding(.bottom, 3)
+                }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(date.formatted(.dateTime.month().day()))
-            .accessibilityValue(trained ? "Trained" : "")
+            .accessibilityValue(accessibilityValue(trained: trained, hasClass: hasClass))
+    }
+
+    private func accessibilityValue(trained: Bool, hasClass: Bool) -> Text {
+        switch (trained, hasClass) {
+        case (true, true): Text("Trained, group class")
+        case (true, false): Text("Trained")
+        case (false, true): Text("Group class")
+        case (false, false): Text(verbatim: "")
+        }
     }
 
     private func textColor(trained: Bool, isToday: Bool, isFuture: Bool) -> Color {

@@ -72,6 +72,8 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     var effortPromptEnabled: Bool?
     /// The calisthenics setup, nil until the intro is finished.
     var calisthenics: CalisthenicsPreferences?
+    /// Weekly group classes, nil until the first is added.
+    var groupClasses: [GroupClass]?
 
     init(
         daysPerWeek: Int = 3,

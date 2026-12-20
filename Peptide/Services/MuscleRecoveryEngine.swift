@@ -34,13 +34,15 @@ enum MuscleRecoveryEngine {
 
     /// Recovery for every head; heads without recent work are 100 %.
     /// `cardio` adds the leg work of runs and rides; it leaves
-    /// `lastTrained`, which is about lifting, alone.
+    /// `lastTrained`, which is about lifting, alone. `groupClasses` tire
+    /// their muscles the same way, a class still to come today included.
     @MainActor
     static func recovery(
         from sessions: [WorkoutSession],
         library: ExerciseLibrary,
         readiness: ReadinessEngine.Level? = nil,
         cardio: [ImportedCardioWorkout] = [],
+        groupClasses: [GroupClass] = [],
         now: Date = Date()
     ) -> [AnatomicalMuscle: Recovery] {
         var fatigue: [AnatomicalMuscle: Double] = [:]
@@ -66,6 +68,7 @@ enum MuscleRecoveryEngine {
             }
         }
         fatigue.merge(legFatigue(from: cardio, readiness: readiness, now: now), uniquingKeysWith: +)
+        fatigue.merge(GroupClassEngine.fatigue(groupClasses, readiness: readiness, now: now, calendar: .current), uniquingKeysWith: +)
 
         return Dictionary(uniqueKeysWithValues: AnatomicalMuscle.allCases.map { muscle in
             let fraction = 1 - min(1, (fatigue[muscle] ?? 0) / fullFatigueSets)
