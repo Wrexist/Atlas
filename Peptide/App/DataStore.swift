@@ -3220,6 +3220,55 @@ final class DataStore {
         Task { await rescheduleHabitReminders() }
     }
 
+    // MARK: - Goals
+
+    /// Goals in the order they were made.
+    var personalGoals: [PersonalGoal] {
+        profile.personalGoals.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func addPersonalGoal(_ goal: PersonalGoal) {
+        profile.personalGoals.append(goal)
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// Replaces the stored goal with the same id, stamping the edit so a
+    /// sync keeps it over an older copy.
+    func updatePersonalGoal(_ goal: PersonalGoal) {
+        guard let index = profile.personalGoals.firstIndex(where: { $0.id == goal.id }) else { return }
+        var updated = goal
+        updated.updatedAt = Date()
+        profile.personalGoals[index] = updated
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// Removes the goal and everything logged toward it.
+    func deletePersonalGoal(id: UUID) {
+        profile.personalGoals.removeAll { $0.id == id }
+        profile.personalGoalLogs.removeAll { $0.goalId == id }
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// Adds `amount` of work to a goal. Returns the entry, for Undo.
+    @discardableResult
+    func logPersonalGoal(id: UUID, amount: Int, at date: Date = Date()) -> PersonalGoalLog? {
+        guard amount > 0, profile.personalGoals.contains(where: { $0.id == id }) else { return nil }
+        let log = PersonalGoalLog(goalId: id, date: date, amount: amount)
+        profile.personalGoalLogs.append(log)
+        save()
+        Task { await rescheduleHabitReminders() }
+        return log
+    }
+
+    func removePersonalGoalLog(id: UUID) {
+        profile.personalGoalLogs.removeAll { $0.id == id }
+        save()
+        Task { await rescheduleHabitReminders() }
+    }
+
     /// Toggle today's completion for a boolean habit, or bump the
     /// count by one for a countable habit (capped at target). For
     /// custom set-the-exact-value flows (e.g. "I drank 6 glasses"),
@@ -3751,6 +3800,10 @@ final class DataStore {
         // Rides every habit re-plan (launch, foreground, edits) so a
         // reminder past the 12 scheduled ones moves up as others ring.
         await NotificationService.shared.scheduleLifeReminders(profile.lifeReminders)
+        await NotificationService.shared.scheduleGoalNudges(
+            goals: profile.personalGoals, logs: profile.personalGoalLogs,
+            work: profile.workSchedule, pause: profile.routinePause
+        )
         // A habit ticked off cancels its put-off reminder too.
         await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
         // The bedtime reminder names the before-bed habits still open.

@@ -531,7 +531,10 @@ final class StoredProfile {
             MealsSlice(mealHistory: $0.mealHistory, dailyConsumption: $0.dailyConsumption)
         }
         try write(\.habitsData, arrays: Self.habitsArrays) {
-            HabitsSlice(habits: $0.habits, habitEntries: $0.habitEntries, lifeReminders: $0.lifeReminders)
+            HabitsSlice(
+                habits: $0.habits, habitEntries: $0.habitEntries, lifeReminders: $0.lifeReminders,
+                personalGoals: $0.personalGoals, personalGoalLogs: $0.personalGoalLogs
+            )
         }
         try write(\.momentumData) {
             MomentumSlice(
@@ -563,6 +566,7 @@ final class StoredProfile {
         [
             .of(Habit.self, at: "habits"), .of(HabitEntry.self, at: "habitEntries"),
             .of(LifeReminder.self, at: "lifeReminders"),
+            .of(PersonalGoal.self, at: "personalGoals"), .of(PersonalGoalLog.self, at: "personalGoalLogs"),
         ]
     }
     private static var weightArrays: [ProfileArrayField] { [.of(WeightEntry.self)] }
@@ -794,6 +798,8 @@ final class StoredProfile {
             habits: habitsSlice.habits,
             habitEntries: habitsSlice.habitEntries,
             lifeReminders: habitsSlice.lifeReminders,
+            personalGoals: habitsSlice.personalGoals,
+            personalGoalLogs: habitsSlice.personalGoalLogs,
             atlasScore: momentum.atlasScore,
             atlasLevel: momentum.atlasLevel,
             momentumAwardedToday: momentum.momentumAwardedToday,
@@ -977,9 +983,11 @@ struct HabitsSlice: Codable, Equatable {
     var habits: [Habit] = []
     var habitEntries: [HabitEntry] = []
     var lifeReminders: [LifeReminder] = []
+    var personalGoals: [PersonalGoal] = []
+    var personalGoalLogs: [PersonalGoalLog] = []
 
     private enum CodingKeys: String, CodingKey {
-        case habits, habitEntries, lifeReminders
+        case habits, habitEntries, lifeReminders, personalGoals, personalGoalLogs
     }
 }
 
@@ -992,6 +1000,8 @@ extension HabitsSlice {
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         lifeReminders = try container.decodeIfPresent([LifeReminder].self, forKey: .lifeReminders) ?? []
+        personalGoals = try container.decodeIfPresent([PersonalGoal].self, forKey: .personalGoals) ?? []
+        personalGoalLogs = try container.decodeIfPresent([PersonalGoalLog].self, forKey: .personalGoalLogs) ?? []
     }
 }
 

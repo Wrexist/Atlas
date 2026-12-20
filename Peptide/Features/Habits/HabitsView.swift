@@ -33,6 +33,40 @@ struct HabitsView: View {
     @State private var showingSuggestionUndo = false
     @State private var suggestionUndoID = 0
     @State private var showingTemplates = false
+    /// Habits or Goals, the two pages of this tab.
+    @State private var page: Page = .habits
+    @State private var editingGoal: GoalEditTarget?
+    @State private var pendingGoalDelete: PersonalGoal?
+    /// The last quick log toward a goal, for its Undo toast.
+    @State private var lastGoalLog: PersonalGoalLog?
+    @State private var goalLogSummary = ""
+    @State private var showingGoalUndo = false
+    @State private var goalUndoID = 0
+
+    enum Page: Hashable {
+        case habits, goals
+
+        var label: LocalizedStringKey {
+            switch self {
+            case .habits: return "Habits"
+            case .goals:  return "Goals"
+            }
+        }
+    }
+
+    enum GoalEditTarget: Identifiable {
+        case new
+        /// A new goal filled in from a template.
+        case template(PersonalGoal)
+        case existing(PersonalGoal)
+        var id: String {
+            switch self {
+            case .new: return "new"
+            case .template(let goal): return "template-\(goal.id.uuidString)"
+            case .existing(let goal): return goal.id.uuidString
+            }
+        }
+    }
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -108,7 +142,10 @@ struct HabitsView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: Spacing.md) {
-                    if habits.isEmpty {
+                    pagePicker
+                    if page == .goals {
+                        goalsPage
+                    } else if habits.isEmpty {
                         // Empty state — driven by `habits`, not `rows`, so
                         // the first-frame-before-task gap doesn't flash a
                         // false "no habits" message.
@@ -192,6 +229,8 @@ struct HabitsView: View {
                 // The first-habit swap from the empty state slides in
                 // rather than popping.
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
+                .appAnimation(AppAnimation.springSmooth, value: page)
+                .appAnimation(AppAnimation.springSnappy, value: goals.map(\.id))
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxl)
                 .readableContentWidth()
@@ -221,6 +260,7 @@ struct HabitsView: View {
             .habitTapUndoToast($lastHabitTap)
             .overlay(alignment: .top) { reminderUndoToast }
             .overlay(alignment: .top) { suggestionUndoToast }
+            .overlay(alignment: .top) { goalUndoToast }
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
@@ -244,6 +284,11 @@ struct HabitsView: View {
                             editingReminder = .new
                         } label: {
                             Label("New reminder", systemImage: "bell")
+                        }
+                        Button {
+                            editingGoal = .new
+                        } label: {
+                            Label("New goal", systemImage: "target")
                         }
                     } label: {
                         // Weight and cap match the profile glyph beside it:
@@ -304,6 +349,46 @@ struct HabitsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
+            .confirmationDialog(
+                "Delete this goal?",
+                isPresented: Binding(
+                    get: { pendingGoalDelete != nil },
+                    set: { if !$0 { pendingGoalDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingGoalDelete
+            ) { goal in
+                Button("Delete", role: .destructive) {
+                    Haptics.warning()
+                    AppAnimation.with(AppAnimation.springSnappy) {
+                        dataStore.deletePersonalGoal(id: goal.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Removes the goal and everything you logged toward it. This can't be undone.")
+            }
+            .sheet(item: $editingGoal) { target in
+                Group {
+                    switch target {
+                    case .new:
+                        GoalEditSheet(editing: nil, hasWork: hasWork) { goal in
+                            dataStore.addPersonalGoal(goal)
+                        }
+                    case .template(let template):
+                        GoalEditSheet(editing: nil, template: template, hasWork: hasWork) { goal in
+                            dataStore.addPersonalGoal(goal)
+                        }
+                    case .existing(let goal):
+                        GoalEditSheet(editing: goal, hasWork: hasWork) { updated in
+                            dataStore.updatePersonalGoal(updated)
+                        } onDelete: { id in
+                            dataStore.deletePersonalGoal(id: id)
+                        }
+                    }
+                }
+                .liquidGlassPresentation()
+            }
             .sheet(item: $editingReminder) { target in
                 Group {
                     switch target {
@@ -353,6 +438,65 @@ struct HabitsView: View {
                 .liquidGlassPresentation()
             }
         }
+    }
+
+    // MARK: - Goals
+
+    private var goals: [PersonalGoal] { dataStore.personalGoals }
+
+    private var hasWork: Bool { dataStore.profile.workSchedule?.isEnabled == true }
+
+    private var pagePicker: some View {
+        GlassSegmentedControl(options: [Page.habits, Page.goals], selected: $page, label: { $0.label })
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var goalsPage: some View {
+        GoalsSection(
+            goals: goals,
+            logs: dataStore.profile.personalGoalLogs,
+            work: dataStore.profile.workSchedule,
+            onNew: { editingGoal = .new },
+            onTemplate: { editingGoal = .template($0.makeGoal()) },
+            onEdit: { editingGoal = .existing($0) },
+            onLog: { logGoal($0) },
+            onTogglePause: { goal in
+                var updated = goal
+                updated.isPaused.toggle()
+                Haptics.selection()
+                AppAnimation.with(AppAnimation.springSnappy) { dataStore.updatePersonalGoal(updated) }
+            },
+            onDelete: { pendingGoalDelete = $0 }
+        )
+    }
+
+    /// Adds one step of work and offers to take it back.
+    private func logGoal(_ goal: PersonalGoal) {
+        guard let log = dataStore.logPersonalGoal(id: goal.id, amount: goal.step) else { return }
+        Haptics.success()
+        lastGoalLog = log
+        goalLogSummary = "\(GoalFormat.amount(goal, goal.step)) · \(goal.title)"
+        goalUndoID += 1
+        showingGoalUndo = true
+    }
+
+    /// "Logged: 15 min · Spanish · Undo", which removes that entry.
+    private var goalUndoToast: some View {
+        SyncToast(
+            isShowing: $showingGoalUndo,
+            message: LocalizedStringResource("Logged: \(goalLogSummary)"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let log = lastGoalLog else { return }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.removePersonalGoalLog(id: log.id)
+                }
+                lastGoalLog = nil
+            },
+            presentationID: goalUndoID
+        )
+        .padding(.top, Spacing.sm)
     }
 
     /// Tonight's "Before bed" for a reminder, when Work & sleep knows the bedtime.

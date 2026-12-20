@@ -63,6 +63,32 @@ enum HabitsFixture {
         ]
     }
 
+    /// Four goals this week: one on pace, one ahead, one not started and
+    /// one counted in sessions, with what was logged toward them.
+    static func goals(
+        now: Date = Date(), calendar: Calendar = .current
+    ) -> (goals: [PersonalGoal], logs: [PersonalGoalLog]) {
+        let created = calendar.date(byAdding: .day, value: -14, to: now) ?? now
+        func goal(_ title: String, icon: String, measure: GoalMeasure = .minutes, target: Int, step: Int, session: Int,
+                  time: GoalTimeOfDay = .any, why: String = "") -> PersonalGoal {
+            PersonalGoal(title: title, iconSymbol: icon, why: why, measure: measure, target: target, step: step,
+                         sessionMinutes: session, timeOfDay: time, createdAt: created, updatedAt: created)
+        }
+        let spanish = goal("Spanish", icon: "graduationcap.fill", target: 105, step: 15, session: 15,
+                           why: "Talk to the in-laws in Spanish")
+        let reading = goal("Read", icon: "book.fill", target: 120, step: 20, session: 20, time: .evening)
+        let project = goal("Side project", icon: "lightbulb.fill", target: 180, step: 45, session: 45)
+        let tidy = goal("Tidy up at home", icon: "house.fill", measure: .sessions, target: 3, step: 1, session: 30)
+        let earlier = now.addingTimeInterval(-3_600)
+        let logs = [
+            PersonalGoalLog(goalId: spanish.id, date: earlier, amount: 15),
+            PersonalGoalLog(goalId: spanish.id, date: earlier, amount: 30),
+            PersonalGoalLog(goalId: reading.id, date: earlier, amount: 100),
+            PersonalGoalLog(goalId: tidy.id, date: earlier, amount: 1),
+        ]
+        return ([spanish, reading, project, tidy], logs)
+    }
+
     /// Most days done, a few missed, so the heatmap and streaks read as a
     /// real record rather than a solid block.
     static func entries(for habits: [Habit], now: Date = Date(), calendar: Calendar = .current) -> [HabitEntry] {

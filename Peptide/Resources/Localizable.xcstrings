@@ -75111,6 +75111,536 @@
           }
         }
       }
+    },
+    "1 session": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 pass"
+          }
+        }
+      }
+    },
+    "this month": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "den här månaden"
+          }
+        }
+      }
+    },
+    "in total": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "totalt"
+          }
+        }
+      }
+    },
+    "Reached": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nått"
+          }
+        }
+      }
+    },
+    "Ahead": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före"
+          }
+        }
+      }
+    },
+    "Room to catch up": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plats att ta igen"
+          }
+        }
+      }
+    },
+    "Last day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sista dagen"
+          }
+        }
+      }
+    },
+    "You have free time. %@ takes you to %@ of %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har tid över. %@ tar dig till %@ av %@."
+          }
+        }
+      }
+    },
+    "Log it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga"
+          }
+        }
+      }
+    },
+    "Opens the goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar målet"
+          }
+        }
+      }
+    },
+    "Log %@ for %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga %@ för %@"
+          }
+        }
+      }
+    },
+    "Free time now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tid över nu"
+          }
+        }
+      }
+    },
+    "About %@ free. A sitting takes %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %@ ledigt. Ett pass tar %@."
+          }
+        }
+      }
+    },
+    "No goals yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga mål än"
+          }
+        }
+      }
+    },
+    "Pick something to work on when the day has room. Winday nudges you now and then.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj något att jobba på när dagen har plats. Winday puffar dig då och då."
+          }
+        }
+      }
+    },
+    "Create your first goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapa ditt första mål"
+          }
+        }
+      }
+    },
+    "Or start from one of these": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eller börja med något av det här"
+          }
+        }
+      }
+    },
+    "Learn a language": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär dig ett språk"
+          }
+        }
+      }
+    },
+    "Side project": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidoprojekt"
+          }
+        }
+      }
+    },
+    "Tidy up at home": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Städa hemma"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv"
+          }
+        }
+      }
+    },
+    "Add goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till mål"
+          }
+        }
+      }
+    },
+    "New goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt mål"
+          }
+        }
+      }
+    },
+    "Edit goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera mål"
+          }
+        }
+      }
+    },
+    "What do you want to work on?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad vill du jobba på?"
+          }
+        }
+      }
+    },
+    "Why it matters (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför det spelar roll (valfritt)"
+          }
+        }
+      }
+    },
+    "Unit, like pages or km": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhet, till exempel sidor eller km"
+          }
+        }
+      }
+    },
+    "%@ a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per dag"
+          }
+        }
+      }
+    },
+    "%@ a month": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per månad"
+          }
+        }
+      }
+    },
+    "%@ in total": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ totalt"
+          }
+        }
+      }
+    },
+    "Deadline": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadline"
+          }
+        }
+      }
+    },
+    "Each time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje gång"
+          }
+        }
+      }
+    },
+    "How long a sitting takes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur länge ett pass tar"
+          }
+        }
+      }
+    },
+    "When it fits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När det passar"
+          }
+        }
+      }
+    },
+    "Any day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilken dag som helst"
+          }
+        }
+      }
+    },
+    "Only on the days you picked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara de dagar du valt"
+          }
+        }
+      }
+    },
+    "Not on workdays": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte på arbetsdagar"
+          }
+        }
+      }
+    },
+    "Nudges": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puffar"
+          }
+        }
+      }
+    },
+    "Priority": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prioritet"
+          }
+        }
+      }
+    },
+    "Goals with higher priority are offered first when you have time.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål med högre prioritet föreslås först när du har tid."
+          }
+        }
+      }
+    },
+    "Pause this goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa det här målet"
+          }
+        }
+      }
+    },
+    "No nudges while it is paused. Your progress stays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga puffar medan det är pausat. Dina framsteg finns kvar."
+          }
+        }
+      }
+    },
+    "Delete goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera mål"
+          }
+        }
+      }
+    },
+    "Delete this goal?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera det här målet?"
+          }
+        }
+      }
+    },
+    "Removes the goal and everything you logged toward it. This can't be undone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar bort målet och allt du loggat mot det. Det går inte att ångra."
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        }
+      }
+    },
+    "In total": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totalt"
+          }
+        }
+      }
+    },
+    "Often": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofta"
+          }
+        }
+      }
+    },
+    "No nudges. You log progress yourself.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga puffar. Du loggar framsteg själv."
+          }
+        }
+      }
+    },
+    "Now and then, when the goal is behind.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Då och då, när målet ligger efter."
+          }
+        }
+      }
+    },
+    "Once a day when you have free time.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En gång om dagen när du har tid över."
+          }
+        }
+      }
+    },
+    "Up to twice a day when you have free time.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upp till två gånger om dagen när du har tid över."
+          }
+        }
+      }
+    },
+    "Logged: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggat: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -2367,6 +2367,55 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The Goals page of Habits: the list with its progress, the add menu
+    /// and the new-goal editor, scrolled through its sections.
+    func test_captureGoals() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "goals": "Mål", "add": "Lägg till", "newGoal": "Nytt mål", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "goals": "Goals", "add": "Add", "newGoal": "New goal", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "goals": "Goals", "add": "Add", "newGoal": "New goal", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let page = app.buttons[label("goals")].firstMatch
+            XCTAssertTrue(page.waitForExistence(timeout: 10), "The Goals page switch is missing")
+            page.tap()
+            let spanish = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Spanish'")).firstMatch
+            XCTAssertTrue(findByScrolling(spanish), "The fixture's goals didn't load")
+            capture(named: "goals-\(run.name)-00-list")
+
+            scrollToTop()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newGoal = app.buttons[label("newGoal")].firstMatch
+            XCTAssertTrue(newGoal.waitForExistence(timeout: 5), "The add menu didn't open")
+            newGoal.tap()
+            XCTAssertTrue(app.navigationBars[label("newGoal")].waitForExistence(timeout: 5), "New goal didn't open the editor")
+            app.typeText("Run a 10k\n")
+            capture(named: "goals-\(run.name)-01-new")
+            app.swipeUp()
+            capture(named: "goals-\(run.name)-02-target")
+            app.swipeUp()
+            capture(named: "goals-\(run.name)-03-when")
+            app.swipeUp()
+            capture(named: "goals-\(run.name)-04-nudges")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+        }
+    }
+
     /// Reminders under the habits: the list with its section, the add
     /// menu, a new reminder with each repeat, and an existing one.
     func test_captureLifeReminders() {
