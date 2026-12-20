@@ -4090,6 +4090,7 @@ final class DataStore {
             ),
             weightHistory: profile.weightHistory,
             labHistory: profile.labHistory,
+            healthConnected: profile.healthConnected,
             isPro: isPro
         )
     }

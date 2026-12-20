@@ -59,6 +59,21 @@ final class BioAgeStateResolverTests: XCTestCase {
         XCTAssertEqual(resolved.chronologicalAge, BioAgeStateResolver.chronologicalAgeFallback)
     }
 
+    /// Health switched off in the app: no Health reads, so a Pro user
+    /// with an age but no weigh-ins or labs is still building, never
+    /// unlocked from Health data.
+    func test_resolve_healthDisconnected_readsNothingFromHealth() async {
+        let resolved = await BioAgeStateResolver.resolve(
+            chronologicalAge: 40,
+            healthConnected: false,
+            isPro: true
+        )
+        guard case .building(let days, _) = resolved.state else {
+            return XCTFail("expected .building, got \(resolved.state)")
+        }
+        XCTAssertEqual(days, 0)
+    }
+
     /// A Pro user who skipped their age must not get an estimate built
     /// against the fallback age.
     func test_resolve_proNilAge_needsAgeNotEstimate() async {
