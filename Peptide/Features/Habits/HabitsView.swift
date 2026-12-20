@@ -139,103 +139,113 @@ struct HabitsView: View {
         let day: Date
     }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: Spacing.md) {
-                    pagePicker
-                    if page == .goals {
-                        goalsPage
-                    } else if habits.isEmpty {
-                        // Empty state — driven by `habits`, not `rows`, so
-                        // the first-frame-before-task gap doesn't flash a
-                        // false "no habits" message.
-                        emptyState
-                            .padding(.top, Spacing.lg)
-                        remindersSection
-                    } else {
-                        // Held until the rows land: built from the empty
-                        // first frame, the ring would go 0 to 1 and replay
-                        // the completion pulse for a day finished hours ago.
-                        if !visibleRows.isEmpty {
-                            habitsSummaryHeader(rows: visibleRows)
+    /// The habits list, or its empty state before the first habit.
+    @ViewBuilder
+    private var habitsPage: some View {
+        if habits.isEmpty {
+            // Empty state — driven by `habits`, not `rows`, so
+            // the first-frame-before-task gap doesn't flash a
+            // false "no habits" message.
+            emptyState
+                .padding(.top, Spacing.lg)
+            remindersSection
+        } else {
+            // Held until the rows land: built from the empty
+            // first frame, the ring would go 0 to 1 and replay
+            // the completion pulse for a day finished hours ago.
+            if !visibleRows.isEmpty {
+                habitsSummaryHeader(rows: visibleRows)
+            }
+            if let suggestion, showsSuggestions {
+                HabitSuggestionCard(
+                    suggestion: suggestion,
+                    onAccept: { accept(suggestion) },
+                    onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
+                    onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
+                )
+                .id(suggestion.id)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .move(edge: .top)),
+                    removal: .opacity.combined(with: .scale(scale: 0.96))
+                ))
+            }
+            ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
+                HabitRowCard(
+                    habit: row.habit,
+                    summary: row.summary,
+                    weekly: row.weekly,
+                    onToggleToday: {
+                        let today = Date()
+                        lastHabitTap = HabitTapUndo.record(row.habit, on: today, in: dataStore) {
+                            dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
                         }
-                        if let suggestion, showsSuggestions {
-                            HabitSuggestionCard(
-                                suggestion: suggestion,
-                                onAccept: { accept(suggestion) },
-                                onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
-                                onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
-                            )
-                            .id(suggestion.id)
-                            .transition(.asymmetric(
-                                insertion: .opacity.combined(with: .move(edge: .top)),
-                                removal: .opacity.combined(with: .scale(scale: 0.96))
-                            ))
+                    },
+                    onRemoveOne: { removeOne(row.habit) },
+                    onTap: {
+                        editing = .existing(row.habit)
+                    }
+                )
+                .contextMenu {
+                    forgivingActions(row)
+                    if row.habit.isCountable && row.summary.todayValue > 0 {
+                        Button {
+                            removeOne(row.habit)
+                        } label: {
+                            Label("Remove one", systemImage: "minus.circle")
                         }
-                        ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
-                            HabitRowCard(
-                                habit: row.habit,
-                                summary: row.summary,
-                                weekly: row.weekly,
-                                onToggleToday: {
-                                    let today = Date()
-                                    lastHabitTap = HabitTapUndo.record(row.habit, on: today, in: dataStore) {
-                                        dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
-                                    }
-                                },
-                                onRemoveOne: { removeOne(row.habit) },
-                                onTap: {
-                                    editing = .existing(row.habit)
-                                }
-                            )
-                            .contextMenu {
-                                forgivingActions(row)
-                                if row.habit.isCountable && row.summary.todayValue > 0 {
-                                    Button {
-                                        removeOne(row.habit)
-                                    } label: {
-                                        Label("Remove one", systemImage: "minus.circle")
-                                    }
-                                    Button(role: .destructive) {
-                                        resetCount(row.habit)
-                                    } label: {
-                                        Label("Reset count", systemImage: "arrow.counterclockwise")
-                                    }
-                                }
-                                Button {
-                                    editing = .existing(row.habit)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                Button(role: .destructive) {
-                                    pendingDelete = row.habit
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                            .staggeredAppear(index: index)
+                        Button(role: .destructive) {
+                            resetCount(row.habit)
+                        } label: {
+                            Label("Reset count", systemImage: "arrow.counterclockwise")
                         }
-                        remindersSection
-                        // Below the rows: checking a habit off is what this
-                        // tab is opened for, so nothing sits between the
-                        // summary and the first check button.
-                        progressLink
+                    }
+                    Button {
+                        editing = .existing(row.habit)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        pendingDelete = row.habit
+                    } label: {
+                        Label("Delete", systemImage: "trash")
                     }
                 }
-                .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
-                .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
-                .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
-                // The first-habit swap from the empty state slides in
-                // rather than popping.
-                .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
-                .appAnimation(AppAnimation.springSmooth, value: page)
-                .appAnimation(AppAnimation.springSnappy, value: goals.map(\.id))
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.bottom, Spacing.xxxl)
-                .readableContentWidth()
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .staggeredAppear(index: index)
             }
+            remindersSection
+            // Below the rows: checking a habit off is what this
+            // tab is opened for, so nothing sits between the
+            // summary and the first check button.
+            progressLink
+        }
+    }
+
+    /// The scrolling page and what reacts to the day and the data; the
+    /// chrome (title, toolbar, sheets) is added in `body`, so neither
+    /// chain gets too long for the type checker.
+    private var pageContent: some View {
+        ScrollView {
+            LazyVStack(spacing: Spacing.md) {
+                pagePicker
+                if page == .goals {
+                    goalsPage
+                } else {
+                    habitsPage
+                }
+            }
+            .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
+            .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
+            .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
+            // The first-habit swap from the empty state slides in
+            // rather than popping.
+            .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
+            .appAnimation(AppAnimation.springSmooth, value: page)
+            .appAnimation(AppAnimation.springSnappy, value: goals.map(\.id))
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.bottom, Spacing.xxxl)
+            .readableContentWidth()
+        }
             .task(id: ChangeToken(
                 habits: habits,
                 entries: dataStore.profile.habitEntries,
@@ -269,6 +279,11 @@ struct HabitsView: View {
             .overlay(alignment: .top) { reminderUndoToast }
             .overlay(alignment: .top) { suggestionUndoToast }
             .overlay(alignment: .top) { goalUndoToast }
+    }
+
+    var body: some View {
+        NavigationStack {
+            pageContent
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
