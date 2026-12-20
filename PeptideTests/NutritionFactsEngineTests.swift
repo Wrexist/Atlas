@@ -203,13 +203,14 @@ final class NutritionFactsEngineTests: XCTestCase {
     }
 
     private func product(
-        fromFoodDatabase: Bool? = true, isDrink: Bool? = nil, readFromPackage: Bool? = nil, nutritionMissing: Bool = false
+        fromFoodDatabase: Bool? = true, isDrink: Bool? = nil, readFromPackage: Bool? = nil, nutritionMissing: Bool = false,
+        novaGroup: Int? = nil
     ) -> ScannedProduct {
         var product = ScannedProduct(
             barcode: "7310865004703", name: "Kvarg", brand: nil, imageURL: nil,
             servingSizeText: nil, servingGrams: nil, packageGrams: nil,
             per100g: food(kcal: 60, protein: 11, fiber: nil),
-            nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0)
+            nutriScore: nil, novaGroup: novaGroup, fetchedAt: Date(timeIntervalSince1970: 0)
         )
         product.fromFoodDatabase = fromFoodDatabase
         product.isDrink = isDrink
@@ -243,5 +244,24 @@ final class NutritionFactsEngineTests: XCTestCase {
 
     func test_claims_unknownFiberNeverMeetsAClaim() {
         XCTAssertEqual(Engine.claims(per100g: food(kcal: 400, protein: 0, fiber: nil)), [])
+    }
+
+    @MainActor
+    func test_processingGroup_databaseRecord_showsGroup() {
+        XCTAssertEqual(NutritionFactsCard.processingGroup(for: product(novaGroup: 4)), 4)
+        XCTAssertEqual(NutritionFactsCard.processingGroup(for: product(isDrink: true, novaGroup: 1)), 1)
+    }
+
+    @MainActor
+    func test_processingGroup_ownFoodOrPackRead_hides() {
+        XCTAssertNil(NutritionFactsCard.processingGroup(for: product(fromFoodDatabase: nil, novaGroup: 4)))
+        XCTAssertNil(NutritionFactsCard.processingGroup(for: product(readFromPackage: true, novaGroup: 4)))
+    }
+
+    @MainActor
+    func test_processingGroup_missingOrOutOfRange_hides() {
+        XCTAssertNil(NutritionFactsCard.processingGroup(for: product()))
+        XCTAssertNil(NutritionFactsCard.processingGroup(for: product(novaGroup: 0)))
+        XCTAssertNil(NutritionFactsCard.processingGroup(for: product(novaGroup: 5)))
     }
 }

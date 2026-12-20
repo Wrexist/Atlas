@@ -16,12 +16,16 @@ struct NutritionFactsCard: View {
     /// EU nutrition claims the product meets; see `showsClaims(for:)`.
     /// Never on a logged meal, which may be a mixed dish or an estimate.
     private let claims: [Engine.Claim]
+    /// NOVA group 1–4 from Open Food Facts; see `processingGroup(for:)`.
+    private let novaGroup: Int?
 
     @ScaledMetric(relativeTo: .subheadline) private var iconColumn: CGFloat = 20
+    @ScaledMetric(relativeTo: .footnote) private var processingStep: CGFloat = 6
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false) {
+    init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false, novaGroup: Int? = nil) {
         self.portionLabel = portionLabel
+        self.novaGroup = novaGroup
         amounts = Self.collect { Engine.amount($0, per100g: per100g, grams: grams) }
         estimates = Set(Engine.Nutrient.allCases.filter { Engine.isEstimate($0, in: per100g) })
         claims = showsClaims ? Engine.claims(per100g: per100g) : []
@@ -33,7 +37,19 @@ struct NutritionFactsCard: View {
         let label = product.isDrink == true
             ? String(localized: "\(Int(grams.rounded())) mL")
             : Engine.formatted(grams, unit: .grams)
-        self.init(per100g: product.per100g, grams: grams, portionLabel: label, showsClaims: Self.showsClaims(for: product))
+        self.init(
+            per100g: product.per100g, grams: grams, portionLabel: label,
+            showsClaims: Self.showsClaims(for: product), novaGroup: Self.processingGroup(for: product)
+        )
+    }
+
+    /// The NOVA processing group, only for an Open Food Facts record: it is
+    /// classified from the ingredient list, which own foods and pack reads
+    /// don't carry. Out-of-range values are treated as unknown.
+    static func processingGroup(for product: ScannedProduct) -> Int? {
+        guard product.fromFoodDatabase == true, product.readFromPackage != true,
+              let group = product.novaGroup, (1...4).contains(group) else { return nil }
+        return group
     }
 
     /// Claims need values from the product's own label: an Open Food
@@ -57,6 +73,7 @@ struct NutritionFactsCard: View {
         } else {
             portionLabel = nil
         }
+        novaGroup = nil
         amounts = Self.collect { Engine.amount($0, in: components) }
         estimates = Set(Engine.Nutrient.allCases.filter { nutrient in
             components.contains { Engine.isEstimate(nutrient, in: $0.per100g) }
@@ -85,6 +102,7 @@ struct NutritionFactsCard: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 header
                 if !claims.isEmpty { claimsRow }
+                if let novaGroup { processingRow(novaGroup) }
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visibleGroups.enumerated()), id: \.offset) { index, group in
@@ -163,6 +181,43 @@ struct NutritionFactsCard: View {
         claims.count == 1
             ? String(localized: "Meets the EU criteria for this nutrition claim.")
             : String(localized: "Meets the EU criteria for these nutrition claims.")
+    }
+
+    /// The processing level as a subtitle: four small steps filled up to the
+    /// group, then its NOVA name. Described, not graded, like the rest.
+    private func processingRow(_ group: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            HStack(spacing: 2) {
+                ForEach(1...4, id: \.self) { step in
+                    Capsule()
+                        .strokeBorder(AppColor.textSecondary, lineWidth: 1)
+                        .background(Capsule().fill(step <= group ? AppColor.textSecondary : Color.clear))
+                        .frame(width: processingStep, height: processingStep)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("NOVA \(group) · \(Self.processingTitle(group))")
+                    .font(AppFont.footnote.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Processing level from Open Food Facts, based on the ingredients.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Processing level: NOVA \(group) of 4, \(Self.processingTitle(group))"))
+        .accessibilityValue(Text("Processing level from Open Food Facts, based on the ingredients."))
+    }
+
+    private static func processingTitle(_ group: Int) -> String {
+        switch group {
+        case 1:  String(localized: "Unprocessed or minimally processed")
+        case 2:  String(localized: "Processed culinary ingredient")
+        case 3:  String(localized: "Processed food")
+        default: String(localized: "Ultra-processed food")
+        }
     }
 
     private static func title(_ claim: Engine.Claim) -> String {
