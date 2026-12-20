@@ -4116,6 +4116,7 @@ final class DataStore {
         var hasher = Hasher()
         hasher.combine(LifestyleDataLogic.currentBodyMetrics(profile))
         hasher.combine(profile.labHistory.count)
+        hasher.combine(profile.healthConnected)
         return hasher.finalize()
     }
 

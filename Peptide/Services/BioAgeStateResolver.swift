@@ -59,9 +59,12 @@ enum BioAgeStateResolver {
             return Resolved(state: .needsAge, chronologicalAge: scaleAge)
         }
 
-        var series = healthConnected || ScreenshotMode.shared.isEnabled
-            ? await readSeries(weightHistory: weightHistory)
-            : BiologicalAgeEngine.DailySeries(weightKg: weightHistory.map { .init(date: $0.date, value: $0.kg) })
+        var series: BiologicalAgeEngine.DailySeries
+        if readsHealth(healthConnected: healthConnected, isScreenshotMode: ScreenshotMode.shared.isEnabled) {
+            series = await readSeries(weightHistory: weightHistory)
+        } else {
+            series = BiologicalAgeEngine.DailySeries(weightKg: weightHistory.map { .init(date: $0.date, value: $0.kg) })
+        }
         series.hba1c = labDraws(labHistory, panel: .hba1c)
         series.ldl = labDraws(labHistory, panel: .ldl)
         series.crp = labDraws(labHistory, panel: .crp)
@@ -83,6 +86,12 @@ enum BioAgeStateResolver {
         }
 
         return Resolved(state: buildingState(for: inputs), chronologicalAge: age, inputs: inputs)
+    }
+
+    /// Health is read only while the user keeps it connected in the app;
+    /// the screenshot simulator keeps its demo series either way.
+    static func readsHealth(healthConnected: Bool, isScreenshotMode: Bool) -> Bool {
+        healthConnected || isScreenshotMode
     }
 
     /// Pro user without enough data yet. The day target comes from the

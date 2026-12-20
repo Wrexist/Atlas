@@ -59,6 +59,12 @@ final class BioAgeStateResolverTests: XCTestCase {
         XCTAssertEqual(resolved.chronologicalAge, BioAgeStateResolver.chronologicalAgeFallback)
     }
 
+    func test_readsHealth_onlyWhileConnectedOrInScreenshotMode() {
+        XCTAssertTrue(BioAgeStateResolver.readsHealth(healthConnected: true, isScreenshotMode: false))
+        XCTAssertFalse(BioAgeStateResolver.readsHealth(healthConnected: false, isScreenshotMode: false))
+        XCTAssertTrue(BioAgeStateResolver.readsHealth(healthConnected: false, isScreenshotMode: true))
+    }
+
     /// Health switched off in the app: no Health reads, so a Pro user
     /// with an age but no weigh-ins or labs is still building, never
     /// unlocked from Health data.
