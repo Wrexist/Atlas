@@ -398,15 +398,14 @@ struct BioAgeHeroSection: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Green when younger / matching; warm orange when older.
+    /// One neutral ink for younger, matching and older alike: the badge
+    /// words say which, and the number describes rather than grades.
     private func tint(for estimate: BiologicalAgeEngine.Estimate) -> Color {
-        estimate.biologicalAge - Double(chronologicalAge) < Self.matchingTolerance
-            ? AppColor.positive
-            : AppColor.negative
+        AppColor.textPrimary
     }
 
     /// Below this many years either way the badge reads "Matching your
-    /// age", so the tint treats it as matching too.
+    /// age".
     private static let matchingTolerance = 0.05
 
     // MARK: - Reveal

@@ -204,16 +204,13 @@ extension HealthJournalEntry.Mood {
         }
     }
 
-    /// Red through amber and grey to green. `good` is a yellow-green between
-    /// `okay` and `great`: it was the sleep gold, which sat 1.1:1 from
-    /// `low`'s amber and made a good day look like a bad one.
+    /// One accent for the days that went well and grey for the rest. The
+    /// face symbol says how the day felt, so the colour does not also
+    /// grade it from red to green.
     var tint: Color {
         switch self {
-        case .awful: AppColor.negative
-        case .low:   AppColor.warning
-        case .okay:  AppColor.textSecondary
-        case .good:  AppColor.positive.mix(with: AppColor.warning, by: 0.35)
-        case .great: AppColor.positive
+        case .awful, .low, .okay: AppColor.textSecondary
+        case .good, .great:       AppColor.accentPrimary
         }
     }
 }

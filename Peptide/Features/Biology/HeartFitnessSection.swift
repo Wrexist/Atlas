@@ -60,7 +60,7 @@ struct HeartFitnessSection: View {
                     VStack(alignment: .trailing, spacing: Spacing.xxs) {
                         Text(Self.signed(change))
                             .font(AppFont.scaled(13, weight: .semibold))
-                            .foregroundStyle(change > 0 ? AppColor.positive : AppColor.textSecondary)
+                            .foregroundStyle(AppColor.textSecondary)
                             .monospacedDigit()
                         if let since = fitness.changeSince {
                             Text("since \(Self.shortDate(since))")

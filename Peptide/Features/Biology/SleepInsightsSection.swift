@@ -284,7 +284,7 @@ struct SleepInsightsSection: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Image(systemName: consistency == .steady ? "checkmark.circle.fill" : "info.circle.fill")
                 .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(consistency == .steady ? AppColor.success : AppColor.textSecondary)
+                .foregroundStyle(AppColor.textSecondary)
                 .accessibilityHidden(true)
             Text(Self.consistencyText(consistency))
                 .font(AppFont.scaled(13))
