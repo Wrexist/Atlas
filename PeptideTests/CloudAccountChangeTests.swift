@@ -72,6 +72,21 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertFalse(repo.isAwaitingAccountDecision)
     }
 
+    func test_activeStore_reportsUnavailableWhileLastExportFailed() async {
+        token = nil
+        use(.signedIn("account-a"))
+        await repo.refreshCloudAccount()
+        XCTAssertEqual(repo.cloudSyncState, .active)
+
+        repo.recordExport(succeeded: false)
+        let failing = await repo.refinedCloudSyncState()
+        XCTAssertEqual(failing, .unavailable)
+
+        repo.recordExport(succeeded: true)
+        let recovered = await repo.refinedCloudSyncState()
+        XCTAssertEqual(recovered, .active)
+    }
+
     func test_iCloudDriveToggled_sameAccount_keepsDataAndSyncs() async {
         let weighIn = await signedInWithData(as: "account-a")
 
@@ -130,5 +145,28 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: .noAccount), .noAccount)
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: .restricted), .restricted)
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: nil), .unavailable)
+    }
+
+    func test_recordExport_failureSticksUntilNextSuccessAndResetsOnReconfigure() {
+        let repo = SwiftDataRepository.shared
+        repo.configureForTesting()
+        repo.recordExport(succeeded: false)
+        XCTAssertTrue(repo.lastExportFailed)
+        repo.recordExport(succeeded: true)
+        XCTAssertFalse(repo.lastExportFailed)
+        repo.recordExport(succeeded: false)
+        repo.configureForTesting()
+        XCTAssertFalse(repo.lastExportFailed)
+    }
+
+    func test_exportSucceeded_ignoresCancelledAndKeepsRealFailures() {
+        XCTAssertNil(SwiftDataRepository.exportSucceeded(error: CKError(.operationCancelled), succeeded: false))
+        XCTAssertEqual(SwiftDataRepository.exportSucceeded(error: CKError(.quotaExceeded), succeeded: false), false)
+        XCTAssertEqual(SwiftDataRepository.exportSucceeded(error: nil, succeeded: true), true)
+    }
+
+    func test_syncStateWithExportFlag_isUnavailableOnlyWhenExportFailed() {
+        XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: false), .active)
+        XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: true), .unavailable)
     }
 }

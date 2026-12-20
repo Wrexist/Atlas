@@ -165,8 +165,8 @@ final class SwiftDataRepository {
         // the one pull-to-refresh — meanwhile the debounced save's
         // wholesale upsert of stale in-memory state silently reverted
         // the other device's writes (audit CloudKit P0-1). Only
-        // successful, completed imports are forwarded; export/setup
-        // events change nothing locally.
+        // successful, completed imports are forwarded. A finished export
+        // only records whether it failed, for the Profile sync status.
         NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
@@ -176,10 +176,19 @@ final class SwiftDataRepository {
                 let event = note.userInfo?[
                     NSPersistentCloudKitContainer.eventNotificationUserInfoKey
                 ] as? NSPersistentCloudKitContainer.Event,
-                event.type == .import,
-                event.endDate != nil,
-                event.succeeded
+                event.endDate != nil
             else { return }
+            if event.type == .export {
+                guard let succeeded = Self.exportSucceeded(
+                    error: event.error,
+                    succeeded: event.succeeded
+                ) else { return }
+                Task { @MainActor in
+                    SwiftDataRepository.shared.recordExport(succeeded: succeeded)
+                }
+                return
+            }
+            guard event.type == .import, event.succeeded else { return }
             NotificationCenter.default.post(
                 name: .peptideXCloudKitImportCompleted,
                 object: nil
@@ -447,6 +456,7 @@ final class SwiftDataRepository {
         if signedIn, let ck = storeOverride ?? Self.makeCloudContainer() {
             container = ck
             cloudSyncState = .active
+            lastExportFailed = false
             isInoperable = false
         } else if let local = storeOverride ?? Self.makeLocalContainer() {
             container = local
@@ -504,12 +514,33 @@ final class SwiftDataRepository {
     /// "iCloud restricted" and from a genuine container failure
     /// (quota, network, CloudKit outage) — audit 3.1.
     func refinedCloudSyncState() async -> CloudSyncState {
-        guard cloudSyncState != .active else { return .active }
+        guard cloudSyncState != .active else { return Self.syncState(exportFailed: lastExportFailed) }
         // Same unsigned-build trap as `refreshCloudAccount`: opening
         // Settings in screenshot mode killed the app here.
         guard !ScreenshotMode.shared.isEnabled else { return cloudSyncState }
         let status = try? await cloudAccount.accountStatus()
         return Self.syncState(refining: cloudSyncState, with: status)
+    }
+
+    /// Whether the last finished CloudKit export failed (storage full,
+    /// throttled, record too large). The next successful export clears it.
+    private(set) var lastExportFailed = false
+
+    /// How a finished export counts: nil for a cancelled one (teardown,
+    /// backgrounding), which CloudKit retries and is not a failure.
+    nonisolated static func exportSucceeded(error: Error?, succeeded: Bool) -> Bool? {
+        if (error as? CKError)?.code == .operationCancelled { return nil }
+        return succeeded
+    }
+
+    func recordExport(succeeded: Bool) {
+        lastExportFailed = !succeeded
+    }
+
+    /// An open CloudKit store whose last export failed is not syncing,
+    /// whatever the container state says: the caption must not say "On".
+    static func syncState(exportFailed: Bool) -> CloudSyncState {
+        exportFailed ? .unavailable : .active
     }
 
     /// An available account without an active CloudKit store is a store
@@ -648,6 +679,7 @@ final class SwiftDataRepository {
         isAwaitingAccountDecision = false
         adoptsNextObservedAccount = false
         cloudSyncState = .unavailable
+        lastExportFailed = false
         for key in [AccountChangeKey.holdPending, AccountChangeKey.storeAccount,
                     AccountChangeKey.storeIdentity, AccountChangeKey.hadIdentity] {
             UserDefaults.standard.removeObject(forKey: key)
