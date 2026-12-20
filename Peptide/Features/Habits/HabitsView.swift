@@ -5,6 +5,7 @@ import SwiftUI
 /// edit/delete. Hosted as the Habits tab root.
 struct HabitsView: View {
     @Environment(DataStore.self) private var dataStore
+    @Environment(AppState.self) private var appState: AppState?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The day the rows were built for; rolling it over rebuilds them so
@@ -249,6 +250,13 @@ struct HabitsView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { day = Calendar.current.startOfDay(for: .now) }
+            }
+            // Today's goal row and a goal nudge open the Goals page; on
+            // appear too, since the tab may mount only now.
+            .onChange(of: appState?.pendingGoalsPage ?? false, initial: true) { _, pending in
+                guard pending else { return }
+                appState?.pendingGoalsPage = false
+                page = .goals
             }
             // The notification doesn't promise main-thread delivery.
             .onReceive(

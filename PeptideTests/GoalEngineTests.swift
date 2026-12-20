@@ -178,6 +178,82 @@ final class GoalEngineTests: XCTestCase {
         XCTAssertEqual(pick?.freeMinutes, 60)
     }
 
+    // MARK: - Adapting to the day
+
+    func test_suggestion_onALightDay_offersOnlyShortSittings() {
+        let long = goal(target: 70, session: 45)
+        let short = goal(target: 70, session: 15)
+        let light = GoalEngine.Conditions(load: .light)
+
+        let pick = GoalEngine.suggestion(
+            goals: [long, short], entries: [], work: nil, now: dec(26, 20), calendar: calendar, conditions: light
+        )
+
+        XCTAssertEqual(pick?.candidate.goal.id, short.id)
+    }
+
+    func test_suggestion_onARestDay_offersNothing() {
+        let rest = GoalEngine.Conditions(load: .rest)
+
+        XCTAssertNil(GoalEngine.suggestion(
+            goals: [goal(session: 15)], entries: [], work: nil, now: dec(26, 20), calendar: calendar, conditions: rest
+        ))
+    }
+
+    func test_freeMinutes_leavesOutTheWorkoutStillAhead() {
+        let workout = [GoalEngine.FreeWindow(start: 20 * 60, end: 21 * 60 + 30)]
+
+        XCTAssertEqual(GoalEngine.freeMinutes(at: dec(26, 19), work: nil, calendar: calendar, busy: workout), 60)
+        XCTAssertNil(GoalEngine.freeMinutes(at: dec(26, 20, 30), work: nil, calendar: calendar, busy: workout))
+        XCTAssertEqual(GoalEngine.freeMinutes(at: dec(26, 21, 35), work: nil, calendar: calendar, busy: workout), 25)
+    }
+
+    func test_load_fromTheLighterDayReason() {
+        XCTAssertEqual(GoalEngine.Load(nil), .usual)
+        XCTAssertEqual(GoalEngine.Load(.lateShift), .light)
+        XCTAssertEqual(GoalEngine.Load(.illnessRest), .rest)
+    }
+
+    func test_usualMinute_needsEnoughLogsThenIsTheMedian() {
+        let spanish = goal()
+        let evenings = (21...24).map { log(spanish, 5, at: dec($0, 20, 30)) }
+
+        XCTAssertNil(GoalEngine.usualMinute(of: spanish, entries: evenings, calendar: calendar))
+
+        let five = evenings + [log(spanish, 5, at: dec(25, 8, 0))]
+        XCTAssertEqual(GoalEngine.usualMinute(of: spanish, entries: five, calendar: calendar), 20 * 60 + 30)
+    }
+
+    func test_plan_ringsAtTheUsualTime_whenItIsFree() {
+        let spanish = goal()
+        let logs = (21...25).map { log(spanish, 5, at: dec($0, 20, 30)) }
+
+        let nudges = GoalEngine.plan(goals: [spanish], entries: logs, work: nil, now: dec(26, 6), calendar: calendar)
+
+        XCTAssertEqual(nudges.first?.fireDate, dec(26, 20, 20))
+    }
+
+    func test_plan_onALightDay_asksOnceToday() {
+        let often = (0..<3).map { _ in goal(session: 15, nudges: .often) }
+
+        let nudges = GoalEngine.plan(
+            goals: often, entries: [], work: nil, now: dec(26, 6), calendar: calendar,
+            conditions: GoalEngine.Conditions(load: .light)
+        )
+
+        XCTAssertEqual(nudges.filter { calendar.isDate($0.fireDate, inSameDayAs: dec(26)) }.count, 1)
+    }
+
+    func test_plan_onARestDay_leavesTodayQuietButNotTomorrow() {
+        let nudges = GoalEngine.plan(
+            goals: [goal(session: 15)], entries: [], work: nil, now: dec(26, 6), calendar: calendar,
+            conditions: GoalEngine.Conditions(load: .rest)
+        )
+
+        XCTAssertFalse(nudges.isEmpty)
+        XCTAssertTrue(nudges.allSatisfy { !calendar.isDate($0.fireDate, inSameDayAs: dec(26)) })
+    }
+
     // MARK: - Nudges
 
     func test_plan_ringsInTheEveningGap_notTheRushBeforeWork() {

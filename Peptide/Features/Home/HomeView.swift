@@ -2105,6 +2105,10 @@ struct HomeView: View {
             milestoneReview = MilestoneReviewSheet.Prompt(day: day)
         case .supplements(let ids, _, _):
             takeSupplements(ids)
+        case .goal:
+            // The sitting happens outside the app; Goals logs it.
+            appState.pendingGoalsPage = true
+            appState.selectedTab = .habits
         case .habit(_, _, true):
             // A count needs a number: Habits takes it.
             appState.selectedTab = .habits

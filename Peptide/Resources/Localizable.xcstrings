@@ -75641,6 +75641,16 @@
           }
         }
       }
+    },
+    "You have time now. About %lld min.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har tid nu. Ungefär %lld min."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

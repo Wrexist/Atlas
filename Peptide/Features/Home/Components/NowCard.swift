@@ -361,7 +361,7 @@ extension NowActionEngine.Kind {
             String(localized: "Take \(names[0])", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
         case .supplements:
             String(localized: "Take your supplements", comment: "Today Now card — several supplements due at this time of day")
-        case .habit(_, let name, _):
+        case .habit(_, let name, _), .goal(_, let name, _):
             name
         }
     }
@@ -418,6 +418,8 @@ extension NowActionEngine.Kind {
             String(localized: "A short look back and two questions", comment: "Today Now card — detail under the milestone review row")
         case .supplements(_, let names, _) where names.count > 1:
             names.formatted(.list(type: .and))
+        case .goal(_, _, let minutes):
+            String(localized: "You have time now. About \(minutes) min.", comment: "Today Now card — detail under a personal goal offered in a free gap of the day. The value is the sitting's length in minutes.")
         case .habit(_, _, false):
             String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
         case .habit(_, _, true):
@@ -463,6 +465,7 @@ extension NowActionEngine.Kind {
         case .milestone:                "flag.checkered"
         case .supplements:              "pills"
         case .habit:                    "checkmark.circle"
+        case .goal:                     "target"
         }
     }
 }

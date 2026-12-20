@@ -82,6 +82,8 @@ enum NowInputReader {
             workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences),
             openSupplements: routinesDue ? openSupplements(dataStore: dataStore, now: now) : [],
             openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : [],
+            openGoals: routinesDue ? openGoals(dataStore: dataStore, now: now) : [],
+            goalGaps: GoalEngine.freeWindows(on: now, work: profile.workSchedule, calendar: .current),
             isPaused: pausedToday
         ))
         result.carryOver = CarryOverNote.text(on: now)
@@ -150,6 +152,18 @@ enum NowInputReader {
             ).minute(workday: isWorkday)
             return NowActionEngine.OpenHabit(id: habit.id, name: habit.name, minute: minute, isCountable: habit.isCountable)
         }
+    }
+
+    /// The goals still open today, the one that most needs time first.
+    private static func openGoals(dataStore: DataStore, now: Date) -> [PersonalGoal] {
+        GoalEngine.ranked(
+            dataStore.personalGoals,
+            entries: dataStore.profile.personalGoalLogs,
+            on: now,
+            work: dataStore.profile.workSchedule,
+            now: now,
+            calendar: .current
+        ).map(\.goal)
     }
 
     /// A run or ride in Health today, so the plan doesn't offer cardio

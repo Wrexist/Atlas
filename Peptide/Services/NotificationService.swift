@@ -547,19 +547,21 @@ final class NotificationService {
     /// first. A routine pause holds them like habit reminders. Runs after
     /// any pass already in flight.
     func scheduleGoalNudges(
-        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?
+        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?,
+        conditions: GoalEngine.Conditions = GoalEngine.Conditions()
     ) async {
         let previous = goalNudgePass
         let pass = Task {
             await previous?.value
-            await replaceGoalNudges(goals: goals, logs: logs, work: work, pause: pause)
+            await replaceGoalNudges(goals: goals, logs: logs, work: work, pause: pause, conditions: conditions)
         }
         goalNudgePass = pass
         await pass.value
     }
 
     private func replaceGoalNudges(
-        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?
+        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?,
+        conditions: GoalEngine.Conditions
     ) async {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         let stale = pending.filter { $0.hasPrefix(Self.goalIDPrefix) }
@@ -569,7 +571,7 @@ final class NotificationService {
         let calendar = Calendar.current
         let now = Date()
         let held = PauseEngine.heldUntil(.habit, pause: pause, now: now)
-        let nudges = GoalEngine.plan(goals: goals, entries: logs, work: work, now: now, calendar: calendar)
+        let nudges = GoalEngine.plan(goals: goals, entries: logs, work: work, now: now, calendar: calendar, conditions: conditions)
             .filter { !PauseEngine.isHeld($0.fireDate, until: held) }
         for nudge in nudges {
             let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: nudge.fireDate)
@@ -590,7 +592,7 @@ final class NotificationService {
         content.title = nudge.goal.title
         content.body = GoalFormat.nudgeBody(nudge)
         content.categoryIdentifier = Self.goalCategoryID
-        content.userInfo = [Self.goalIDKey: nudge.goal.id.uuidString, "deeplink": "peptidex://habits"]
+        content.userInfo = [Self.goalIDKey: nudge.goal.id.uuidString, "deeplink": "peptidex://goals"]
         content.sound = .default
         content.threadIdentifier = "atlas.goals"
         return content

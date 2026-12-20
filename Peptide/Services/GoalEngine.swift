@@ -55,6 +55,35 @@ enum GoalEngine {
         var id: String { "\(goal.id.uuidString)-\(Int(fireDate.timeIntervalSince1970))" }
     }
 
+    /// How much today asks of the person, from the coach brain's read of
+    /// the day. A light day only offers short sittings, a rest day none.
+    enum Load: Equatable, Sendable {
+        case usual, light, rest
+
+        init(_ reason: LighterDayEngine.Reason?) {
+            switch reason {
+            case nil: self = .usual
+            case .illnessRest?: self = .rest
+            case _?: self = .light
+            }
+        }
+
+        func allows(_ goal: PersonalGoal) -> Bool {
+            switch self {
+            case .usual: true
+            case .light: goal.sessionMinutes <= GoalEngine.lightSittingLimit
+            case .rest: false
+            }
+        }
+    }
+
+    /// What else is going on today besides work: how heavy it is and the
+    /// times already spoken for, such as the planned workout.
+    struct Conditions: Equatable, Sendable {
+        var load: Load = .usual
+        var busy: [FreeWindow] = []
+    }
+
     /// The day starts here for nudging, unless a shift or sleep says otherwise.
     static let wakeMinute = 7 * 60 + 30
     /// Nudges stop this long before bedtime, and never run past 22:30.
@@ -65,6 +94,10 @@ enum GoalEngine {
     /// The nudge rings this long into the gap, not the second it opens.
     static let nudgeLead = 10
     static let nudgeDays = 3
+    /// The longest sitting a light day still offers.
+    static let lightSittingLimit = 20
+    /// Logs needed before a goal's usual time is trusted.
+    static let usualMinimumLogs = 5
     /// iOS keeps 64 pending requests for the whole app; goals take few.
     static let notificationLimit = 8
     static let maxNudgesPerDay = 3
@@ -184,7 +217,9 @@ enum GoalEngine {
 
     /// The gaps of `day` that work leaves open between waking and
     /// winding down, at least `minimumWindow` long.
-    static func freeWindows(on day: Date, work: WorkSchedule?, calendar: Calendar) -> [FreeWindow] {
+    static func freeWindows(
+        on day: Date, work: WorkSchedule?, calendar: Calendar, busy: [FreeWindow] = []
+    ) -> [FreeWindow] {
         let bedtime = work?.bedtime(beforeWorkday: false) ?? DayRingEngine.defaultBedtime
         let end = min(bedtime - windDownMinutes, latestMinute)
         guard end > wakeMinute else { return [] }
@@ -201,13 +236,26 @@ enum GoalEngine {
         if cursor < end {
             windows.append(FreeWindow(start: cursor, end: end))
         }
-        return windows.filter { $0.length >= minimumWindow }
+        return subtracting(busy, from: windows)
+    }
+
+    static func subtracting(_ busy: [FreeWindow], from windows: [FreeWindow]) -> [FreeWindow] {
+        busy.reduce(windows) { open, block in
+            open.flatMap { window -> [FreeWindow] in
+                guard block.start < window.end, block.end > window.start else { return [window] }
+                var parts: [FreeWindow] = []
+                if block.start > window.start { parts.append(FreeWindow(start: window.start, end: block.start)) }
+                if block.end < window.end { parts.append(FreeWindow(start: block.end, end: window.end)) }
+                return parts
+            }
+        }
+        .filter { $0.length >= minimumWindow }
     }
 
     /// Minutes left in the free gap `now` is in, when it is a real one.
-    static func freeMinutes(at now: Date, work: WorkSchedule?, calendar: Calendar) -> Int? {
+    static func freeMinutes(at now: Date, work: WorkSchedule?, calendar: Calendar, busy: [FreeWindow] = []) -> Int? {
         let minute = minuteOfDay(now, calendar: calendar)
-        guard let window = freeWindows(on: now, work: work, calendar: calendar)
+        guard let window = freeWindows(on: now, work: work, calendar: calendar, busy: busy)
             .first(where: { $0.start <= minute && minute < $0.end })
         else { return nil }
         let left = window.end - minute
@@ -217,11 +265,14 @@ enum GoalEngine {
     /// The goal to offer right now: the most needing one whose sitting
     /// fits the time that is left.
     static func suggestion(
-        goals: [PersonalGoal], entries: [PersonalGoalLog], work: WorkSchedule?, now: Date, calendar: Calendar
+        goals: [PersonalGoal], entries: [PersonalGoalLog], work: WorkSchedule?, now: Date, calendar: Calendar,
+        conditions: Conditions = Conditions()
     ) -> (candidate: Candidate, freeMinutes: Int)? {
-        guard let free = freeMinutes(at: now, work: work, calendar: calendar) else { return nil }
+        guard conditions.load != .rest,
+              let free = freeMinutes(at: now, work: work, calendar: calendar, busy: conditions.busy)
+        else { return nil }
         let fitting = ranked(goals, entries: entries, on: now, work: work, now: now, calendar: calendar)
-            .first { $0.goal.sessionMinutes <= free }
+            .first { $0.goal.sessionMinutes <= free && conditions.load.allows($0.goal) }
         return fitting.map { (candidate: $0, freeMinutes: free) }
     }
 
@@ -231,30 +282,37 @@ enum GoalEngine {
     /// nudge each, most needing goal first, at most `maxNudgesPerDay` a
     /// day and `notificationLimit` in all.
     static func plan(
-        goals: [PersonalGoal], entries: [PersonalGoalLog], work: WorkSchedule?, now: Date, calendar: Calendar
+        goals: [PersonalGoal], entries: [PersonalGoalLog], work: WorkSchedule?, now: Date, calendar: Calendar,
+        conditions: Conditions = Conditions()
     ) -> [Nudge] {
         let today = calendar.startOfDay(for: now)
         let nowMinute = minuteOfDay(now, calendar: calendar)
         var nudges: [Nudge] = []
         for offset in 0..<nudgeDays {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
-            var windows = freeWindows(on: day, work: work, calendar: calendar)
+            // Only today is known to be heavy or has a workout in it.
+            let dayConditions = offset == 0 ? conditions : Conditions()
+            guard dayConditions.load != .rest else { continue }
+            var windows = freeWindows(on: day, work: work, calendar: calendar, busy: dayConditions.busy)
             if offset == 0 {
                 windows = windows.compactMap { trimmed($0, from: nowMinute + 5) }
             }
             var used = Set<Int>()
             var count = 0
+            let dayLimit = dayConditions.load == .light ? 1 : maxNudgesPerDay
             // A later day is read as its own period: a daily goal done today
             // is open again tomorrow, a new week starts at nothing.
             let reference = offset == 0 ? now : day
             for candidate in ranked(goals, entries: entries, on: day, work: work, now: reference, calendar: calendar) {
                 let goal = candidate.goal
-                guard count < maxNudgesPerDay, allowsNudge(candidate, on: day, calendar: calendar) else { continue }
+                guard count < dayLimit, dayConditions.load.allows(goal), allowsNudge(candidate, on: day, calendar: calendar) else { continue }
                 let wanted = goal.nudges == .often ? 2 : 1
+                let usual = usualMinute(of: goal, entries: entries, calendar: calendar)
                 var placed = 0
-                for (index, window) in windows.enumerated() {
-                    guard placed < wanted, count < maxNudgesPerDay, !used.contains(index),
-                          let minute = fireMinute(for: goal, in: window),
+                for index in windows.indices.sorted { (holds(usual, windows[$0]) ? 0 : 1, $0) < (holds(usual, windows[$1]) ? 0 : 1, $1) } {
+                    let window = windows[index]
+                    guard placed < wanted, count < dayLimit, !used.contains(index),
+                          let minute = fireMinute(for: goal, in: window, usual: usual),
                           let fire = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day)
                     else { continue }
                     used.insert(index)
@@ -292,12 +350,24 @@ enum GoalEngine {
     /// When in the gap the nudge rings: a little in, inside the goal's part
     /// of the day, on a multiple of five, with the sitting and a little
     /// slack still to fit before the gap closes.
-    private static func fireMinute(for goal: PersonalGoal, in window: FreeWindow) -> Int? {
+    private static func fireMinute(for goal: PersonalGoal, in window: FreeWindow, usual: Int?) -> Int? {
         let span = goal.timeOfDay.span
-        let earliest = max(window.start + nudgeLead, span.lowerBound)
+        let usualStart = holds(usual, window) ? (usual ?? 0) - nudgeLead : 0
+        let earliest = max(window.start + nudgeLead, span.lowerBound, usualStart)
         let rounded = (earliest + 4) / 5 * 5
         let latest = min(window.end, span.upperBound) - goal.sessionMinutes - nudgeLead
         return rounded <= latest ? rounded : nil
+    }
+
+    private static func holds(_ minute: Int?, _ window: FreeWindow) -> Bool {
+        minute.map { window.start <= $0 && $0 < window.end } ?? false
+    }
+
+    /// The time of day the person usually works on a goal: the median of
+    /// their logs, once there are enough of them to be a habit.
+    static func usualMinute(of goal: PersonalGoal, entries: [PersonalGoalLog], calendar: Calendar) -> Int? {
+        let minutes = entries.filter { $0.goalId == goal.id }.map { minuteOfDay($0.date, calendar: calendar) }.sorted()
+        return minutes.count >= usualMinimumLogs ? minutes[minutes.count / 2] : nil
     }
 
     private static func minuteOfDay(_ date: Date, calendar: Calendar) -> Int {
