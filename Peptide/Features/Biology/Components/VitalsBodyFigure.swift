@@ -109,7 +109,7 @@ struct VitalsBodyFigure: View {
         if vitals.contains(where: \.status.isOutOfRange) { return AppColor.textPrimary }
         // Calm grey once every vital behind the spot has a normal range.
         if vitals.contains(where: { if case .calibrating = $0.status { true } else { false } }) { return AppColor.textTertiary }
-        return AppColor.textSecondary
+        return AppColor.textTertiary
     }
 
     /// 1 at rest, a few percent larger at the peak of a beat or a breath.

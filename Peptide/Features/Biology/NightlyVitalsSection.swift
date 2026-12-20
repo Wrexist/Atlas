@@ -176,7 +176,7 @@ private struct VitalRow: View {
                 }
                 Spacer(minLength: Spacing.sm)
                 Text(VitalFormat.value(vital, unit: unit))
-                    .font(AppFont.scaled(16, weight: .semibold))
+                    .font(AppFont.scaled(16, weight: isOutlier ? .bold : .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
             }
@@ -189,10 +189,10 @@ private struct VitalRow: View {
         .background {
             if isOutlier {
                 RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
-                    .fill(AppColor.textSecondary.opacity(0.07))
+                    .fill(AppColor.textSecondary.opacity(0.12))
                     .overlay {
                         RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
-                            .strokeBorder(AppColor.textSecondary.opacity(0.3), lineWidth: 0.5)
+                            .strokeBorder(AppColor.textSecondary.opacity(0.45), lineWidth: 1)
                     }
                     .padding(-Spacing.sm)
             }
@@ -205,6 +205,15 @@ private struct VitalRow: View {
         )
         .onAppear { settled = true }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(outlierDescription)
+    }
+
+    private var outlierDescription: Text {
+        switch vital.status {
+        case .high: Text("Above your normal")
+        case .low: Text("Below your normal")
+        case .typical, .calibrating: Text("")
+        }
     }
 
     private var rangeText: String {
@@ -235,7 +244,7 @@ private struct VitalRangeBar: View {
                     .frame(height: height * 0.5)
                 if let band = bandFraction {
                     Capsule()
-                        .fill(AppColor.textSecondary.opacity(0.35))
+                        .fill(AppColor.textSecondary.opacity(0.6))
                         .frame(width: width * (band.upperBound - band.lowerBound), height: height * 0.5)
                         .offset(x: width * band.lowerBound)
                 }
@@ -265,8 +274,8 @@ private struct VitalRangeBar: View {
 
     private var dotColor: Color {
         switch vital.status {
-        case .typical, .high, .low: AppColor.textPrimary
         case .calibrating: AppColor.textTertiary
+        case .typical, .high, .low: AppColor.textPrimary
         }
     }
 
