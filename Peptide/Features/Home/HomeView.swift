@@ -1769,7 +1769,7 @@ struct HomeView: View {
         guard isViewingToday else { return WinsEngine.Context() }
         let calendar = Calendar.current
         let consumption = dataStore.consumption(for: day)
-        let targets = dataStore.profile.nutritionTargets
+        let targets = dataStore.nutritionTargets(on: day)
         let lastNight = recentNights.last(where: { calendar.isDate($0.end, inSameDayAs: day) })
         let plan = EveningClose.plan(for: day, calendar: calendar)
         var context = WinsEngine.Context()
@@ -1975,7 +1975,7 @@ struct HomeView: View {
         input.proteinEatenG = consumption.proteinG
         input.proteinTargetG = profile.nutritionTargets?.proteinG
         input.caloriesEaten = consumption.caloriesKcal
-        input.calorieTarget = profile.nutritionTargets?.calories
+        input.calorieTarget = dataStore.nutritionTargets(on: day)?.calories
         input.mealsLogged = checklist?.loggedMeals.count ?? 0
         input.loggedEverything = loggedEverything
         input.bedtimeMinutesLate = lastNightBedtimeMinutesLate(on: day, calendar: calendar)

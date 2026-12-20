@@ -210,9 +210,12 @@ enum GroupClassEngine {
         for groupClass in classes {
             var found: [ImportedCardioWorkout] = []
             for occurrence in occurrences(of: groupClass, from: from, through: now, calendar: calendar) where occurrence.start <= now {
-                let near = candidates.first {
-                    abs($0.start.timeIntervalSince(occurrence.start)) <= matchWindowMinutes * 60 && !matched.contains($0.id)
-                }
+                let near = candidates
+                    .filter {
+                        abs($0.start.timeIntervalSince(occurrence.start)) <= matchWindowMinutes * 60
+                            && !matched.contains($0.id) && fits($0.activity, groupClass.kind)
+                    }
+                    .min { abs($0.start.timeIntervalSince(occurrence.start)) < abs($1.start.timeIntervalSince(occurrence.start)) }
                 if let near {
                     matched.insert(near.id)
                     found.append(near)
@@ -228,6 +231,16 @@ enum GroupClassEngine {
             )
         }
         return (learned, matched)
+    }
+
+    /// A run is never a class; a ride is one only for a cycling class, so a
+    /// ride before or after a barbell class stays leg work.
+    private static func fits(_ activity: CardioActivity, _ kind: GroupClass.Kind) -> Bool {
+        switch activity {
+        case .running: false
+        case .cycling: kind == .cycling
+        default: true
+        }
     }
 
     private static func median(_ values: [Double]) -> Double? {

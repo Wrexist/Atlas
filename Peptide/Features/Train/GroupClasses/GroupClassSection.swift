@@ -105,14 +105,14 @@ struct GroupClassSection: View {
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let boost = dataStore.groupClassBoost(on: next.start), !next.isSkipped {
+            if let boost = dataStore.groupClassBoost(on: next.start) {
                 Text("Class day: +\(boost.kcal) kcal and +\(boost.carbsG) g carbs on your targets")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let learned = dataStore.groupClassLearning[next.classID], let minutes = learned.minutes {
-                Text("Health says it usually takes about \(minutes) min.")
+                Text("Apple Health says it usually takes about \(minutes) min.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

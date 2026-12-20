@@ -169,6 +169,19 @@ final class GroupClassEngineTests: XCTestCase {
         XCTAssertEqual(GroupClassEngine.learn([groupClass], workouts: [ride], now: twoWeeksIn, calendar: calendar).matched, [ride.id])
     }
 
+    func test_learn_aRideNearABarbellClassStaysLegWork() {
+        let groupClass = bodyPump()
+        let ride = workout(.cycling, startingAt: hours(18, after: sunday), minutes: 45)
+        XCTAssertTrue(GroupClassEngine.learn([groupClass], workouts: [ride], now: twoWeeksIn, calendar: calendar).matched.isEmpty)
+    }
+
+    func test_learn_takesTheNearestWorkout() {
+        let groupClass = bodyPump()
+        let early = workout(.strength, startingAt: hours(17.5, after: sunday), minutes: 40)
+        let onTime = workout(.strength, startingAt: hours(18.5, after: sunday), minutes: 60)
+        XCTAssertEqual(GroupClassEngine.learn([groupClass], workouts: [early, onTime], now: twoWeeksIn, calendar: calendar).matched, [onTime.id])
+    }
+
     func test_boost_forAnHourOfBarbellClassAt80Kg() {
         // (5 - 1) MET x 80 kg x 1 h = 320 kcal, 60 % of it = 192 -> 190.
         let boost = GroupClassEngine.targetBoost([bodyPump()], learned: [:], on: hours(10, after: sunday), weightKg: 80, calendar: calendar)

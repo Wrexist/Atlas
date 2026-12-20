@@ -545,7 +545,7 @@ struct CloseDaySheet: View {
         loggedEverything = marked ? false : nil
         var asks = marked || UncountedDaysEngine.asksIfComplete(
             caloriesKcal: dataStore.consumption(for: closedOn).caloriesKcal,
-            targetKcal: dataStore.profile.nutritionTargets?.calories,
+            targetKcal: dataStore.nutritionTargets(on: closedOn)?.calories,
             fasting: FastingStore.shared.active != nil
         )
         #if DEBUG

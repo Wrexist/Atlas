@@ -4624,8 +4624,10 @@ final class DataStore {
 
     private func refreshRecentRuns() async {
         let workouts: [ImportedCardioWorkout]
+        var healthRead = true
         if profile.healthConnected {
             let read = await HealthKitService.shared.externalWorkoutsIfRead(days: RunPlanEngine.windowDays)
+            healthRead = read != nil
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
@@ -4640,7 +4642,8 @@ final class DataStore {
         let classRead = GroupClassEngine.learn(
             profile.trainingPreferences?.groupClasses ?? [], workouts: workouts, now: Date(), calendar: .current
         )
-        if classRead.learned != groupClassLearning { groupClassLearning = classRead.learned }
+        // A read that failed keeps what was learned.
+        if healthRead, classRead.learned != groupClassLearning { groupClassLearning = classRead.learned }
         let runs = workouts.filter {
             MuscleRecoveryEngine.legLoadActivities.contains($0.activity) && !classRead.matched.contains($0.id)
         }

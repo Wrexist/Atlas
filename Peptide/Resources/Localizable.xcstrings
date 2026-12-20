@@ -702,6 +702,16 @@
         }
       }
     },
+    "Apple Health says it usually takes about %lld min.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Hälsa säger att det brukar ta cirka %lld min."
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -1069,16 +1079,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Handstående"
-          }
-        }
-      }
-    },
-    "Health says it usually takes about %lld min.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hälsa säger att det brukar ta cirka %lld min."
           }
         }
       }
