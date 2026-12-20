@@ -181,7 +181,7 @@ final class SwiftDataRepository {
             if event.type == .export {
                 let succeeded = event.succeeded
                 Task { @MainActor in
-                    SwiftDataRepository.shared.lastExportFailed = !succeeded
+                    SwiftDataRepository.shared.recordExport(succeeded: succeeded)
                 }
                 return
             }
@@ -453,6 +453,7 @@ final class SwiftDataRepository {
         if signedIn, let ck = storeOverride ?? Self.makeCloudContainer() {
             container = ck
             cloudSyncState = .active
+            lastExportFailed = false
             isInoperable = false
         } else if let local = storeOverride ?? Self.makeLocalContainer() {
             container = local
@@ -520,7 +521,11 @@ final class SwiftDataRepository {
 
     /// Whether the last finished CloudKit export failed (storage full,
     /// throttled, record too large). The next successful export clears it.
-    fileprivate(set) var lastExportFailed = false
+    private(set) var lastExportFailed = false
+
+    func recordExport(succeeded: Bool) {
+        lastExportFailed = !succeeded
+    }
 
     /// An open CloudKit store whose last export failed is not syncing,
     /// whatever the container state says: the caption must not say "On".
@@ -664,6 +669,7 @@ final class SwiftDataRepository {
         isAwaitingAccountDecision = false
         adoptsNextObservedAccount = false
         cloudSyncState = .unavailable
+        lastExportFailed = false
         for key in [AccountChangeKey.holdPending, AccountChangeKey.storeAccount,
                     AccountChangeKey.storeIdentity, AccountChangeKey.hadIdentity] {
             UserDefaults.standard.removeObject(forKey: key)

@@ -132,7 +132,19 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: nil), .unavailable)
     }
 
-    func test_openStoreWithFailedExport_isNotReportedAsActive() {
+    func test_recordExport_failureSticksUntilNextSuccessAndResetsOnReconfigure() {
+        let repo = SwiftDataRepository.shared
+        repo.configureForTesting()
+        repo.recordExport(succeeded: false)
+        XCTAssertTrue(repo.lastExportFailed)
+        repo.recordExport(succeeded: true)
+        XCTAssertFalse(repo.lastExportFailed)
+        repo.recordExport(succeeded: false)
+        repo.configureForTesting()
+        XCTAssertFalse(repo.lastExportFailed)
+    }
+
+    func test_syncStateWithExportFlag_isUnavailableOnlyWhenExportFailed() {
         XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: false), .active)
         XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: true), .unavailable)
     }
