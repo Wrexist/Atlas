@@ -194,6 +194,41 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// A quark that meets the EU protein claim, so the claims line and
+    /// salt in grams show on the barcode review.
+    func test_captureNutritionClaims() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--barcode-food-fixture", "--barcode-claims-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let logFood = app.buttons.matching(NSPredicate(format: "label == 'Log food' OR label == 'Logga mat'")).firstMatch
+            XCTAssertTrue(logFood.waitForExistence(timeout: 10))
+            logFood.tap()
+            let scan = app.buttons.matching(NSPredicate(format: "label == 'Scan barcode' OR label == 'Skanna streckkod'")).firstMatch
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            scan.tap()
+            XCTAssertTrue(app.staticTexts["Kvarg naturell"].waitForExistence(timeout: 10))
+            let claims = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'High in protein' OR label BEGINSWITH 'Högt proteininnehåll'"))
+                .firstMatch
+            XCTAssertTrue(findByScrollingToward(claims), "No claims line on the nutrition facts")
+            capture(named: "claims-\(variant.name)-01")
+            let salt = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Salt'"))
+                .firstMatch
+            XCTAssertTrue(findByScrollingToward(salt), "No salt row on the nutrition facts")
+            capture(named: "claims-\(variant.name)-02-salt")
+        }
+    }
+
     private func captureTableScan(appearance: String) {
         launch(appearance: appearance, extraArguments: ["--table-scan-fixture"])
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
