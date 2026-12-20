@@ -205,15 +205,19 @@ struct NutritionFactsCard: View {
             .fixedSize()
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                // Stacked: the value sits close under its label in a quieter
+                // ink, and the gap below keeps it from reading as the next row's.
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: Spacing.sm) {
                         icon(for: nutrient)
                             .frame(width: iconColumn, alignment: .center)
                         label
                     }
                     value
+                        .foregroundStyle(amount == nil ? AppColor.textTertiary : AppColor.textSecondary)
                         .padding(.leading, iconColumn + Spacing.sm + (style == .part ? Spacing.md : 0))
                 }
+                .padding(.bottom, Spacing.sm)
             } else {
                 HStack(alignment: .center, spacing: Spacing.sm) {
                     icon(for: nutrient)
