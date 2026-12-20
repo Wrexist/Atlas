@@ -165,8 +165,8 @@ final class SwiftDataRepository {
         // the one pull-to-refresh — meanwhile the debounced save's
         // wholesale upsert of stale in-memory state silently reverted
         // the other device's writes (audit CloudKit P0-1). Only
-        // successful, completed imports are forwarded; export/setup
-        // events change nothing locally.
+        // successful, completed imports are forwarded. A finished export
+        // only records whether it failed, for the Profile sync status.
         NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,

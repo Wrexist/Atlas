@@ -72,6 +72,21 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertFalse(repo.isAwaitingAccountDecision)
     }
 
+    func test_activeStore_reportsUnavailableWhileLastExportFailed() async {
+        token = nil
+        use(.signedIn("account-a"))
+        await repo.refreshCloudAccount()
+        XCTAssertEqual(repo.cloudSyncState, .active)
+
+        repo.recordExport(succeeded: false)
+        let failing = await repo.refinedCloudSyncState()
+        XCTAssertEqual(failing, .unavailable)
+
+        repo.recordExport(succeeded: true)
+        let recovered = await repo.refinedCloudSyncState()
+        XCTAssertEqual(recovered, .active)
+    }
+
     func test_iCloudDriveToggled_sameAccount_keepsDataAndSyncs() async {
         let weighIn = await signedInWithData(as: "account-a")
 
