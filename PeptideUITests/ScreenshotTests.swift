@@ -3794,13 +3794,25 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Hittable can still mean "under the bottom action bar"; drag in short
-    /// margin strokes until the element sits in the top half of the window.
+    /// margin strokes until the element sits between the nav bar and the
+    /// window's middle, backing off if a stroke overshoots under the bar.
     private func nudgeIntoUpperHalf(_ element: XCUIElement) {
         let window = app.windows.firstMatch
-        for _ in 0..<6 where element.frame.minY > window.frame.height * 0.4 {
-            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.7))
-            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.4))
+        let height = window.frame.height
+        func drag(from: CGFloat, to: CGFloat) {
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: from))
+            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: to))
             start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        for _ in 0..<8 {
+            let top = element.frame.minY
+            if top > height * 0.45 {
+                drag(from: 0.6, to: 0.5)
+            } else if top < height * 0.2 {
+                drag(from: 0.5, to: 0.6)
+            } else {
+                return
+            }
         }
     }
 
