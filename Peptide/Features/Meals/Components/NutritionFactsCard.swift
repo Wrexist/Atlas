@@ -192,6 +192,7 @@ struct NutritionFactsCard: View {
         let amount = amounts[nutrient]
         let emphasis: Font = style == .total ? AppFont.scaled(16, weight: .semibold, relativeTo: .subheadline) : AppFont.subheadline
         let ink = style == .part ? AppColor.textSecondary : AppColor.textPrimary
+        let stacked = dynamicTypeSize.isAccessibilitySize
         let label = Text(Self.title(nutrient))
             .font(emphasis)
             .foregroundStyle(ink)
@@ -199,12 +200,12 @@ struct NutritionFactsCard: View {
             .fixedSize(horizontal: false, vertical: true)
         let value = Text(verbatim: amount.map { (estimates.contains(nutrient) ? "≈ " : "") + Engine.formatted($0, nutrient: nutrient) } ?? "–")
             .font(emphasis)
-            .foregroundStyle(amount == nil ? AppColor.textTertiary : ink)
+            .foregroundStyle(amount == nil ? AppColor.textTertiary : (stacked ? AppColor.textSecondary : ink))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
         return Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if stacked {
                 // Stacked: the value sits close under its label in a quieter
                 // ink, and the gap below keeps it from reading as the next row's.
                 VStack(alignment: .leading, spacing: 0) {
@@ -214,7 +215,6 @@ struct NutritionFactsCard: View {
                         label
                     }
                     value
-                        .foregroundStyle(amount == nil ? AppColor.textTertiary : AppColor.textSecondary)
                         .padding(.leading, iconColumn + Spacing.sm + (style == .part ? Spacing.md : 0))
                 }
                 .padding(.bottom, Spacing.sm)
