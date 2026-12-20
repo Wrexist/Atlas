@@ -21,6 +21,9 @@ struct NutritionFactsCard: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var iconColumn: CGFloat = 20
     @ScaledMetric(relativeTo: .footnote) private var processingStep: CGFloat = 6
+    /// The seal and the four processing dots share one leading column so
+    /// the two subtitle lines start their text at the same x.
+    private var subtitleGlyphWidth: CGFloat { processingStep * 4 + Spacing.xxs * 3 }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(per100g: ScannedProduct.Nutriments, grams: Double, portionLabel: String?, showsClaims: Bool = false, novaGroup: Int? = nil) {
@@ -161,6 +164,7 @@ struct NutritionFactsCard: View {
             Image(systemName: "checkmark.seal")
                 .font(AppFont.scaled(11, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(AppColor.accentPrimary)
+                .frame(width: subtitleGlyphWidth, alignment: .leading)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(claims.map { Self.title($0) }.joined(separator: " · "))
@@ -195,6 +199,7 @@ struct NutritionFactsCard: View {
                         .frame(width: processingStep, height: processingStep)
                 }
             }
+            .frame(width: subtitleGlyphWidth, alignment: .leading)
             // Shapes have no baseline; lift the dots to sit on the x-height.
             .alignmentGuide(.firstTextBaseline) { $0[.bottom] + processingStep * 0.4 }
             .accessibilityHidden(true)

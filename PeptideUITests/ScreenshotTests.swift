@@ -3802,7 +3802,8 @@ final class ScreenshotTests: XCTestCase {
         func drag(from: CGFloat, to: CGFloat) {
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: from))
             let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: to))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            // Hold at the end so the scroll view doesn't coast past the target.
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         for _ in 0..<8 {
             let top = element.frame.minY
