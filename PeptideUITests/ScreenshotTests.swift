@@ -3481,7 +3481,7 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// The day cards under the diary from the seeded day: the fat balance
-    /// and, when present, the nutrition analysis card opened.
+    /// and the nutrition analysis card opened.
     func test_captureNutritionDayCards() {
         let variants: [(name: String, appearance: String, arguments: [String])] = [
             ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
@@ -3499,7 +3499,7 @@ final class ScreenshotTests: XCTestCase {
             let fat = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Fat balance' OR label BEGINSWITH 'Fettbalans'"))
                 .firstMatch
-            XCTAssertTrue(findByScrolling(fat), "No fat balance card under the diary")
+            XCTAssertTrue(findByScrollingToward(fat), "No fat balance card under the diary")
             let midline = app.windows.firstMatch.frame.midY
             drag(by: midline * 0.5 - fat.frame.midY)
             Thread.sleep(forTimeInterval: 1)
@@ -3510,16 +3510,24 @@ final class ScreenshotTests: XCTestCase {
             let analysis = app.buttons
                 .matching(NSPredicate(format: "label BEGINSWITH 'Nutrition analysis' OR label BEGINSWITH 'Näringsanalys'"))
                 .firstMatch
-            if findByScrolling(analysis) {
+            XCTAssertTrue(findByScrolling(analysis), "No nutrition analysis card under the fat balance")
+            // The open state is remembered on the device, so only open it when closed.
+            if let state = analysis.value as? String, state == "Collapsed" || state == "Hopfälld" {
                 analysis.tap()
-                Thread.sleep(forTimeInterval: 1)
-                drag(by: midline * 0.4 - analysis.frame.midY)
-                Thread.sleep(forTimeInterval: 1)
-                capture(named: "nutrition-day-\(variant.name)-02-analysis")
-                app.swipeUp()
-                Thread.sleep(forTimeInterval: 1)
-                capture(named: "nutrition-day-\(variant.name)-03-analysis-more")
             }
+            let opened = app.staticTexts
+                .matching(NSPredicate(format: "label == 'Energy split' OR label == 'Energifördelning'"))
+                .firstMatch
+            XCTAssertTrue(opened.waitForExistence(timeout: 5), "Nutrition analysis did not open")
+            drag(by: midline * 0.4 - analysis.frame.midY)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-02-analysis")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-03-analysis-more")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "nutrition-day-\(variant.name)-04-analysis-end")
             app.terminate()
         }
     }
@@ -3730,6 +3738,21 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
+    /// Scrolls whichever way the element lies, so a list that opens
+    /// already past it (a restored scroll offset) still finds it.
+    private func findByScrollingToward(_ element: XCUIElement) -> Bool {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            if element.exists && element.frame.maxY < window.midY {
+                app.swipeDown()
+            } else {
+                app.swipeUp()
+            }
         }
         return element.exists && element.isHittable
     }

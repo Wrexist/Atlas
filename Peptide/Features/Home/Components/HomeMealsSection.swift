@@ -231,6 +231,10 @@ struct HomeMealsSection: View {
                 DailyFatBalanceCard(entries: dayEntries)
                     .scrollReveal()
             }
+            if DailyNutritionAnalysisCard.hasData(dayEntries) {
+                DailyNutritionAnalysisCard(entries: dayEntries, weightKg: dataStore.currentBodyMetrics.weightKg)
+                    .scrollReveal()
+            }
             if DailyMicronutrientsCard.hasData(dayEntries) {
                 DailyMicronutrientsCard(entries: dayEntries)
                     .scrollReveal()
