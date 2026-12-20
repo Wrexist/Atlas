@@ -250,10 +250,6 @@ private struct TodayHeroBar: View {
 
     private static let barHeight: CGFloat = 6
 
-    private var fill: Color {
-        part.isOverTarget ? AppColor.warning : part.tint
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.xs) {
@@ -268,7 +264,7 @@ private struct TodayHeroBar: View {
                 if part.isOverTarget {
                     Image(systemName: "exclamationmark.circle.fill")
                         .font(AppFont.chipText)
-                        .foregroundStyle(AppColor.warning)
+                        .foregroundStyle(AppColor.textSecondary)
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: part.value)
@@ -283,7 +279,7 @@ private struct TodayHeroBar: View {
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
-                            .fill(fill)
+                            .fill(part.tint)
                             .frame(width: max(Self.barHeight, geo.size.width * (drawn ? part.fraction : 0)))
                             .opacity(part.fraction > 0 && drawn ? 1 : 0)
                     }

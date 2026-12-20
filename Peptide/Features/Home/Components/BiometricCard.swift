@@ -73,7 +73,7 @@ struct BiometricCard: View {
                 // The status pill already speaks the range position.
                 PersonalRangeIndicator(
                     fraction: sample.positionInRange,
-                    tint: tint(for: sample)
+                    tint: AppColor.textSecondary
                 )
                 .accessibilityHidden(true)
             }
@@ -104,7 +104,7 @@ struct BiometricCard: View {
                     .font(AppFont.scaled(11, weight: .semibold))
             }
         }
-        .foregroundStyle(sample.map { tint(for: $0) } ?? AppColor.textSecondary)
+        .foregroundStyle(AppColor.textSecondary)
     }
 
     private func statusLabel(for sample: HealthRangeService.Sample) -> LocalizedStringKey {
@@ -128,24 +128,6 @@ struct BiometricCard: View {
         case .lower:  return "arrow.down.circle.fill"
         case .normal: return "checkmark.circle.fill"
         case .higher: return "arrow.up.circle.fill"
-        }
-    }
-
-    /// Direction-aware tint. For a "higher is better" metric like
-    /// HRV, "Higher" reads green and "Lower" reads blue/cautionary.
-    /// For "lower is better" RHR, the colours flip — lower is the
-    /// desirable state.
-    private func tint(for sample: HealthRangeService.Sample) -> Color {
-        switch (sample.direction, sample.status) {
-        case (.higherIsBetter, .higher), (.lowerIsBetter, .lower):
-            return AppColor.success
-        case (_, .normal):
-            return AppColor.success
-        case (.higherIsBetter, .lower), (.lowerIsBetter, .higher):
-            return AppColor.belowRange             // soft blue — cautionary, not danger
-        case (.neutral, _):
-            // No better direction, so no verdict colour: ink, not accent.
-            return AppColor.textSecondary
         }
     }
 }

@@ -175,10 +175,9 @@ struct SleepDetailSection: View {
     /// Name and note beside the value; at accessibility sizes the value
     /// moves under the name so neither is cut off.
     private func vitalRow(_ vital: NightlyVitalsEngine.Vital) -> some View {
-        let outlier = vital.status.isOutOfRange
         let icon = Image(systemName: vital.metric.symbol)
             .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-            .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
+            .foregroundStyle(AppColor.textSecondary)
             .frame(width: 32)
             .accessibilityHidden(true)
         let name = Text(vital.metric.name)
@@ -187,7 +186,7 @@ struct SleepDetailSection: View {
             .fixedSize(horizontal: false, vertical: true)
         let note = Text(vitalNote(vital))
             .font(AppFont.caption2)
-            .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
+            .foregroundStyle(AppColor.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         let value = Text(VitalFormat.value(vital, unit: unit))
             .font(AppFont.scaled(16, weight: .semibold))
