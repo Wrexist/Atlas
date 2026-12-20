@@ -176,10 +176,16 @@ final class SwiftDataRepository {
                 let event = note.userInfo?[
                     NSPersistentCloudKitContainer.eventNotificationUserInfoKey
                 ] as? NSPersistentCloudKitContainer.Event,
-                event.type == .import,
-                event.endDate != nil,
-                event.succeeded
+                event.endDate != nil
             else { return }
+            if event.type == .export {
+                let succeeded = event.succeeded
+                Task { @MainActor in
+                    SwiftDataRepository.shared.lastExportFailed = !succeeded
+                }
+                return
+            }
+            guard event.type == .import, event.succeeded else { return }
             NotificationCenter.default.post(
                 name: .peptideXCloudKitImportCompleted,
                 object: nil
@@ -504,12 +510,22 @@ final class SwiftDataRepository {
     /// "iCloud restricted" and from a genuine container failure
     /// (quota, network, CloudKit outage) — audit 3.1.
     func refinedCloudSyncState() async -> CloudSyncState {
-        guard cloudSyncState != .active else { return .active }
+        guard cloudSyncState != .active else { return Self.syncState(exportFailed: lastExportFailed) }
         // Same unsigned-build trap as `refreshCloudAccount`: opening
         // Settings in screenshot mode killed the app here.
         guard !ScreenshotMode.shared.isEnabled else { return cloudSyncState }
         let status = try? await cloudAccount.accountStatus()
         return Self.syncState(refining: cloudSyncState, with: status)
+    }
+
+    /// Whether the last finished CloudKit export failed (storage full,
+    /// throttled, record too large). The next successful export clears it.
+    fileprivate(set) var lastExportFailed = false
+
+    /// An open CloudKit store whose last export failed is not syncing,
+    /// whatever the container state says: the caption must not say "On".
+    static func syncState(exportFailed: Bool) -> CloudSyncState {
+        exportFailed ? .unavailable : .active
     }
 
     /// An available account without an active CloudKit store is a store

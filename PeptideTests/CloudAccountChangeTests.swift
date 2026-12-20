@@ -131,4 +131,9 @@ final class CloudAccountChangeTests: XCTestCase {
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: .restricted), .restricted)
         XCTAssertEqual(SwiftDataRepository.syncState(refining: .unavailable, with: nil), .unavailable)
     }
+
+    func test_openStoreWithFailedExport_isNotReportedAsActive() {
+        XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: false), .active)
+        XCTAssertEqual(SwiftDataRepository.syncState(exportFailed: true), .unavailable)
+    }
 }
