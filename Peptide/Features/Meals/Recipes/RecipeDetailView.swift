@@ -243,7 +243,7 @@ struct RecipeDetailView: View {
     private var quickFacts: some View {
         HStack(spacing: Spacing.sm) {
             RecipeFact(icon: .symbol("clock.fill"), value: "\(recipe.minutes)", unit: "min", tint: AppColor.accentLight)
-            RecipeFact(icon: .symbol("flame.fill"), value: "\(recipe.calories)", unit: "kcal", tint: AppColor.warning)
+            RecipeFact(icon: .symbol("flame.fill"), value: "\(recipe.calories)", unit: "kcal", tint: AppColor.textSecondary)
             RecipeFact(
                 icon: .macro(.protein),
                 value: "\(Int(recipe.proteinG.rounded()))",
@@ -308,7 +308,7 @@ struct RecipeDetailView: View {
             icon: .symbol("leaf.circle.fill"),
             name: String(localized: "fiber"),
             grams: Int((recipe.fiberG * factor).rounded()),
-            tint: AppColor.positive
+            tint: AppColor.textSecondary
         )
     }
 
@@ -360,7 +360,7 @@ struct RecipeDetailView: View {
                     .font(AppFont.subheadline)
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .foregroundStyle(coverage.have == coverage.total ? AppColor.success : AppColor.textSecondary)
+                    .foregroundStyle(AppColor.textSecondary)
             }
             .accessibilityElement(children: .combine)
             GlassProgressBar(
