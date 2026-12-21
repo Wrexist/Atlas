@@ -31,7 +31,7 @@ struct GoalCard: View {
             : AnyLayout(HStackLayout(spacing: Spacing.sm))
         return layout {
             Button(action: onTap) {
-                HStack(spacing: Spacing.sm) {
+                HStack(alignment: .top, spacing: Spacing.sm) {
                     MilestoneArtwork(
                         symbol: goal.iconSymbol,
                         tint: AppColor.accentPrimary,
