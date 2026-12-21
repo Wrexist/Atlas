@@ -261,7 +261,7 @@ struct HabitsView: View {
                 rebuildRows()
                 refreshSuggestion()
             }
-            .task(id: page) {
+            .task(id: GoalConditionsKey(page: page, day: day, phase: scenePhase, workouts: dataStore.finishedWorkoutHistory().count)) {
                 if page == .goals { goalConditions = NowInputReader.goalConditions(dataStore: dataStore) }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -285,6 +285,15 @@ struct HabitsView: View {
             .overlay(alignment: .top) { reminderUndoToast }
             .overlay(alignment: .top) { suggestionUndoToast }
             .overlay(alignment: .top) { goalUndoToast }
+    }
+
+    /// When the Goals page re-reads today's load and workout: on opening,
+    /// a new day, coming back to the app, and a finished workout.
+    private struct GoalConditionsKey: Equatable {
+        let page: Page
+        let day: Date
+        let phase: ScenePhase
+        let workouts: Int
     }
 
     var body: some View {
