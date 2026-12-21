@@ -75,6 +75,10 @@ enum NowInputEngine {
         /// time and not done; empty with the setting off.
         var openSupplements: [NowActionEngine.OpenSupplement] = []
         var openHabits: [NowActionEngine.OpenHabit] = []
+        /// Today's goals still open, most needing first, and the gaps work
+        /// leaves; the workout and the day's load are applied in `input`.
+        var openGoals: [PersonalGoal] = []
+        var goalGaps: [GoalEngine.FreeWindow] = []
         /// A pause covers today.
         var isPaused = false
     }
@@ -124,6 +128,9 @@ enum NowInputEngine {
             lunch: minute(.lunch),
             wake: sources.wakeMinute
         )
+        let goals = goalPlan(
+            sources, workoutMinute: workoutMinute, isTrainingDay: checklist.isTrainingDay, trainedToday: checklist.trainedToday
+        )
         return NowActionEngine.Input(
             checkedIn: sources.checkedIn,
             weighedIn: checklist.weightTodayKg != nil,
@@ -163,9 +170,33 @@ enum NowInputEngine {
             milestoneDay: sources.milestoneDay,
             openSupplements: sources.openSupplements,
             openHabits: sources.openHabits,
+            openGoals: goals.open,
+            goalWindows: goals.windows,
             isPaused: sources.isPaused
         )
     }
+
+    /// The goals the day can take and the gaps to put them in: nothing on
+    /// a rest day, short sittings on a light one, and not over the
+    /// workout still to come.
+    private static func goalPlan(
+        _ sources: Sources, workoutMinute: Int, isTrainingDay: Bool, trainedToday: Bool
+    ) -> (open: [NowActionEngine.OpenGoal], windows: [Range<Int>]) {
+        let load = GoalEngine.Load(sources.lighterDay)
+        guard load != .rest else { return ([], []) }
+        let workoutStillAhead = isTrainingDay && !trainedToday && !sources.workoutActive
+        let busy = workoutStillAhead ? [GoalEngine.FreeWindow(start: workoutMinute, end: workoutMinute + workoutBlockMinutes)] : []
+        let windows = sources.goalGaps.flatMap { gap in
+            GoalEngine.subtracting(busy, from: [gap]).map { $0.start..<$0.end }
+        }
+        let open = sources.openGoals
+            .filter(load.allows)
+            .map { NowActionEngine.OpenGoal(id: $0.id, name: $0.title, minutes: $0.sessionMinutes, span: $0.timeOfDay.span) }
+        return (open, windows)
+    }
+
+    /// How long the planned workout is kept clear of goal suggestions.
+    static let workoutBlockMinutes = 90
 
     /// When today's workout is planned, before work moves it: a workout
     /// reminder time the user set, else the time of day chosen in Training,

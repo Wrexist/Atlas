@@ -82,6 +82,8 @@ enum NowInputReader {
             workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences),
             openSupplements: routinesDue ? openSupplements(dataStore: dataStore, now: now) : [],
             openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : [],
+            openGoals: routinesDue ? openGoals(dataStore: dataStore, now: now) : [],
+            goalGaps: GoalEngine.freeWindows(on: now, work: profile.workSchedule, calendar: .current),
             isPaused: pausedToday
         ))
         result.carryOver = CarryOverNote.text(on: now)
@@ -150,6 +152,45 @@ enum NowInputReader {
             ).minute(workday: isWorkday)
             return NowActionEngine.OpenHabit(id: habit.id, name: habit.name, minute: minute, isCountable: habit.isCountable)
         }
+    }
+
+    /// What today asks of goal nudges planned ahead: the day's load and
+    /// the workout still to come, as the Now row reads them.
+    static func goalConditions(dataStore: DataStore, now: Date = Date()) -> GoalEngine.Conditions {
+        let calendar = Calendar.current
+        let profile = dataStore.profile
+        var conditions = GoalEngine.Conditions(load: GoalEngine.Load(lighterDay(dataStore: dataStore, now: now)))
+        let today = checklist(dataStore: dataStore, now: now, calendar: calendar)
+        guard today.isTrainingDay, !today.trainedToday else { return conditions }
+        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
+        let trainingSchedule = profile.workSchedule?.planning(.training)
+        let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: calendar)
+        let slot = reminders.slot(.workout)
+        let planned = NowInputEngine.plannedWorkoutMinute(
+            timeOfDay: profile.trainingPreferences?.timeOfDay,
+            learned: trainingSchedule?.learnedWorkoutMinute(workday: !trainingWork.isEmpty, planned: slot.hour * 60 + slot.minute),
+            reminder: slot,
+            reminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
+        )
+        // Moved around work the way the Now row moves it.
+        var tuning = trainingSchedule?.tuning(.workout, planned: slot.hour * 60 + slot.minute) ?? WorkScheduleEngine.Tuning()
+        tuning.preferred = nil
+        tuning.preferredOff = nil
+        let start = WorkScheduleEngine.minute(for: planned, rule: .training, blocks: trainingWork, tuning: tuning) ?? planned
+        conditions.busy = [GoalEngine.FreeWindow(start: start, end: start + NowInputEngine.workoutBlockMinutes)]
+        return conditions
+    }
+
+    /// The goals still open today, the one that most needs time first.
+    private static func openGoals(dataStore: DataStore, now: Date) -> [PersonalGoal] {
+        GoalEngine.ranked(
+            dataStore.personalGoals,
+            entries: dataStore.profile.personalGoalLogs,
+            on: now,
+            work: dataStore.profile.workSchedule,
+            now: now,
+            calendar: .current
+        ).map(\.goal)
     }
 
     /// A run or ride in Health today, so the plan doesn't offer cardio

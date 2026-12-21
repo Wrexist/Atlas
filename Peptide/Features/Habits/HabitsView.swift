@@ -5,6 +5,7 @@ import SwiftUI
 /// edit/delete. Hosted as the Habits tab root.
 struct HabitsView: View {
     @Environment(DataStore.self) private var dataStore
+    @Environment(AppState.self) private var appState: AppState?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The day the rows were built for; rolling it over rebuilds them so
@@ -33,6 +34,43 @@ struct HabitsView: View {
     @State private var showingSuggestionUndo = false
     @State private var suggestionUndoID = 0
     @State private var showingTemplates = false
+    /// Habits or Goals, the two pages of this tab.
+    @State private var page: Page = .habits
+    @State private var editingGoal: GoalEditTarget?
+    /// Read when the Goals page opens, not on every redraw: it looks at
+    /// today's training and recovery.
+    @State private var goalConditions = GoalEngine.Conditions()
+    @State private var pendingGoalDelete: PersonalGoal?
+    /// The last quick log toward a goal, for its Undo toast.
+    @State private var lastGoalLog: PersonalGoalLog?
+    @State private var goalLogSummary = ""
+    @State private var showingGoalUndo = false
+    @State private var goalUndoID = 0
+
+    enum Page: Hashable {
+        case habits, goals
+
+        var label: LocalizedStringKey {
+            switch self {
+            case .habits: return "Habits"
+            case .goals:  return "Goals"
+            }
+        }
+    }
+
+    enum GoalEditTarget: Identifiable {
+        case new
+        /// A new goal filled in from a template.
+        case template(PersonalGoal)
+        case existing(PersonalGoal)
+        var id: String {
+            switch self {
+            case .new: return "new"
+            case .template(let goal): return "template-\(goal.id.uuidString)"
+            case .existing(let goal): return goal.id.uuidString
+            }
+        }
+    }
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -104,98 +142,113 @@ struct HabitsView: View {
         let day: Date
     }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: Spacing.md) {
-                    if habits.isEmpty {
-                        // Empty state — driven by `habits`, not `rows`, so
-                        // the first-frame-before-task gap doesn't flash a
-                        // false "no habits" message.
-                        emptyState
-                            .padding(.top, Spacing.lg)
-                        remindersSection
-                    } else {
-                        // Held until the rows land: built from the empty
-                        // first frame, the ring would go 0 to 1 and replay
-                        // the completion pulse for a day finished hours ago.
-                        if !visibleRows.isEmpty {
-                            habitsSummaryHeader(rows: visibleRows)
+    /// The habits list, or its empty state before the first habit.
+    @ViewBuilder
+    private var habitsPage: some View {
+        if habits.isEmpty {
+            // Empty state — driven by `habits`, not `rows`, so
+            // the first-frame-before-task gap doesn't flash a
+            // false "no habits" message.
+            emptyState
+                .padding(.top, Spacing.lg)
+            remindersSection
+        } else {
+            // Held until the rows land: built from the empty
+            // first frame, the ring would go 0 to 1 and replay
+            // the completion pulse for a day finished hours ago.
+            if !visibleRows.isEmpty {
+                habitsSummaryHeader(rows: visibleRows)
+            }
+            if let suggestion, showsSuggestions {
+                HabitSuggestionCard(
+                    suggestion: suggestion,
+                    onAccept: { accept(suggestion) },
+                    onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
+                    onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
+                )
+                .id(suggestion.id)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .move(edge: .top)),
+                    removal: .opacity.combined(with: .scale(scale: 0.96))
+                ))
+            }
+            ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
+                HabitRowCard(
+                    habit: row.habit,
+                    summary: row.summary,
+                    weekly: row.weekly,
+                    onToggleToday: {
+                        let today = Date()
+                        lastHabitTap = HabitTapUndo.record(row.habit, on: today, in: dataStore) {
+                            dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
                         }
-                        if let suggestion, showsSuggestions {
-                            HabitSuggestionCard(
-                                suggestion: suggestion,
-                                onAccept: { accept(suggestion) },
-                                onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
-                                onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
-                            )
-                            .id(suggestion.id)
-                            .transition(.asymmetric(
-                                insertion: .opacity.combined(with: .move(edge: .top)),
-                                removal: .opacity.combined(with: .scale(scale: 0.96))
-                            ))
+                    },
+                    onRemoveOne: { removeOne(row.habit) },
+                    onTap: {
+                        editing = .existing(row.habit)
+                    }
+                )
+                .contextMenu {
+                    forgivingActions(row)
+                    if row.habit.isCountable && row.summary.todayValue > 0 {
+                        Button {
+                            removeOne(row.habit)
+                        } label: {
+                            Label("Remove one", systemImage: "minus.circle")
                         }
-                        ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
-                            HabitRowCard(
-                                habit: row.habit,
-                                summary: row.summary,
-                                weekly: row.weekly,
-                                onToggleToday: {
-                                    let today = Date()
-                                    lastHabitTap = HabitTapUndo.record(row.habit, on: today, in: dataStore) {
-                                        dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
-                                    }
-                                },
-                                onRemoveOne: { removeOne(row.habit) },
-                                onTap: {
-                                    editing = .existing(row.habit)
-                                }
-                            )
-                            .contextMenu {
-                                forgivingActions(row)
-                                if row.habit.isCountable && row.summary.todayValue > 0 {
-                                    Button {
-                                        removeOne(row.habit)
-                                    } label: {
-                                        Label("Remove one", systemImage: "minus.circle")
-                                    }
-                                    Button(role: .destructive) {
-                                        resetCount(row.habit)
-                                    } label: {
-                                        Label("Reset count", systemImage: "arrow.counterclockwise")
-                                    }
-                                }
-                                Button {
-                                    editing = .existing(row.habit)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                Button(role: .destructive) {
-                                    pendingDelete = row.habit
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                            .staggeredAppear(index: index)
+                        Button(role: .destructive) {
+                            resetCount(row.habit)
+                        } label: {
+                            Label("Reset count", systemImage: "arrow.counterclockwise")
                         }
-                        remindersSection
-                        // Below the rows: checking a habit off is what this
-                        // tab is opened for, so nothing sits between the
-                        // summary and the first check button.
-                        progressLink
+                    }
+                    Button {
+                        editing = .existing(row.habit)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        pendingDelete = row.habit
+                    } label: {
+                        Label("Delete", systemImage: "trash")
                     }
                 }
-                .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
-                .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
-                .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
-                // The first-habit swap from the empty state slides in
-                // rather than popping.
-                .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.bottom, Spacing.xxxl)
-                .readableContentWidth()
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .staggeredAppear(index: index)
             }
+            remindersSection
+            // Below the rows: checking a habit off is what this
+            // tab is opened for, so nothing sits between the
+            // summary and the first check button.
+            progressLink
+        }
+    }
+
+    /// The scrolling page and what reacts to the day and the data; the
+    /// chrome (title, toolbar, sheets) is added in `body`, so neither
+    /// chain gets too long for the type checker.
+    private var pageContent: some View {
+        ScrollView {
+            LazyVStack(spacing: Spacing.md) {
+                pagePicker
+                if page == .goals {
+                    goalsPage
+                } else {
+                    habitsPage
+                }
+            }
+            .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
+            .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
+            .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
+            // The first-habit swap from the empty state slides in
+            // rather than popping.
+            .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
+            .appAnimation(AppAnimation.springSmooth, value: page)
+            .appAnimation(AppAnimation.springSnappy, value: goals.map(\.id))
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.bottom, Spacing.xxxl)
+            .readableContentWidth()
+        }
             .task(id: ChangeToken(
                 habits: habits,
                 entries: dataStore.profile.habitEntries,
@@ -208,8 +261,18 @@ struct HabitsView: View {
                 rebuildRows()
                 refreshSuggestion()
             }
+            .task(id: GoalConditionsKey(page: page, day: day, phase: scenePhase, workouts: dataStore.finishedWorkoutHistory().count)) {
+                if page == .goals { goalConditions = NowInputReader.goalConditions(dataStore: dataStore) }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { day = Calendar.current.startOfDay(for: .now) }
+            }
+            // Today's goal row and a goal nudge open the Goals page; on
+            // appear too, since the tab may mount only now.
+            .onChange(of: appState?.pendingGoalsPage ?? false, initial: true) { _, pending in
+                guard pending else { return }
+                appState?.pendingGoalsPage = false
+                page = .goals
             }
             // The notification doesn't promise main-thread delivery.
             .onReceive(
@@ -221,6 +284,21 @@ struct HabitsView: View {
             .habitTapUndoToast($lastHabitTap)
             .overlay(alignment: .top) { reminderUndoToast }
             .overlay(alignment: .top) { suggestionUndoToast }
+            .overlay(alignment: .top) { goalUndoToast }
+    }
+
+    /// When the Goals page re-reads today's load and workout: on opening,
+    /// a new day, coming back to the app, and a finished workout.
+    private struct GoalConditionsKey: Equatable {
+        let page: Page
+        let day: Date
+        let phase: ScenePhase
+        let workouts: Int
+    }
+
+    var body: some View {
+        NavigationStack {
+            pageContent
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
@@ -244,6 +322,11 @@ struct HabitsView: View {
                             editingReminder = .new
                         } label: {
                             Label("New reminder", systemImage: "bell")
+                        }
+                        Button {
+                            editingGoal = .new
+                        } label: {
+                            Label("New goal", systemImage: "target")
                         }
                     } label: {
                         // Weight and cap match the profile glyph beside it:
@@ -304,6 +387,46 @@ struct HabitsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
+            .confirmationDialog(
+                "Delete this goal?",
+                isPresented: Binding(
+                    get: { pendingGoalDelete != nil },
+                    set: { if !$0 { pendingGoalDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingGoalDelete
+            ) { goal in
+                Button("Delete", role: .destructive) {
+                    Haptics.warning()
+                    AppAnimation.with(AppAnimation.springSnappy) {
+                        dataStore.deletePersonalGoal(id: goal.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Removes the goal and everything you logged toward it. This can't be undone.")
+            }
+            .sheet(item: $editingGoal) { target in
+                Group {
+                    switch target {
+                    case .new:
+                        GoalEditSheet(editing: nil, hasWork: hasWork) { goal in
+                            dataStore.addPersonalGoal(goal)
+                        }
+                    case .template(let template):
+                        GoalEditSheet(editing: nil, template: template, hasWork: hasWork) { goal in
+                            dataStore.addPersonalGoal(goal)
+                        }
+                    case .existing(let goal):
+                        GoalEditSheet(editing: goal, hasWork: hasWork) { updated in
+                            dataStore.updatePersonalGoal(updated)
+                        } onDelete: { id in
+                            dataStore.deletePersonalGoal(id: id)
+                        }
+                    }
+                }
+                .liquidGlassPresentation()
+            }
             .sheet(item: $editingReminder) { target in
                 Group {
                     switch target {
@@ -353,6 +476,66 @@ struct HabitsView: View {
                 .liquidGlassPresentation()
             }
         }
+    }
+
+    // MARK: - Goals
+
+    private var goals: [PersonalGoal] { dataStore.personalGoals }
+
+    private var hasWork: Bool { dataStore.profile.workSchedule?.isEnabled == true }
+
+    private var pagePicker: some View {
+        GlassSegmentedControl(options: [Page.habits, Page.goals], selected: $page, label: { $0.label })
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var goalsPage: some View {
+        GoalsSection(
+            goals: goals,
+            logs: dataStore.profile.personalGoalLogs,
+            work: dataStore.profile.workSchedule,
+            conditions: goalConditions,
+            onNew: { editingGoal = .new },
+            onTemplate: { editingGoal = .template($0.makeGoal()) },
+            onEdit: { editingGoal = .existing($0) },
+            onLog: { logGoal($0) },
+            onTogglePause: { goal in
+                var updated = goal
+                updated.isPaused.toggle()
+                Haptics.selection()
+                AppAnimation.with(AppAnimation.springSnappy) { dataStore.updatePersonalGoal(updated) }
+            },
+            onDelete: { pendingGoalDelete = $0 }
+        )
+    }
+
+    /// Adds one step of work and offers to take it back.
+    private func logGoal(_ goal: PersonalGoal) {
+        guard let log = dataStore.logPersonalGoal(id: goal.id, amount: goal.step) else { return }
+        Haptics.success()
+        lastGoalLog = log
+        goalLogSummary = "\(GoalFormat.amount(goal, goal.step)) · \(goal.title)"
+        goalUndoID += 1
+        showingGoalUndo = true
+    }
+
+    /// "Logged: 15 min · Spanish · Undo", which removes that entry.
+    private var goalUndoToast: some View {
+        SyncToast(
+            isShowing: $showingGoalUndo,
+            message: LocalizedStringResource("Logged: \(goalLogSummary)"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let log = lastGoalLog else { return }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.removePersonalGoalLog(id: log.id)
+                }
+                lastGoalLog = nil
+            },
+            presentationID: goalUndoID
+        )
+        .padding(.top, Spacing.sm)
     }
 
     /// Tonight's "Before bed" for a reminder, when Work & sleep knows the bedtime.

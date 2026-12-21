@@ -55,6 +55,9 @@ enum NowActionEngine {
         /// A habit whose time is now and isn't done today. A countable one
         /// needs a number, so it opens Habits rather than ticking off.
         case habit(id: UUID, name: String, isCountable: Bool)
+        /// Time is free and a personal goal needs it: one sitting of
+        /// `minutes`, offered only inside a gap that holds it.
+        case goal(id: UUID, name: String, minutes: Int)
         /// The body has sat in High stress for half an hour: a minute of
         /// slow breathing, there and then.
         case breathe
@@ -81,6 +84,7 @@ enum NowActionEngine {
             case .milestone:     13
             case .supplements:   14
             case .habit:         15
+            case .goal:          16
             }
         }
 
@@ -89,7 +93,7 @@ enum NowActionEngine {
         /// protein left off the row.
         fileprivate var waitsBehindDue: Bool {
             switch self {
-            case .supplements, .habit, .milestone: true
+            case .supplements, .habit, .milestone, .goal: true
             default: false
             }
         }
@@ -98,7 +102,7 @@ enum NowActionEngine {
         /// handful due at once never pushes the next meal off it.
         fileprivate var isRoutine: Bool {
             switch self {
-            case .supplements, .habit: true
+            case .supplements, .habit, .goal: true
             default: false
             }
         }
@@ -144,6 +148,16 @@ enum NowActionEngine {
         let name: String
         let minute: Int
         let isCountable: Bool
+    }
+
+    /// A personal goal that needs time today, most needing first.
+    struct OpenGoal: Equatable, Sendable {
+        let id: UUID
+        let name: String
+        /// The sitting the goal asks for, in minutes.
+        let minutes: Int
+        /// The part of the day the goal is for ("Evening"); any time by default.
+        var span: Range<Int> = 0..<24 * 60
     }
 
     /// Everything but the clock, so Today can build it once per store
@@ -211,6 +225,11 @@ enum NowActionEngine {
         /// Empty with "Habits and supplements in Now" off.
         var openSupplements: [OpenSupplement] = []
         var openHabits: [OpenHabit] = []
+        /// Goals still open today and the gaps of the day nothing else
+        /// claims (work, the planned workout), both read once; the clock
+        /// picks the gap.
+        var openGoals: [OpenGoal] = []
+        var goalWindows: [Range<Int>] = []
         /// A pause covers today: a weigh-in then never counts, so it
         /// isn't asked for.
         var isPaused = false
@@ -408,6 +427,10 @@ enum NowActionEngine {
             add(.habit(id: habit.id, name: habit.name, isCountable: habit.isCountable), planned: nil, dueFrom: 0, sortMinute: habit.minute)
         }
 
+        if let goal = goalForNow(input, now: now) {
+            add(.goal(id: goal.id, name: goal.name, minutes: goal.minutes), planned: nil, dueFrom: 0, sortMinute: .max)
+        }
+
         if let grams = proteinLeft(input.proteinRemainingG), input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
             if let ended = input.workoutEndedMinute, now >= ended, now < ended + afterWorkoutMinutes {
@@ -451,6 +474,17 @@ enum NowActionEngine {
             .map(\.action)
         let routine = ordered.first { $0.kind.isRoutine }
         return Array(ordered.filter { !$0.kind.isRoutine || $0 == routine }.prefix(maxActions))
+    }
+
+    /// The goal that fits the free gap `now` is in, once the gap is long
+    /// enough to be worth starting.
+    private static func goalForNow(_ input: Input, now: Int) -> OpenGoal? {
+        guard !input.isPaused, !input.workoutActive,
+              let gap = input.goalWindows.first(where: { $0.contains(now) })
+        else { return nil }
+        let left = gap.upperBound - now
+        guard left >= GoalEngine.minimumWindow else { return nil }
+        return input.openGoals.first { $0.minutes <= left && $0.span.contains(now) }
     }
 
     /// The protein still to eat today when it's enough to act on; nil

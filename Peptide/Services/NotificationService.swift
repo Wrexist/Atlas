@@ -96,6 +96,13 @@ final class NotificationService {
     nonisolated static let lifeLaterAction = "LIFE_LATER"
     nonisolated static let lifeReminderIDKey = "lifeReminderId"
 
+    /// Prefix for the nudges toward the user's goals (`PersonalGoal`): one
+    /// non-repeating request per nudge, owned by `scheduleGoalNudges`.
+    nonisolated static let goalIDPrefix = "goal-"
+    nonisolated static let goalCategoryID = "GOAL_NUDGE"
+    nonisolated static let goalLogAction = "GOAL_LOG"
+    nonisolated static let goalIDKey = "personalGoalId"
+
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
     /// up" buzz and the fasting tracker's end-of-fast reminder. Before
@@ -533,6 +540,63 @@ final class NotificationService {
     }
 
     @ObservationIgnored private var lifeReminderPass: Task<Void, Never>?
+    @ObservationIgnored private var goalNudgePass: Task<Void, Never>?
+
+    /// Replaces every pending goal nudge with the plan for the next few
+    /// days (`GoalEngine.plan`): one in the start of a free gap, soonest
+    /// first. A routine pause holds them like habit reminders. Runs after
+    /// any pass already in flight.
+    func scheduleGoalNudges(
+        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?,
+        conditions: GoalEngine.Conditions = GoalEngine.Conditions()
+    ) async {
+        let previous = goalNudgePass
+        let pass = Task {
+            await previous?.value
+            await replaceGoalNudges(goals: goals, logs: logs, work: work, pause: pause, conditions: conditions)
+        }
+        goalNudgePass = pass
+        await pass.value
+    }
+
+    private func replaceGoalNudges(
+        goals: [PersonalGoal], logs: [PersonalGoalLog], work: WorkSchedule?, pause: RoutinePause?,
+        conditions: GoalEngine.Conditions
+    ) async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(Self.goalIDPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        currentIDs = currentIDs.filter { !$0.hasPrefix(Self.goalIDPrefix) }
+
+        let calendar = Calendar.current
+        let now = Date()
+        let held = PauseEngine.heldUntil(.habit, pause: pause, now: now)
+        let nudges = GoalEngine.plan(goals: goals, entries: logs, work: work, now: now, calendar: calendar, conditions: conditions)
+            .filter { !PauseEngine.isHeld($0.fireDate, until: held) }
+        for nudge in nudges {
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: nudge.fireDate)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let identifier = Self.goalIDPrefix + nudge.id
+            let request = UNNotificationRequest(identifier: identifier, content: goalNudgeContent(nudge), trigger: trigger)
+            do {
+                try await center.add(request)
+                currentIDs.insert(identifier)
+            } catch {
+                AppLog.notifications.error("Goal nudge add failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func goalNudgeContent(_ nudge: GoalEngine.Nudge) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = nudge.goal.title
+        content.body = GoalFormat.nudgeBody(nudge)
+        content.categoryIdentifier = Self.goalCategoryID
+        content.userInfo = [Self.goalIDKey: nudge.goal.id.uuidString, "deeplink": "peptidex://goals"]
+        content.sound = .default
+        content.threadIdentifier = "atlas.goals"
+        return content
+    }
 
     /// Replaces every pending life reminder with the soonest ones still to
     /// come (`LifeReminderEngine.toSchedule`), each at its exact date.
@@ -835,12 +899,25 @@ final class NotificationService {
             ],
             intentIdentifiers: []
         )
+        let goalCategory = UNNotificationCategory(
+            identifier: Self.goalCategoryID,
+            actions: [
+                UNNotificationAction(
+                    identifier: Self.goalLogAction,
+                    title: String(localized: "Log it", comment: "Goal nudge action — adds one step of work to the goal. Keep it very short."),
+                    options: [.authenticationRequired],
+                    icon: UNNotificationActionIcon(systemImageName: "plus")
+                ),
+            ],
+            intentIdentifiers: []
+        )
         center.setNotificationCategories(
             DailyReminderScheduler.categories.union(habitCategories).union(BedtimeReminderScheduler.categories).union([
                 category,
                 FastingStore.reminderCategory,
                 FridgeReminderScheduler.category,
                 lifeCategory,
+                goalCategory,
                 WeeklySummaryNotificationScheduler.category,
             ])
         )
@@ -903,7 +980,7 @@ final class NotificationService {
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
         let prefixes = [
             Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix,
-            Self.lifeIDPrefix, CookingTimers.identifierPrefix,
+            Self.lifeIDPrefix, Self.goalIDPrefix, CookingTimers.identifierPrefix,
         ]
         return prefixes.contains { identifier.hasPrefix($0) }
             || identifier == Self.trialReminderID

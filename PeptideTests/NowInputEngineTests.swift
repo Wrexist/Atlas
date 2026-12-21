@@ -492,6 +492,48 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(NowInputEngine.input(input).lighterDay, .lateShift)
     }
 
+    // MARK: - Goals
+
+    private func goalSources(trainingDay: Bool = true, trained: Bool = false) -> NowInputEngine.Sources {
+        var reminders = DailyReminderSettings.defaults(training: nil)
+        reminders.slots[.workout] = DailyReminderSettings.Slot(isEnabled: true, hour: 18, minute: 0)
+        var input = sources(checklist(trainingDay: trainingDay, trained: trained))
+        input.reminders = reminders
+        input.workoutReminderIsOwn = true
+        input.openGoals = [PersonalGoal(title: "Spanish", target: 70, cadence: .weekly, step: 15, sessionMinutes: 15)]
+        input.goalGaps = [GoalEngine.FreeWindow(start: 15 * 60, end: 22 * 60)]
+        return input
+    }
+
+    func test_goalGaps_leaveOutTheWorkoutStillAhead() {
+        let result = NowInputEngine.input(goalSources())
+
+        XCTAssertEqual(result.goalWindows, [900..<1080, 1170..<1320])
+        XCTAssertEqual(result.openGoals.map(\.name), ["Spanish"])
+    }
+
+    func test_goalGaps_keepTheWholeDayOnceTrained() {
+        XCTAssertEqual(NowInputEngine.input(goalSources(trained: true)).goalWindows, [900..<1320])
+    }
+
+    func test_goals_onARestDay_areNotOffered() {
+        var input = goalSources()
+        input.lighterDay = .illnessRest([])
+
+        let result = NowInputEngine.input(input)
+
+        XCTAssertTrue(result.openGoals.isEmpty)
+        XCTAssertTrue(result.goalWindows.isEmpty)
+    }
+
+    func test_goals_onALightDay_keepOnlyShortSittings() {
+        var input = goalSources()
+        input.lighterDay = .lateShift
+        input.openGoals.append(PersonalGoal(title: "Project", target: 600, cadence: .weekly, step: 60, sessionMinutes: 60))
+
+        XCTAssertEqual(NowInputEngine.input(input).openGoals.map(\.name), ["Spanish"])
+    }
+
     // MARK: - Long shift
 
     private func shift(_ start: Int, _ end: Int) -> WorkSchedule.Shift {

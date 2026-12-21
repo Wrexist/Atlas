@@ -111,6 +111,9 @@ final class AppState {
     var pendingSessionBuilderFocus: SessionBuilderEngine.Target?
     /// The length Today's "Short version" asked that builder for.
     var pendingSessionBuilderMinutes: Int?
+    /// Set by Today's goal row and a goal nudge: Habits opens on its Goals
+    /// page and clears it.
+    var pendingGoalsPage = false
     /// A glass the home-screen "Log water" shortcut logged; Today shows
     /// its confirmation with Undo and clears it.
     var pendingWaterToast: WaterGlassLog?
@@ -337,6 +340,11 @@ enum DeepLinkRouter {
             // Habit reminders → the Habits tab, where the habit is ticked.
             appState.dismissModalsForRouting()
             appState.selectedTab = .habits
+        case "goals":
+            // Goal nudge → the Habits tab's Goals page.
+            appState.dismissModalsForRouting()
+            appState.selectedTab = .habits
+            appState.pendingGoalsPage = true
         case "biology":
             // Activity rings widget → Biology, where Movement lives.
             appState.dismissModalsForRouting()

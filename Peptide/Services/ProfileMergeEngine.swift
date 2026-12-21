@@ -40,6 +40,8 @@ enum ProfileMergeEngine {
         merged.habits = union(primary.habits, other.habits)
         merged.habitEntries = mergeHabitEntries(primary.habitEntries, other.habitEntries)
         merged.lifeReminders = mergeLifeReminders(primary.lifeReminders, other.lifeReminders)
+        merged.personalGoals = mergePersonalGoals(primary.personalGoals, other.personalGoals)
+        merged.personalGoalLogs = union(primary.personalGoalLogs, other.personalGoalLogs)
         merged.workoutHistory = union(primary.workoutHistory, other.workoutHistory)
         merged.customFoods = union(primary.customFoods, other.customFoods)
         merged.recipes = union(primary.recipes, other.recipes)
@@ -405,7 +407,8 @@ enum ProfileMergeEngine {
 
     private static var recordLists: [RecordList] {
         [
-            .of(\.habits), .of(\.habitEntries), .of(\.lifeReminders), .of(\.weightHistory), .of(\.labHistory),
+            .of(\.habits), .of(\.habitEntries), .of(\.lifeReminders), .of(\.personalGoals), .of(\.personalGoalLogs),
+            .of(\.weightHistory), .of(\.labHistory),
             .of(\.outcomeHistory), .of(\.customFoods), .of(\.recipes), .of(\.protocolNotes),
             .of(\.workoutHistory), .of(\.customPeptides), .supplements,
         ]
@@ -563,6 +566,17 @@ enum ProfileMergeEngine {
     /// the later edit: ticking it off moves its due date, and the copy
     /// that still rings for the old date must not win.
     static func mergeLifeReminders(_ primary: [LifeReminder], _ other: [LifeReminder]) -> [LifeReminder] {
+        let otherByID = Dictionary(other.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = primary.map { mine in
+            guard let theirs = otherByID[mine.id], theirs.updatedAt > mine.updatedAt else { return mine }
+            return theirs
+        }
+        return union(kept, other)
+    }
+
+    /// Unioned by id, and a goal both copies hold keeps the later edit, so
+    /// a pause or a new target made on one device isn't undone by the other.
+    static func mergePersonalGoals(_ primary: [PersonalGoal], _ other: [PersonalGoal]) -> [PersonalGoal] {
         let otherByID = Dictionary(other.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let kept = primary.map { mine in
             guard let theirs = otherByID[mine.id], theirs.updatedAt > mine.updatedAt else { return mine }

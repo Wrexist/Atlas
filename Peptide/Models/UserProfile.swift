@@ -619,6 +619,11 @@ struct UserProfile: Codable, Sendable {
     /// bed sheets, pay the bills). Not habits: no streaks, no score.
     /// Travels in the habits column; older profiles decode to empty.
     var lifeReminders: [LifeReminder]
+    /// Things to work on in free time (learn a language, a side project)
+    /// and what was logged toward them. Not habits: no daily check, no
+    /// streak. Travel in the habits column; older profiles decode to empty.
+    var personalGoals: [PersonalGoal]
+    var personalGoalLogs: [PersonalGoalLog]
     /// Cumulative lifetime "Atlas Score" — earned only from real logged
     /// behavior (see `MomentumEngine`). Ratcheted upward by
     /// `DataStore.accrueMomentumIfNeeded`; never decreases. CloudKit-
@@ -721,6 +726,8 @@ struct UserProfile: Codable, Sendable {
         habits: [Habit] = [],
         habitEntries: [HabitEntry] = [],
         lifeReminders: [LifeReminder] = [],
+        personalGoals: [PersonalGoal] = [],
+        personalGoalLogs: [PersonalGoalLog] = [],
         atlasScore: Int = 0,
         atlasLevel: Int = 1,
         momentumAwardedToday: Int = 0,
@@ -779,6 +786,8 @@ struct UserProfile: Codable, Sendable {
         self.habits = habits
         self.habitEntries = habitEntries
         self.lifeReminders = lifeReminders
+        self.personalGoals = personalGoals
+        self.personalGoalLogs = personalGoalLogs
         self.atlasScore = atlasScore
         self.atlasLevel = atlasLevel
         self.momentumAwardedToday = momentumAwardedToday
@@ -849,6 +858,8 @@ struct UserProfile: Codable, Sendable {
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         lifeReminders = (try? container.decodeIfPresent([LifeReminder].self, forKey: .lifeReminders)) ?? []
+        personalGoals = (try? container.decodeIfPresent([PersonalGoal].self, forKey: .personalGoals)) ?? []
+        personalGoalLogs = (try? container.decodeIfPresent([PersonalGoalLog].self, forKey: .personalGoalLogs)) ?? []
         atlasScore = try container.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
         atlasLevel = try container.decodeIfPresent(Int.self, forKey: .atlasLevel) ?? 1
         momentumAwardedToday = try container.decodeIfPresent(Int.self, forKey: .momentumAwardedToday) ?? 0

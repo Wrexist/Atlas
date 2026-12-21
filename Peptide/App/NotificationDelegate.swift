@@ -226,6 +226,21 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case NotificationService.goalLogAction:
+            let goalID = (response.notification.request.content.userInfo[NotificationService.goalIDKey] as? String)
+                .flatMap(UUID.init(uuidString:))
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                guard let goalID,
+                      let goal = dataStore.profile.personalGoals.first(where: { $0.id == goalID })
+                else { return }
+                dataStore.logPersonalGoal(id: goalID, amount: goal.step)
+                // A background action: iOS may suspend once the handler runs.
+                dataStore.flushPendingSave()
+                await dataStore.rescheduleHabitReminders()
+            }
+            return
+
         case DailyReminderScheduler.startWorkoutAction:
             // The button names the thing it does, so start the session
             // rather than only switching tabs.
