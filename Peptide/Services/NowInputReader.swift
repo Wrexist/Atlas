@@ -166,12 +166,17 @@ enum NowInputReader {
         let trainingSchedule = profile.workSchedule?.planning(.training)
         let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: calendar)
         let slot = reminders.slot(.workout)
-        let start = NowInputEngine.plannedWorkoutMinute(
+        let planned = NowInputEngine.plannedWorkoutMinute(
             timeOfDay: profile.trainingPreferences?.timeOfDay,
             learned: trainingSchedule?.learnedWorkoutMinute(workday: !trainingWork.isEmpty, planned: slot.hour * 60 + slot.minute),
             reminder: slot,
             reminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
         )
+        // Moved around work the way the Now row moves it.
+        var tuning = trainingSchedule?.tuning(.workout, planned: slot.hour * 60 + slot.minute) ?? WorkScheduleEngine.Tuning()
+        tuning.preferred = nil
+        tuning.preferredOff = nil
+        let start = WorkScheduleEngine.minute(for: planned, rule: .training, blocks: trainingWork, tuning: tuning) ?? planned
         conditions.busy = [GoalEngine.FreeWindow(start: start, end: start + NowInputEngine.workoutBlockMinutes)]
         return conditions
     }

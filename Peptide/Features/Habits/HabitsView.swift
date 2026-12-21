@@ -37,6 +37,9 @@ struct HabitsView: View {
     /// Habits or Goals, the two pages of this tab.
     @State private var page: Page = .habits
     @State private var editingGoal: GoalEditTarget?
+    /// Read when the Goals page opens, not on every redraw: it looks at
+    /// today's training and recovery.
+    @State private var goalConditions = GoalEngine.Conditions()
     @State private var pendingGoalDelete: PersonalGoal?
     /// The last quick log toward a goal, for its Undo toast.
     @State private var lastGoalLog: PersonalGoalLog?
@@ -257,6 +260,9 @@ struct HabitsView: View {
             )) {
                 rebuildRows()
                 refreshSuggestion()
+            }
+            .task(id: page) {
+                if page == .goals { goalConditions = NowInputReader.goalConditions(dataStore: dataStore) }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { day = Calendar.current.startOfDay(for: .now) }
@@ -479,6 +485,7 @@ struct HabitsView: View {
             goals: goals,
             logs: dataStore.profile.personalGoalLogs,
             work: dataStore.profile.workSchedule,
+            conditions: goalConditions,
             onNew: { editingGoal = .new },
             onTemplate: { editingGoal = .template($0.makeGoal()) },
             onEdit: { editingGoal = .existing($0) },

@@ -90,6 +90,7 @@ struct GoalEditSheet: View {
                     commit()
                 }
                 .disabled(!canSave)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .navigationTitle(editing == nil ? "New goal" : "Edit goal")
             .navigationBarTitleDisplayMode(.inline)
@@ -496,6 +497,7 @@ struct GoalEditSheet: View {
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
                 .frame(maxWidth: .infinity)
+                .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.md)
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .background {

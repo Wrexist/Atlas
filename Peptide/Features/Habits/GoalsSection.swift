@@ -49,6 +49,8 @@ struct GoalsSection: View {
     let goals: [PersonalGoal]
     let logs: [PersonalGoalLog]
     let work: WorkSchedule?
+    /// The day's load and the workout still ahead, as Today reads them.
+    var conditions = GoalEngine.Conditions()
     let onNew: () -> Void
     let onTemplate: (GoalTemplate) -> Void
     let onEdit: (PersonalGoal) -> Void
@@ -112,7 +114,7 @@ struct GoalsSection: View {
 
     @ViewBuilder
     private func freeTimeCard(now: Date) -> some View {
-        if let pick = GoalEngine.suggestion(goals: goals, entries: logs, work: work, now: now, calendar: .current) {
+        if let pick = GoalEngine.suggestion(goals: goals, entries: logs, work: work, now: now, calendar: .current, conditions: conditions) {
             let goal = pick.candidate.goal
             HStack(spacing: Spacing.sm) {
                 MilestoneArtwork(
