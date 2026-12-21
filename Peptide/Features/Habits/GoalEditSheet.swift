@@ -90,7 +90,9 @@ struct GoalEditSheet: View {
                     commit()
                 }
                 .disabled(!canSave)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .padding(.horizontal, Spacing.screenPadding)
+                .padding(.top, Spacing.xl)
+                .padding(.bottom, Spacing.sm)
             }
             .navigationTitle(editing == nil ? "New goal" : "Edit goal")
             .navigationBarTitleDisplayMode(.inline)

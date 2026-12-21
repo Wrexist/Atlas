@@ -27,6 +27,10 @@ struct PrimaryCTAButton: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// The label stops growing at xxxLarge, where the controls above it in
+    /// a sheet stop, so the button never outweighs the screen it closes.
+    private var labelSize: DynamicTypeSize { min(dynamicTypeSize, .xxxLarge) }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.sm) {
@@ -34,11 +38,11 @@ struct PrimaryCTAButton: View {
                 // on a middle line and splits the sentence, so it is left out.
                 if let icon, !dynamicTypeSize.isAccessibilitySize {
                     Image(systemName: icon)
-                        .font(AppFont.scaled(16, weight: .bold))
+                        .font(AppFont.scaled(16, weight: .bold, in: labelSize))
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(AppFont.scaled(16, weight: .bold))
+                    .font(AppFont.scaled(16, weight: .bold, in: labelSize))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
