@@ -298,7 +298,10 @@ final class GoalEngineTests: XCTestCase {
 
         let nudges = GoalEngine.plan(goals: [normal, often], entries: entries, work: nil, now: dec(23, 6), calendar: calendar)
 
-        XCTAssertEqual(Set(nudges.map(\.goal.id)), [often.id])
+        // Later days are read as their own date: by the 25th 40 of 70 is no
+        // longer ahead, so only today is held to "ahead".
+        let today = nudges.filter { calendar.isDate($0.fireDate, inSameDayAs: dec(23)) }
+        XCTAssertEqual(Set(today.map(\.goal.id)), [often.id])
     }
 
     func test_plan_dailyGoalDoneToday_isNudgedAgainTomorrow() {
