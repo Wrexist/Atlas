@@ -84,6 +84,14 @@ final class NowActionGoalTests: XCTestCase {
         XCTAssertEqual(shown, [.habit(id: stretch.id, name: "Stretch", isCountable: false)])
     }
 
+    func test_goalForTheEvening_isNotOfferedInTheAfternoon() {
+        let reading = NowActionEngine.OpenGoal(id: UUID(), name: "Read", minutes: 20, span: GoalTimeOfDay.evening.span)
+        let input = quietDay(goals: [reading], windows: [at(12)..<at(22)])
+
+        XCTAssertFalse(kinds(input, at(14)).contains(goalKind(reading)))
+        XCTAssertTrue(kinds(input, at(19)).contains(goalKind(reading)))
+    }
+
     func test_goalIsHeldByAPause() {
         XCTAssertFalse(kinds(quietDay(goals: [spanish], windows: evening, isPaused: true), at(18)).contains(goalKind(spanish)))
     }

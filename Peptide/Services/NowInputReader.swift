@@ -154,6 +154,28 @@ enum NowInputReader {
         }
     }
 
+    /// What today asks of goal nudges planned ahead: the day's load and
+    /// the workout still to come, as the Now row reads them.
+    static func goalConditions(dataStore: DataStore, now: Date = Date()) -> GoalEngine.Conditions {
+        let calendar = Calendar.current
+        let profile = dataStore.profile
+        var conditions = GoalEngine.Conditions(load: GoalEngine.Load(lighterDay(dataStore: dataStore, now: now)))
+        let today = checklist(dataStore: dataStore, now: now, calendar: calendar)
+        guard today.isTrainingDay, !today.trainedToday else { return conditions }
+        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
+        let trainingSchedule = profile.workSchedule?.planning(.training)
+        let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: calendar)
+        let slot = reminders.slot(.workout)
+        let start = NowInputEngine.plannedWorkoutMinute(
+            timeOfDay: profile.trainingPreferences?.timeOfDay,
+            learned: trainingSchedule?.learnedWorkoutMinute(workday: !trainingWork.isEmpty, planned: slot.hour * 60 + slot.minute),
+            reminder: slot,
+            reminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
+        )
+        conditions.busy = [GoalEngine.FreeWindow(start: start, end: start + NowInputEngine.workoutBlockMinutes)]
+        return conditions
+    }
+
     /// The goals still open today, the one that most needs time first.
     private static func openGoals(dataStore: DataStore, now: Date) -> [PersonalGoal] {
         GoalEngine.ranked(

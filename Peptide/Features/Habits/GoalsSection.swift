@@ -129,11 +129,9 @@ struct GoalsSection: View {
                     Text(verbatim: goal.title)
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                        .lineLimit(2)
                     Text(verbatim: freeLine(goal: goal, free: pick.freeMinutes))
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(3)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 0)

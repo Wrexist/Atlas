@@ -191,7 +191,7 @@ enum NowInputEngine {
         }
         let open = sources.openGoals
             .filter(load.allows)
-            .map { NowActionEngine.OpenGoal(id: $0.id, name: $0.title, minutes: $0.sessionMinutes) }
+            .map { NowActionEngine.OpenGoal(id: $0.id, name: $0.title, minutes: $0.sessionMinutes, span: $0.timeOfDay.span) }
         return (open, windows)
     }
 

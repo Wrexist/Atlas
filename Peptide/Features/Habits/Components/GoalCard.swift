@@ -20,9 +20,6 @@ struct GoalCard: View {
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .opacity(goal.isPaused ? AppOpacity.disabled : 1)
-        // Capped like the Habits rows: past it the title and the progress
-        // line fight the log button for the width.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
     }
 
@@ -116,7 +113,7 @@ struct GoalCard: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.sm) {
                 Text(verbatim: goal.isPaused ? String(localized: "Paused") : GoalFormat.pace(progress.pace))
-                    .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+                    .font(AppFont.footnote.weight(.semibold))
                     .foregroundStyle(progress.isComplete ? AppColor.accentInkOnWash : AppColor.textSecondary)
                 if let left = GoalFormat.timeLeft(progress), !goal.isPaused {
                     Text(verbatim: "·")
@@ -128,8 +125,6 @@ struct GoalCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
             if !goal.why.isEmpty {
                 Text(verbatim: goal.why)
                     .font(AppFont.footnote)

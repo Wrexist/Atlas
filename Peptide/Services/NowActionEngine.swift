@@ -156,6 +156,8 @@ enum NowActionEngine {
         let name: String
         /// The sitting the goal asks for, in minutes.
         let minutes: Int
+        /// The part of the day the goal is for ("Evening"); any time by default.
+        var span: Range<Int> = 0..<24 * 60
     }
 
     /// Everything but the clock, so Today can build it once per store
@@ -482,7 +484,7 @@ enum NowActionEngine {
         else { return nil }
         let left = gap.upperBound - now
         guard left >= GoalEngine.minimumWindow else { return nil }
-        return input.openGoals.first { $0.minutes <= left }
+        return input.openGoals.first { $0.minutes <= left && $0.span.contains(now) }
     }
 
     /// The protein still to eat today when it's enough to act on; nil

@@ -80,6 +80,9 @@ struct GoalEditSheet: View {
                 .padding(.bottom, Spacing.xl)
                 .readableContentWidth()
             }
+            // The segmented controls and chips stop scaling at xxxLarge, so the
+            // text around them does too, or the hierarchy flips.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .background(AppColor.background.ignoresSafeArea())
             .scrollDismissesKeyboard(.interactively)
             .pinnedFooter {

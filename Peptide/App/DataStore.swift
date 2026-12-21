@@ -3803,7 +3803,7 @@ final class DataStore {
         await NotificationService.shared.scheduleGoalNudges(
             goals: profile.personalGoals, logs: profile.personalGoalLogs,
             work: profile.workSchedule, pause: profile.routinePause,
-            conditions: GoalEngine.Conditions(load: GoalEngine.Load(NowInputReader.lighterDay(dataStore: self)))
+            conditions: NowInputReader.goalConditions(dataStore: self)
         )
         // A habit ticked off cancels its put-off reminder too.
         await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
