@@ -20,6 +20,9 @@ struct GoalCard: View {
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .opacity(goal.isPaused ? AppOpacity.disabled : 1)
+        // Capped like the Habits rows: past it the title and the progress
+        // line fight the log button for the width.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
     }
 
@@ -48,7 +51,7 @@ struct GoalCard: View {
                         Text(verbatim: progressText)
                             .font(AppFont.footnote)
                             .foregroundStyle(AppColor.textSecondary)
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                             .contentTransition(.numericText())
                     }
@@ -132,7 +135,7 @@ struct GoalCard: View {
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textTertiary)
                     .italic()
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
